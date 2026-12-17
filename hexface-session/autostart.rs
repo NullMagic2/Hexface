@@ -458,7 +458,7 @@ impl AutostartRunner {
         let inventory = AutostartInventory::scan(
             &roots,
             &self.environment,
-            &["Hexface".into(), "XFCE".into()],
+            &self.environment.desktops(),
             accessibility,
             hook as u8,
         )?;

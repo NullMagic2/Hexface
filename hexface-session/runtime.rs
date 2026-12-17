@@ -203,6 +203,31 @@ impl SessionEnvironment {
         self.values.remove(OsStr::new(name));
     }
 
+    pub(crate) fn apply_installation(
+        &mut self,
+        install: &crate::desktop_installation::DesktopComponentInstallation,
+    ) -> io::Result<()> {
+        if install.is_packaged() {
+            // Keep the real XDG homes for applications. Package-owned
+            // launchers are already on the greeter's XDG search paths.
+            self.set("XDG_CURRENT_DESKTOP", "Hexface")?;
+        } else {
+            self.set("XDG_CONFIG_HOME", install.config_root())?;
+            self.set("XDG_DATA_HOME", install.data_root())?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn desktops(&self) -> Vec<String> {
+        self.get("XDG_CURRENT_DESKTOP")
+            .and_then(OsStr::to_str)
+            .unwrap_or("Hexface:XFCE")
+            .split(':')
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
     pub fn get(&self, name: &str) -> Option<&OsStr> {
         self.values.get(OsStr::new(name)).map(OsString::as_os_str)
     }

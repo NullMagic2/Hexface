@@ -50,6 +50,50 @@ impl Drop for Fixture {
     }
 }
 #[test]
+fn packaged_login_coexists_with_existing_xfce_and_survives_upgrade() {
+    let f = Fixture::new();
+    let prefix = f.file("data/hexface/login/native");
+    let config = f.file("config/hexface/display-scales.json");
+    let files = [
+        f.file("config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml"),
+        f.file("config/autostart/xfce4-panel.desktop"),
+        f.file("data/applications/xfce-settings-manager.desktop"),
+        prefix.join("share/xsessions/hextk-xfce.desktop"),
+    ];
+    for file in &files {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "existing user file").unwrap();
+    }
+    let deployment = ManagedSessionInstallation::new(
+        DesktopComponentInstallation::packaged(&prefix, &config).unwrap(),
+    );
+    for _ in 0..2 {
+        deployment.install(Path::new(PROGRAM), None).unwrap();
+        let login = ManagedSessionInstallation::from_prefix(&prefix)
+            .unwrap()
+            .unwrap();
+        assert!(login.desktop().is_packaged());
+        assert_eq!(login.selected_backend().unwrap(), SessionBackend::Native);
+        assert!(!login.desktop().session_configuration().exists());
+        assert!(!prefix.join("config/autostart/xfce4-panel.desktop").exists());
+        assert!(
+            prefix
+                .join("share/applications/hexface-settings-manager.desktop")
+                .exists()
+        );
+        login.preflight().unwrap();
+    }
+    ManagedSessionInstallation::from_prefix(&prefix)
+        .unwrap()
+        .unwrap()
+        .uninstall()
+        .unwrap();
+    for file in files {
+        assert_eq!(fs::read_to_string(file).unwrap(), "existing user file");
+    }
+}
+
+#[test]
 fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configuration() {
     let f = Fixture::new();
     f.install();

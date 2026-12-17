@@ -117,7 +117,7 @@ def main():
         if not args.desktop:
             verify(directory, receipt)
     name = "hexface" if args.desktop else THUNAR
-    version = VERSION + "-3." + args.target
+    version = VERSION + ("-4." if args.desktop else "-3.") + args.target
     run = []
     if args.runtime:
         lib = args.runtime.resolve(strict=True)

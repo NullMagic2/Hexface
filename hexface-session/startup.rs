@@ -302,6 +302,40 @@ pub struct StartupPlan {
 }
 
 impl StartupPlan {
+    // A packaged login owns its shell. Never import the user's Xfce
+    // failsafe list, which may be absent or start a second desktop.
+    pub(super) fn hexface(executable: &Path, config: &Path) -> io::Result<Self> {
+        let host = executable
+            .to_str()
+            .ok_or_else(|| invalid("Invalid executable path"))?;
+        let shared = config
+            .to_str()
+            .ok_or_else(|| invalid("Invalid display preferences path"))?;
+        let clients = [("window-manager", 15), ("settings-daemon", 20)]
+            .into_iter()
+            .map(|(role, priority)| StartupClient {
+                id: format!("hexface-{role}"),
+                previous_id: None,
+                command: vec![
+                    host.into(),
+                    format!("--{role}"),
+                    "--config".into(),
+                    shared.into(),
+                ],
+                priority,
+                per_screen: false,
+                screen: 0,
+                directory: None,
+                restart_hint: 0,
+            })
+            .collect();
+        Ok(Self {
+            source: "failsafe:Hexface".into(),
+            clients,
+            diagnostics: Vec::new(),
+        })
+    }
+
     pub fn select(
         saved: Option<&str>,
         settings: &SessionSettings,
@@ -1350,7 +1384,7 @@ impl StartupExecutor {
         AutostartInventory::scan(
             &AutostartInventory::roots(&self.environment)?,
             &self.environment,
-            &["Hexface".into(), "XFCE".into()],
+            &self.environment.desktops(),
             false,
             0,
         )

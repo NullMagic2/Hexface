@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 import tempfile
@@ -19,10 +20,42 @@ def wait_for(condition, process):
         time.sleep(.1)
 
 
+def mapped():
+    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
+    return all(name in tree for name in
+               ("Hexface Panel —", "Hexface Window Manager", '"Hex-desktop"'))
+
+
+def packaged_login(home):
+    # Exercise the actual greeter entry with an existing Xfce profile.
+    xfce = home / ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml"
+    xfce.parent.mkdir(parents=True)
+    original = b'<channel name="xfce4-session" version="1.0"/>\n'
+    xfce.write_bytes(original)
+    entry = home / "stage/usr/share/xsessions/hexface-x11.desktop"
+    command = next(line[5:] for line in entry.read_text().splitlines() if line.startswith("Exec="))
+    assert command == "/usr/lib/hexface/hexface-login x11"
+    login = subprocess.Popen([home / "stage/usr/lib/hexface/hexface-login", "x11"],
+                             stdout=subprocess.DEVNULL, start_new_session=True)
+    try:
+        wait_for(mapped, login)
+        profile = home / ".config/hexface/display-scales.session-manager.json"
+        assert json.loads(profile.read_bytes())["settings_channel"] == "hexface-session"
+        assert xfce.read_bytes() == original
+        assert not (home / ".config/autostart/xfce4-panel.desktop").exists()
+        print("Packaged X11 login alongside Xfce passed", flush=True)
+    finally:
+        if login.poll() is None:
+            os.killpg(login.pid, signal.SIGTERM)
+            login.wait(timeout=5)
+
+
 def worker(kind, turn):
     home = Path.home()
     if os.environ.get("HEXFACE_PRIVATE_TEST") != str(home):
         raise SystemExit("Run the private fixture without --worker")
+    if kind == "package":
+        return packaged_login(home)
     prefix = home / "prefix"
     host = prefix / "bin/hextk-desktop-session"
     source = home / "stage/usr/lib/hexface/hextk-desktop-session"
@@ -46,10 +79,6 @@ def worker(kind, turn):
     clients = []
     try:
         if kind == "x11":
-            def mapped():
-                tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
-                return all(name in tree for name in
-                           ("Hexface Panel —", "Hexface Window Manager", '"Hex-desktop"'))
             wait_for(mapped, login)
 
             def scaled(dpi):
@@ -106,24 +135,24 @@ def worker(kind, turn):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sway", type=Path, help="also verify native restore across two private Sway logins")
-    parser.add_argument("--worker", choices=["x11", "wayland"], help=argparse.SUPPRESS)
+    parser.add_argument("--worker", choices=["package", "x11", "wayland"], help=argparse.SUPPRESS)
     parser.add_argument("--turn", type=int, default=1, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:
         return worker(args.worker, args.turn)
-    for kind in (["x11", "wayland"] if args.sway else ["x11"]):
+    for kind in ["package", "x11"] + (["wayland"] if args.sway else []):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             (home / "run").mkdir(mode=0o700)
             (home / "empty").mkdir()
             stage(ROOT / "target/bundle/current", home / "stage")
-            entry = "xsessions/hexface-x11" if kind == "x11" else "wayland-sessions/hexface"
+            entry = "xsessions/hexface-x11" if kind != "wayland" else "wayland-sessions/hexface"
             validate_entry(home / f"stage/usr/share/{entry}.desktop")
             env = dict(HOME=temp, HEXFACE_PRIVATE_TEST=temp, PATH="/usr/bin:/bin", LANG="C.UTF-8",
-                       XDG_RUNTIME_DIR=temp + "/run", XDG_SESSION_TYPE=kind, XDG_DATA_DIRS=temp + "/empty",
+                       XDG_RUNTIME_DIR=temp + "/run", XDG_SESSION_TYPE="x11" if kind == "package" else kind, XDG_DATA_DIRS=temp + "/empty",
                        XDG_CONFIG_DIRS=temp + "/empty", DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent-test-bus")
             command = ["dbus-run-session", "--", "python3", "-B", __file__, "--worker", kind]
-            if kind == "x11":
+            if kind != "wayland":
                 # Reproduce Mesa's inherited platform override on Wayland hosts.
                 env["EGL_PLATFORM"] = "wayland"
                 command = ["xvfb-run", "-a", "-s", "-noreset -screen 0 1920x1080x24", *command]

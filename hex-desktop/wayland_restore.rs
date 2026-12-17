@@ -5,6 +5,7 @@ use crate::session_manager::{KioskSource, PolicyOperation, SessionPolicy};
 use std::collections::BTreeMap;
 
 pub(super) struct Clients {
+    channel: &'static str,
     state: PathBuf,
     runtime: PathBuf,
     last: Option<(bool, std::collections::BTreeSet<u32>)>,
@@ -17,6 +18,11 @@ const LIVE: &str = "HEXFACE_WAYLAND_WINDOWS";
 impl Clients {
     pub fn new(installation: &Installation, runtime: &Runtime) -> Self {
         Self {
+            channel: if installation.base().is_packaged() {
+                crate::session_manager::LOGIN_CHANNEL
+            } else {
+                "xfce4-session"
+            },
             state: installation
                 .base()
                 .config_root()
@@ -29,10 +35,10 @@ impl Clients {
             restored: 0,
         }
     }
-    fn allowed() -> Result<bool> {
+    fn allowed(&self) -> Result<bool> {
         let mut policy = SessionPolicy::connect(
             &std::env::var("DBUS_SESSION_BUS_ADDRESS")?,
-            "xfce4-session",
+            self.channel,
             KioskSource::system()?,
         )?;
         Ok(policy
@@ -45,7 +51,7 @@ impl Clients {
     pub fn start(&mut self, installation: &Installation, display: &Display) -> Result<()> {
         self.started = true;
         let path = self.state.join("clients.json");
-        if !path.exists() || !Self::allowed()? {
+        if !path.exists() || !self.allowed()? {
             return Ok(());
         }
         let mut data = Vec::new();
@@ -62,13 +68,12 @@ impl Clients {
             let mut command = Command::new(installation.base().executable());
             command.arg0(name);
             self.configure(&mut command);
+            installation.environment(&mut command);
             command
                 .arg(arg)
                 .env("WAYLAND_DISPLAY", &display.socket)
                 .env("XDG_SESSION_TYPE", "wayland")
                 .env("XDG_CURRENT_DESKTOP", "Hexface")
-                .env("XDG_CONFIG_HOME", installation.base().config_root())
-                .env("XDG_DATA_HOME", installation.base().data_root())
                 .env_remove("DISPLAY")
                 .env_remove("XAUTHORITY")
                 .env_remove("WAYLAND_SOCKET")
@@ -105,7 +110,7 @@ impl Clients {
         let Some((finder, pids)) = &self.last else {
             return Ok(());
         };
-        if !Self::allowed()? {
+        if !self.allowed()? {
             return Ok(());
         }
         let mut windows = BTreeMap::new();

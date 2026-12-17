@@ -2,13 +2,20 @@
 
 ## Ubuntu 26.04 amd64
 
-Install the single desktop package with `sudo apt install ./hexface_0.5.0-3.ubuntu26.04_amd64.deb`.
+Install the single desktop package with `sudo apt install ./hexface_0.5.0-4.ubuntu26.04_amd64.deb`.
 It includes Thunar. Sign out, select your user, open the session menu on the
 login screen and choose **Hexface (Wayland)** or **Hexface (X11)**.
 The package installs distinct session entries for GDM, SDDM and LightDM in
 the standard system directories. Choices depend on the backends enabled by
 the login manager. Wayland uses the system Sway package, recommended by APT.
 The package leaves the default session and display manager unchanged.
+
+Preview 4 fixes the return to the greeter on accounts with existing Xfce
+settings. Upgrade directly from preview 3. Keep your Xfce files in place.
+The package owns the system login entries. Hexface prepares its own launchers
+in `$XDG_DATA_HOME/hexface/login/native` and keeps its display and session
+preferences under `$XDG_CONFIG_HOME/hexface`. Applications continue to use
+their usual data and configuration folders.
 
 ## Previous release (0.5.0 preview 2)
 

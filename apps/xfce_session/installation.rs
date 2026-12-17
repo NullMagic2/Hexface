@@ -33,7 +33,7 @@ pub(super) fn prefix(value: Option<PathBuf>) -> Result<PathBuf> {
     })
 }
 
-pub(super) fn update(prefix: &Path, config: &Path, install: bool) -> Result<()> {
+pub(super) fn update(prefix: &Path, config: &Path, install: bool, packaged: bool) -> Result<()> {
     let dirs = DesktopDirectories::from_environment();
     let config_root = dirs
         .config
@@ -49,7 +49,18 @@ pub(super) fn update(prefix: &Path, config: &Path, install: bool) -> Result<()> 
     } else {
         std::env::current_dir()?.join(config)
     };
-    let installation = DesktopComponentInstallation::new(prefix, config_root, &data_root, &config)?;
+    let installation = if packaged {
+        DesktopComponentInstallation::packaged(prefix, &config)?
+    } else if !install
+        && let Some(existing) = DesktopComponentInstallation::from_receipt(prefix)?
+        && existing.is_packaged()
+    {
+        existing
+    } else {
+        DesktopComponentInstallation::new(prefix, config_root, &data_root, &config)?
+    };
+    let config_root = installation.config_root();
+    let data_root = installation.data_root();
     let managed =
         hex_toolkit::session_manager::ManagedSessionInstallation::new(installation.clone());
     if install {
@@ -109,6 +120,9 @@ pub(super) fn start_session(
         dedicated_wayland.then_some(Backend::Wayland),
         std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
     )?;
+    if installation.is_packaged() && native_manager == Some(false) {
+        return Err("Packaged logins use the native session manager".into());
+    }
     if platform == Backend::Wayland {
         if display_name.is_some() || native_manager == Some(false) {
             return Err("Native Wayland login cannot use an X11 display override or retained session manager".into());
@@ -158,12 +172,15 @@ pub(super) fn start_session(
     }
     if native_manager {
         let lease = managed.acquire_session()?;
-        hex_toolkit::session_manager::initialize_managed_profile(
-            &hex_toolkit::session_manager::SessionConfig::path_for(config),
-        )?;
-        let mut environment = hex_toolkit::session_manager::SessionEnvironment::capture(&name)?;
-        environment.set("XDG_CONFIG_HOME", installation.config_root())?;
-        environment.set("XDG_DATA_HOME", installation.data_root())?;
+        use hex_toolkit::session_manager as session;
+        let profile = session::SessionConfig::path_for(config);
+        let mut environment = session::SessionEnvironment::capture(&name)?;
+        if installation.is_packaged() {
+            session::initialize_profile(&profile, session::LOGIN_CHANNEL)?;
+        } else {
+            session::initialize_managed_profile(&profile)?;
+        }
+        environment.apply_installation(&installation)?;
         environment.set("XDG_DATA_DIRS", managed.notification_data_dirs()?)?;
         let mut paths = vec![prefix.join("bin")];
         paths.extend(

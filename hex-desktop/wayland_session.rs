@@ -370,12 +370,12 @@ fn supervise(
     // Start just the power slot for opt-in managed logins. A second
     // invocation on the same display forwards to the existing panel.
     let _power_panel = if power.is_some() {
-        Command::new(installation.base().executable())
+        let mut command = Command::new(installation.base().executable());
+        installation.environment(&mut command);
+        command
             .arg("--panel")
             .env("WAYLAND_DISPLAY", &display.socket)
             .env("XDG_SESSION_TYPE", "wayland")
-            .env("XDG_CONFIG_HOME", installation.base().config_root())
-            .env("XDG_DATA_HOME", installation.base().data_root())
             .env_remove("DISPLAY")
             .env_remove("XAUTHORITY")
             .env_remove("WAYLAND_SOCKET")
@@ -432,6 +432,7 @@ fn supervise(
             }
             if let Some(roles) = &mut power {
                 roles.poll(|command| {
+                    installation.environment(command);
                     command
                         .env("HEXFACE_MANAGED_WAYLAND", "1")
                         .env_remove("HEXFACE_POWER_SWAY_IPC");
@@ -442,8 +443,6 @@ fn supervise(
                         .env("WAYLAND_DISPLAY", &display.socket)
                         .env("XDG_SESSION_TYPE", "wayland")
                         .env("XDG_CURRENT_DESKTOP", "Hexface")
-                        .env("XDG_CONFIG_HOME", installation.base().config_root())
-                        .env("XDG_DATA_HOME", installation.base().data_root())
                         .env_remove("DISPLAY")
                         .env_remove("XAUTHORITY")
                         .env_remove("WAYLAND_SOCKET");

@@ -404,8 +404,10 @@ impl Installation {
     }
 
     pub fn environment(&self, cmd: &mut std::process::Command) {
-        cmd.env("XDG_CONFIG_HOME", self.base.config_root())
-            .env("XDG_DATA_HOME", self.base.data_root());
+        if !self.base.is_packaged() {
+            cmd.env("XDG_CONFIG_HOME", self.base.config_root())
+                .env("XDG_DATA_HOME", self.base.data_root());
+        }
     }
 }
 

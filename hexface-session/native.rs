@@ -316,6 +316,7 @@ pub struct ManagerService {
     supervision: Value,
     startup: Option<StartupExecutor>,
     managed_power: bool,
+    packaged_login: bool,
     autostart: Option<AutostartInventory>,
     hooks: Option<AutostartRunner>,
     accessibility: Option<AccessibilityGate>,
@@ -403,6 +404,7 @@ impl ManagerService {
             supervision: json!([]),
             startup: None,
             managed_power: false,
+            packaged_login: false,
             autostart: None,
             hooks: None,
             accessibility: None,
@@ -570,6 +572,8 @@ impl ManagerService {
         let environment = self.prepare_services(environment)?;
         let (settings, properties) = self.admission.policy.startup_snapshot()?;
         let executable = std::env::current_exe()?;
+        let use_native_defaults = self.packaged_login
+            && !settings.locked.contains("/general/FailsafeSessionName");
         let mut plan = if self.admission.config.features.restore {
             let store = self.session_store()?;
             let catalog = store.catalog()?;
@@ -595,8 +599,14 @@ impl ManagerService {
             } else {
                 self.arm_layout(None, catalog.revision.max(1))?;
                 let (settings, properties) = self.admission.policy.startup_snapshot()?;
-                StartupPlan::select(None, &settings, &properties, self.admission.screens)?
+                if self.packaged_login && !settings.locked.contains("/general/FailsafeSessionName") {
+                    StartupPlan::hexface(&executable, shared_config)?
+                } else {
+                    StartupPlan::select(None, &settings, &properties, self.admission.screens)?
+                }
             }
+        } else if use_native_defaults {
+            StartupPlan::hexface(&executable, shared_config)?
         } else {
             startup::load_plan(
                 &self.admission.config.startup,
@@ -610,7 +620,7 @@ impl ManagerService {
                 &self.admission.config.children,
             )?
         };
-        if self.admission.config.features.restore {
+        if self.admission.config.features.restore || use_native_defaults {
             plan.prepare(
                 &executable,
                 shared_config,
@@ -4426,8 +4436,7 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
         if shared != install.desktop().preferences_path() {
             return Err(invalid("Alias configuration differs from managed preferences").into());
         }
-        environment.set("XDG_CONFIG_HOME", install.desktop().config_root())?;
-        environment.set("XDG_DATA_HOME", install.desktop().data_root())?;
+        environment.apply_installation(install.desktop())?;
         let mut paths = vec![install.desktop().executable().parent().unwrap().to_owned()];
         paths.extend(
             environment
@@ -4485,6 +4494,7 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
             })
     });
     service.managed_power = power.is_some();
+    service.packaged_login = managed.as_ref().is_some_and(|m| m.desktop().is_packaged());
     // The autostart runner deliberately rejects recursive session commands.
     // Supervise the installed shell directly so the startup plan also knows
     // that the desktop and panel are already owned.

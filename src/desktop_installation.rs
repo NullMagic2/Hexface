@@ -42,6 +42,7 @@ pub struct DesktopComponentInstallation {
     config_root: PathBuf,
     applications: PathBuf,
     receipt: PathBuf,
+    packaged: bool,
 }
 
 impl DesktopComponentInstallation {
@@ -66,9 +67,29 @@ impl DesktopComponentInstallation {
         let data_root = applications
             .parent()
             .ok_or(Error::Invalid("invalid desktop data root"))?;
-        let installation = Self::new(prefix, &config_root, data_root, &preferences)?;
+        let installation = if record["version"] == 3 {
+            Self::packaged(prefix, &preferences)?
+        } else {
+            Self::new(prefix, &config_root, data_root, &preferences)?
+        };
         installation.check()?;
         Ok(Some(installation))
+    }
+
+    /// Package logins own a private tree. The system package supplies the
+    /// greeter entries, and applications keep the user's normal XDG homes.
+    pub fn packaged(prefix: &Path, preferences: &Path) -> Result<Self, Error> {
+        Self::build(
+            prefix,
+            &prefix.join("config"),
+            &prefix.join("share"),
+            preferences,
+            true,
+        )
+    }
+
+    pub fn is_packaged(&self) -> bool {
+        self.packaged
     }
 
     pub fn new(
@@ -76,6 +97,16 @@ impl DesktopComponentInstallation {
         config_root: &Path,
         data_root: &Path,
         preferences: &Path,
+    ) -> Result<Self, Error> {
+        Self::build(prefix, config_root, data_root, preferences, false)
+    }
+
+    fn build(
+        prefix: &Path,
+        config_root: &Path,
+        data_root: &Path,
+        preferences: &Path,
+        packaged: bool,
     ) -> Result<Self, Error> {
         if [prefix, config_root, data_root, preferences]
             .iter()
@@ -94,6 +125,7 @@ impl DesktopComponentInstallation {
             ));
         }
         let installation = Self {
+            packaged,
             executable: prefix.join("bin").join(PROGRAM),
             preferences: preferences.to_owned(),
             config_root: config_root.to_owned(),
@@ -177,7 +209,7 @@ impl DesktopComponentInstallation {
     }
     fn receipt_bytes(&self) -> Result<Vec<u8>, Error> {
         Ok(serde_json::to_vec_pretty(
-            &serde_json::json!({"version":2,"program":PROGRAM,
+            &serde_json::json!({"version":if self.packaged { 3 } else { 2 },"program":PROGRAM,
             "executable":self.executable,"preferences":self.preferences,"config_root":self.config_root,
             "applications":self.applications,"files":self.records()?.into_iter().map(|(path,_)|path).collect::<Vec<_>>(),
             "commands":self.command_paths() }),
@@ -196,12 +228,14 @@ impl DesktopComponentInstallation {
                 .ok_or(Error::Invalid("desktop preferences are not UTF-8"))?,
         )?;
         let mut records = Vec::new();
-        let session_entry = self
-            .applications
-            .parent()
-            .expect("applications has a data directory")
-            .join("xsessions/hextk-xfce.desktop");
-        records.push((session_entry, format!("[Desktop Entry]\nType=Application\nName={DESKTOP_SESSION_NAME}\nComment=Native Rust desktop built with HexTk on X11\nExec={executable} --start-session --config {preferences}\nDesktopNames={DESKTOP_SESSION_NAME};XFCE;HexTk;\n{OWNER}\n")));
+        if !self.packaged {
+            let session_entry = self
+                .applications
+                .parent()
+                .expect("applications has a data directory")
+                .join("xsessions/hextk-xfce.desktop");
+            records.push((session_entry, format!("[Desktop Entry]\nType=Application\nName={DESKTOP_SESSION_NAME}\nComment=Native Rust desktop built with HexTk on X11\nExec={executable} --start-session --config {preferences}\nDesktopNames={DESKTOP_SESSION_NAME};XFCE;HexTk;\n{OWNER}\n")));
+        }
         for (file, name, role, icon) in [
             (
                 "hextk-native-desktop.desktop",
@@ -257,7 +291,16 @@ impl DesktopComponentInstallation {
             } else {
                 ""
             };
+            let file = if self.packaged {
+                format!("hexface-{}.desktop", role.trim_start_matches('-'))
+            } else {
+                file.to_owned()
+            };
             records.push((self.applications.join(file), format!("[Desktop Entry]\nVersion=1.0\nType=Application\nName={name}\nExec={executable} {role} --config {preferences}\nIcon={icon}\nTerminal=false\nStartupNotify=false\n{visibility}Categories=Settings;DesktopSettings;\n{OWNER}\n")));
+        }
+        if self.packaged {
+            records.extend(self.finder_records()?);
+            return Ok(records);
         }
         // Start the native host after failsafe XSMP registration has completed. Xfce 4.20's
         // D-Bus client search assumes initialized client IDs while starting failsafe clients.
@@ -297,6 +340,9 @@ impl DesktopComponentInstallation {
             let expected: serde_json::Value = serde_json::from_slice(&self.receipt_bytes()?)?;
             let actual: serde_json::Value = serde_json::from_slice(&bytes)?;
             finder_owned = actual == expected;
+            if !finder_owned && self.packaged {
+                return Err(Error::Invalid("foreign packaged login receipt"));
+            }
             if !finder_owned {
                 // v1 already owns the two compatibility links. Older v1 receipts
                 // can also predate the native WM. Neither owns new finder paths.

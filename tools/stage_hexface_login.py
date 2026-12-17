@@ -22,10 +22,13 @@ export XDG_CURRENT_DESKTOP=Hexface
 export XDG_SESSION_DESKTOP=Hexface
 umask 077
 base=$(dirname "$0")
-prefix=${XDG_DATA_HOME:-"$HOME/.local/share"}/hexface/login
+prefix=${XDG_DATA_HOME:-"$HOME/.local/share"}/hexface/login/native
+export HEXTK_DESKTOP_SCALE_CONFIG=${XDG_CONFIG_HOME:-"$HOME/.config"}/hexface/display-scales.json
+export XDG_CONFIG_DIRS="$prefix/config:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 host="$prefix/bin/hextk-desktop-session"
-if ! cmp -s "$base/hextk-desktop-session" "$host"; then
-    "$base/hextk-desktop-session" --install --prefix "$prefix"
+if [ ! -f "$prefix/share/hextk/session-install.json" ] || ! cmp -s "$base/hextk-desktop-session" "$host"; then
+    "$base/hextk-desktop-session" --install-login --prefix "$prefix"
 fi
 exec "$host" "$@" --prefix "$prefix"
 """

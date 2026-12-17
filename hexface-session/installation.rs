@@ -118,7 +118,13 @@ impl ManagedSessionInstallation {
                 )
             })
             .transpose()
-            .map(|v| v.unwrap_or(SessionBackend::Retained))
+            .map(|v| {
+                v.unwrap_or(if self.desktop.is_packaged() {
+                    SessionBackend::Native
+                } else {
+                    SessionBackend::Retained
+                })
+            })
     }
     /// Session-only activation takes precedence on a *new native session
     /// bus*. Never install an override in the global/user service directory.
@@ -186,27 +192,29 @@ impl ManagedSessionInstallation {
                 .ok_or(Error::Invalid("non UTF-8 preferences"))?,
         )?;
         let mut records = Vec::new();
-        for (path, label, mode) in [
-            (self.selected_entry(), "Hexface", backend),
-            (
-                self.desktop
-                    .data_root()
-                    .join("xsessions/hexface-native.desktop"),
-                "Hexface Native",
-                SessionBackend::Native,
-            ),
-            (
-                self.desktop
-                    .data_root()
-                    .join("xsessions/hexface-retained.desktop"),
-                "Hexface (retained manager)",
-                SessionBackend::Retained,
-            ),
-        ] {
-            records.push((path,format!("[Desktop Entry]\nType=Application\nName={label}\nExec={exe} --start-session --session-backend {} --config {prefs}\nDesktopNames=Hexface;XFCE;HexTk;\n{OWNER}\n",mode.name())));
+        if !self.desktop.is_packaged() {
+            for (path, label, mode) in [
+                (self.selected_entry(), "Hexface", backend),
+                (
+                    self.desktop
+                        .data_root()
+                        .join("xsessions/hexface-native.desktop"),
+                    "Hexface Native",
+                    SessionBackend::Native,
+                ),
+                (
+                    self.desktop
+                        .data_root()
+                        .join("xsessions/hexface-retained.desktop"),
+                    "Hexface (retained manager)",
+                    SessionBackend::Retained,
+                ),
+            ] {
+                records.push((path,format!("[Desktop Entry]\nType=Application\nName={label}\nExec={exe} --start-session --session-backend {} --config {prefs}\nDesktopNames=Hexface;XFCE;HexTk;\n{OWNER}\n",mode.name())));
+            }
+            #[cfg(feature = "native-wayland")]
+            records.push((self.wayland_entry(), format!("[Desktop Entry]\nType=Application\nName=Hexface (Wayland)\nExec={exe} --start-wayland-session --config {prefs}\nTryExec=/usr/bin/sway\nDesktopNames=Hexface;\n{OWNER}\n")));
         }
-        #[cfg(feature="native-wayland")]
-        records.push((self.wayland_entry(), format!("[Desktop Entry]\nType=Application\nName=Hexface (Wayland)\nExec={exe} --start-wayland-session --config {prefs}\nTryExec=/usr/bin/sway\nDesktopNames=Hexface;\n{OWNER}\n")));
         for (file, name, mode) in [
             (
                 "hexface-session-settings.desktop",
@@ -391,7 +399,9 @@ impl ManagedSessionInstallation {
             .map_err(crate::hex_desktop::installation::install_error)?;
         self.preflight_locked()?;
         let backend = self.selected_backend()?;
-        let previous = if let Some(bytes) = read(&self.receipt())? {
+        let previous = if self.desktop.is_packaged() {
+            Value::Null
+        } else if let Some(bytes) = read(&self.receipt())? {
             serde_json::from_slice::<Value>(&bytes)?["previous_entry"].clone()
         } else {
             read(&self.selected_entry())?
@@ -419,7 +429,7 @@ impl ManagedSessionInstallation {
             } else {
                 self.desktop.install(source)?;
             }
-            let previous = if previous.is_null() {
+            let previous = if previous.is_null() && !self.desktop.is_packaged() {
                 Value::String(
                     String::from_utf8(
                         read(&self.selected_entry())?
@@ -508,6 +518,11 @@ impl ManagedSessionInstallation {
     }
 
     pub fn select_backend(&self, backend: SessionBackend) -> Result<(), Error> {
+        if self.desktop.is_packaged() {
+            return Err(Error::Invalid(
+                "packaged logins use the native session manager",
+            ));
+        }
         let _lease = self.lock()?;
         let _desktop = self
             .desktop_deployment()
@@ -548,7 +563,11 @@ impl ManagedSessionInstallation {
         let mut transaction = InstallationTransaction::begin(paths)?;
         let result = (|| {
             let xml = self.desktop.session_configuration();
-            let current = read(&xml)?;
+            let current = if self.desktop.is_packaged() {
+                None
+            } else {
+                read(&xml)?
+            };
             let original = self
                 .desktop
                 .records()?
@@ -571,10 +590,12 @@ impl ManagedSessionInstallation {
                     }
                     remove(&path)?;
                 }
-                if let Some(previous) = v["previous_entry"].as_str() {
-                    replace_private_file(&self.selected_entry(), previous.as_bytes())?;
-                } else {
-                    remove(&self.selected_entry())?;
+                if !self.desktop.is_packaged() {
+                    if let Some(previous) = v["previous_entry"].as_str() {
+                        replace_private_file(&self.selected_entry(), previous.as_bytes())?;
+                    } else {
+                        remove(&self.selected_entry())?;
+                    }
                 }
             }
             self.desktop_deployment()
@@ -655,6 +676,10 @@ fn identity(path: &Path) -> Result<Value, Error> {
 /// Native login selection creates a complete initial profile only when none exists.
 /// User profiles are validated and preserved, and publication never replaces a racing file.
 pub fn initialize_managed_profile(path: &Path) -> std::io::Result<super::SessionConfig> {
+    initialize_profile(path, super::DEFAULT_CHANNEL)
+}
+
+pub fn initialize_profile(path: &Path, channel: &str) -> std::io::Result<super::SessionConfig> {
     use std::io::Write;
     if !path.is_absolute()
         || path.components().any(|p| {
@@ -675,6 +700,7 @@ pub fn initialize_managed_profile(path: &Path) -> std::io::Result<super::Session
         Err(e) => return Err(e),
     }
     let mut profile = super::SessionConfig::default();
+    profile.settings_channel = channel.into();
     profile.startup.enabled = true;
     profile.features.xsmp = true;
     profile.features.legacy_save = true;

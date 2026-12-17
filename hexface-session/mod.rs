@@ -35,6 +35,7 @@ mod ice;
 mod installation;
 pub use installation::{
     ManagedSessionInstallation, ManagedSessionLease, SessionBackend, initialize_managed_profile,
+    initialize_profile,
 };
 mod legacy;
 mod lifecycle;
@@ -128,6 +129,7 @@ pub const MAX_NAME_BYTES: usize = 255;
 pub const MAX_OBJECT_PATH_BYTES: usize = 1024;
 pub const CLIENT_PREFIX: &str = "/org/xfce/SessionClients/";
 pub const NATIVE_INTERFACE: &str = "org.hexface.Session.Manager";
+pub const LOGIN_CHANNEL: &str = "hexface-session";
 const DEFAULT_CHANNEL: &str = "xfce4-session";
 const DEFAULT_SESSION: &str = "Default";
 const MAX_CHANNEL_BYTES: usize = 255;

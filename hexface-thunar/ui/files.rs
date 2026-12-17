@@ -159,6 +159,7 @@ pub(super) struct Files {
     sheet: Option<Sheet>,
     waiting: VecDeque<Sheet>,
     task: Option<Task<Reply>>,
+    opening: Option<std::time::Instant>,
     context: Option<Task<Reply>>,
     items: Vec<Target>,
     access: Access,
@@ -291,6 +292,10 @@ impl Files {
         side: u8,
     ) -> Option<Vec<Control>> {
         let dialog = self.sheet.as_ref()?;
+        // Avoid flashing a full-window loading sheet for a quick open.
+        if matches!(dialog, Sheet::Loading) && self.opening.is_some() {
+            return None;
+        }
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
             Sheet::Network(page) => self.network_panel(page, &mut rows),
@@ -883,6 +888,7 @@ impl View {
                 self.files.start(Task::once(move |stop| {
                     Ok(Reply::Plan(activation::activate(items, ask, stop)?))
                 })?);
+                self.files.opening = Some(std::time::Instant::now());
             }
             Op::Info => {
                 self.files.items = self.capture(false)?.0;
@@ -987,6 +993,10 @@ impl View {
     }
     pub(super) fn poll_files(&mut self) -> io::Result<()> {
         let f = &mut self.files;
+        if f.opening.is_some_and(|t| f.task.is_none() || t.elapsed() >= std::time::Duration::from_millis(180)) {
+            f.opening = None;
+            self.dirty = true;
+        }
         if let Some(result) = f
             .extra
             .scan
@@ -1021,6 +1031,7 @@ impl View {
             Err(_) => Some(Err(err("File action interrupted"))),
         }) {
             f.task = None;
+            f.opening = None;
             f.network.writing = false;
             f.storage.progress = None;
             f.storage.pending = None;
@@ -1062,7 +1073,16 @@ impl View {
                         self.work.tabs.push(Tab::single(pane));
                         self.work.active = self.work.tabs.len() - 1;
                     }
-                    f.pending.extend(plan.errors);
+                    // Keep a single failed activation (e.g. a device link)
+                    // in the folder's status bar. Preserve grouped diagnostics
+                    // and any application choice or execution prompts.
+                    if plan.errors.len() == 1 && plan.opened == 0 && f.pending.is_empty()
+                        && f.waiting.is_empty() && plan.prompts.is_empty() && plan.choices.is_empty()
+                    {
+                        self.work.pane_mut().message = plan.errors[0].clone();
+                    } else {
+                        f.pending.extend(plan.errors);
+                    }
                     f.waiting.extend(plan.prompts.into_iter().map(Sheet::Run));
                     f.waiting.extend(plan.choices.into_iter().map(Sheet::Apps));
                     if plan.opened > 0 {

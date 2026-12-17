@@ -560,3 +560,30 @@ fn first_view_respects_folder_default_last_and_legacy_details() {
     let other = Layout::load(dir, &b);
     assert_eq!((other.mode, other.zoom), (Mode::Icons, 125));
 }
+
+#[test]
+fn ubuntu_places_use_the_configured_folders_once() {
+    let f = Fixture::new();
+    let root = &f.0;
+    fs::create_dir(root.join(".config")).unwrap();
+    fs::write(root.join(".config/user-dirs.dirs"), r#"XDG_DOCUMENTS_DIR="$HOME/Documentos"
+XDG_DOWNLOAD_DIR="$HOME/Meus downloads"
+XDG_PICTURES_DIR="$HOME/Imagens"
+"#).unwrap();
+    for dir in ["Documentos", "Meus downloads", "Imagens", "Documents"] {
+        fs::create_dir(root.join(dir)).unwrap();
+    }
+    let marks = import_bookmarks(&uri(&root.join("Documentos")).unwrap());
+    let rows = places(root, &marks, "");
+    for (kind, dir) in [
+        (PlaceKind::Home, ""),
+        (PlaceKind::User("Documents"), "Documentos"),
+        (PlaceKind::User("Downloads"), "Meus downloads"),
+        (PlaceKind::User("Pictures"), "Imagens"),
+    ] {
+        let mut matches = rows.iter().filter(|r| r.kind == kind);
+        assert_eq!(matches.next().unwrap().path, root.join(dir));
+        assert!(matches.next().is_none());
+    }
+    assert!(!rows.iter().any(|r| r.path == root.join("Documents")));
+}

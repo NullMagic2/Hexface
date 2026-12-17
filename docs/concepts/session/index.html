@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session — Hexface concept</title>
+<style>
+  :root {
+    --ink: #17253d;
+    --berry: #992f63;
+    --paper: url("../../../apps/hexface/assets/verano/ocaso.png");
+    --frost: .69;
+    font: 16px Ubuntu, "Noto Sans", sans-serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: var(--paper) center/cover fixed;
+  }
+  main {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(660px, 100%);
+    padding: 10px 26px 20px;
+    border-radius: 23px;
+    border: 1px solid #ffffffde;
+    box-shadow: 0 18px 56px #19133349, 0 2px 9px #21143616, inset 0 1px #ffffff94;
+  }
+  main::before, main::after { content: ""; position: absolute; z-index: -1; inset: -90px }
+  main::before {
+    background: var(--paper) center/max(100vw,177.68vh) auto no-repeat;
+    filter: blur(30px);
+  }
+  main::after { background: rgba(240,244,255,var(--frost)) }
+  button, input { cursor: pointer }
+  button { border: 0; color: inherit; font: inherit; font-weight: 500 }
+  :focus-visible { outline: 3px solid #59205d; outline-offset: 3px }
+  button:disabled { cursor: default; opacity: .46 }
+  svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  header, label { display: flex; align-items: center; gap: 12px }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #ffffff67;
+    margin-left: auto;
+  }
+  .close:hover { background: #ffffffca }
+  #actions {
+    display: grid;
+    margin: 11px 0 16px;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 11px;
+  }
+  #actions button {
+    position: relative;
+    border: 1px solid #ffffffdc;
+    background: #ffffff70;
+    box-shadow: 0 1px 2px #26336712;
+    transition: background-color .14s, box-shadow .14s;
+  }
+  #actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 15px;
+    padding: 0;
+    min-height: 100px;
+  }
+  #actions svg {
+    width: 42px;
+    height: 42px;
+    stroke: none;
+    filter: drop-shadow(0 1px 1px #33124e25);
+  }
+  #actions button:disabled svg { filter: saturate(.45) }
+  #actions button:enabled:active { transform: translateY(1px) }
+  /* Match the berry pane, low glint and pointer light of start_glass::pill. */
+  #actions button:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse 36% 1.7px at 62% calc(100% - 2.5px),#ffffffc0,transparent),
+      linear-gradient(transparent calc(100% - 8px),#ffffff40),
+      linear-gradient(#fcebf3,#f8dfea 46%,#f4d5e4 49%,#f5d9e8 94%,#fffafd);
+    border-color: #d794b4;
+    box-shadow: inset 0 0 4px 1px #ffffff63,0 2px 5px #64174b22;
+  }
+  #actions button:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) svg {
+    filter: drop-shadow(0 0 1px #fffc) drop-shadow(0 1px 1px #62184680);
+  }
+  #actions button:enabled::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    background: radial-gradient(ellipse 65px 33px at var(--light,50%) 105%,#ffb2d5,#ff85bd12);
+    transition: opacity .22s;
+  }
+  #actions button:enabled:is(:hover, :focus-visible)::after { opacity: .25 }
+  label { justify-content: space-between; min-height: 39px; cursor: pointer }
+  input {
+    margin: 0;
+    width: 42px;
+    flex: none;
+    height: 23px;
+    appearance: none;
+    border-radius: 12px;
+    background: #737e9c75;
+    box-shadow: inset 0 1px 2px #26336730;
+    transition: background-color .15s;
+  }
+  input:checked { background: var(--berry) }
+  input::before {
+    content: "";
+    display: block;
+    height: 17px;
+    width: 17px;
+    margin: 3px;
+    background: white;
+    box-shadow: 0 1px 2px #24113649;
+    border-radius: 100%;
+    transition: transform .15s;
+  }
+  input:checked::before { transform: translateX(19px) }
+  [hidden] { display: none !important }
+  @media (max-width: 580px) {
+    body { padding: 10px }
+    main { padding: 18px }
+    #actions { grid-template-columns: repeat(2, minmax(0,1fr)); margin: 15px 0 }
+    #actions button { min-height: 79px; gap: 5px }
+    #actions svg { width: 29px; height: 29px }
+  }
+  @media (max-height: 560px) and (min-width: 581px) {
+    body { padding: 6px }
+    main { padding: 14px 21px }
+    #actions { margin: 10px 0; gap: 7px }
+    #actions button { min-height: 76px; gap: 4px }
+    label { min-height: 32px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important }
+  }
+</style>
+<main aria-label="Session">
+  <header>
+    <button class="close" aria-label="Close" title="Close (Esc)">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+  </header>
+  <div id="actions" role="group" aria-label="Session actions">
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <defs>
+          <linearGradient id="amethyst" x2=".3" y2="1"><stop stop-color="#b18aff"/><stop offset="1" stop-color="#6142ce"/></linearGradient>
+          <linearGradient id="dusk" x2=".3" y2="1"><stop stop-color="#7782c7"/><stop offset="1" stop-color="#32336e"/></linearGradient>
+          <linearGradient id="iris" x2=".65" y2="1"><stop stop-color="#61c2ff"/><stop offset="1" stop-color="#5955df"/></linearGradient>
+          <linearGradient id="sunset" x2=".35" y2="1"><stop stop-color="#ffbf6e"/><stop offset="1" stop-color="#ed4584"/></linearGradient>
+          <linearGradient id="sunlight" x2=".3" y2="1"><stop stop-color="#ffdf70"/><stop offset="1" stop-color="#ff8645"/></linearGradient>
+          <linearGradient id="lagoon" x2=".5" y2="1"><stop stop-color="#4adcff"/><stop offset="1" stop-color="#1681de"/></linearGradient>
+          <linearGradient id="poppy" x2=".3" y2="1"><stop stop-color="#ff885f"/><stop offset=".5" stop-color="#f94a68"/><stop offset="1" stop-color="#bd2064"/></linearGradient>
+        </defs>
+        <path d="M13.5 23V15a10.5 10.5 0 0 1 21 0v8" stroke="url(#dusk)" stroke-width="5"/>
+        <path d="M12.5 17v-2a11.5 11.5 0 0 1 16-10.6" stroke="#ffffff59" stroke-width="1.4"/>
+        <rect x="6" y="17" width="36" height="27" rx="7" fill="url(#amethyst)"/>
+        <path d="M7 24a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6" stroke="#ffffff56"/>
+        <path d="M6 36q22-4 36-15v16a7 7 0 0 1-7 7H13a7 7 0 0 1-7-7" fill="#63219328"/>
+        <path fill="white" d="M22 31a4 4 0 1 1 4 0l.8 5a1 1 0 0 1-1 1h-3.6a1 1 0 0 1-1-1Z"/>
+      </svg>
+      Lock screen
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <circle cx="33" cy="16" r="8" fill="url(#sunset)"/>
+        <path d="M21 35q0-9 12-9t12 9c0 5-5 6-12 6s-12-1-12-6" fill="url(#sunset)"/>
+        <circle cx="18" cy="14" r="10" fill="url(#iris)"/>
+        <path d="M3 37q0-11 15-11t15 11c0 6-7 7-15 7S3 43 3 37" fill="url(#iris)"/>
+        <path d="M10 13a8.5 8.5 0 0 1 10-7M5 35q1.8-8 15-7" stroke="#fff6"/>
+      </svg>
+      Switch user
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M21 4a20 20 0 1 0 23 25A19 19 0 0 1 21 4Z" fill="url(#sunlight)"/>
+        <path d="M6 22A19 19 0 0 1 18 6" stroke="#ffffff97"/>
+        <path d="M8 34a20 20 0 0 0 36-5 34 34 0 0 1-36 5" fill="#e94f5438"/>
+        <path d="M33 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9" fill="url(#amethyst)"/>
+        <path d="M42 17q.5 4 4 5-3.5 1-4 5-.5-4-4-5 3.5-1 4-5" fill="#ef639c"/>
+      </svg>
+      Suspend
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <path stroke="url(#lagoon)" stroke-width="4.1" d="M24 3v42M17 7l7 6 7-6M17 41l7-6 7 6M6 13.5l36 21M6 34.5l36-21M6 21l8-2-2-9M42 27l-8 2 2 9M6 27l8 2-2 9M42 21l-8-2 2-9"/>
+        <path d="M24 16l7 4v8l-7 4-7-4v-8Z" fill="url(#iris)"/>
+        <path d="M24 20l3.5 2v4L24 28l-3.5-2v-4Z" fill="#cbf5ff"/>
+      </svg>
+      Hibernate
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M19 2a14 14 0 1 0 17 15A14 14 0 0 1 19 2" fill="url(#sunlight)"/>
+        <path d="M30 1q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6" fill="url(#amethyst)"/>
+        <path d="m4 34 4-8a4 4 0 0 1 4-2h24a4 4 0 0 1 4 2l4 8" fill="url(#amethyst)"/>
+        <rect x="3" y="30" width="42" height="14" rx="6.5" fill="url(#dusk)"/>
+        <path d="M6 33q1-2 5-2h27" stroke="#ffffff50"/>
+        <circle cx="11" cy="37" r="2.4" fill="#6cf5fc"/>
+        <path d="M28 37h10" stroke="#c3c5ff" stroke-width="3"/>
+      </svg>
+      Hybrid sleep
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <rect x="5" y="6" rx="4" width="24" height="36" fill="url(#dusk)"/>
+        <path d="M5 10Q5 6 9 6l11-3q3-1 3 3v36q0 4-3 3L9 42q-4-1-4-4Z" fill="url(#amethyst)"/>
+        <path d="M6.5 20V10q0-2 3-2.8L20 4.5" stroke="#fff5"/>
+        <circle cx="18" cy="25" r="1.8" fill="white"/>
+        <path d="M26 21h9v-5q0-3 2-1.5l9 8q1.7 1.5 0 3l-9 8q-2 1.5-2-1.5v-5h-9a3 3 0 0 1 0-6" fill="url(#sunset)"/>
+      </svg>
+      Log out
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M8 17a18 18 0 1 1 .5 15" stroke="url(#iris)" stroke-width="6.7"/>
+        <path d="M4 6q0-2 2-1l14 13q2 2-1 2H6a2 2 0 0 1-2-2Z" fill="url(#lagoon)"/>
+        <path d="M16 5.7q10-4.6 19 1.5" stroke="#fff7"/>
+      </svg>
+      Restart
+    </button>
+    <button>
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M13.5 10a18 18 0 1 0 21 0" stroke="url(#poppy)" stroke-width="6.5"/>
+        <path d="M24 4.5v17" stroke="#ff7058" stroke-width="6.5"/>
+        <path d="M23 5v12M5.5 21a19 19 0 0 1 7-11.5" stroke="#fff6"/>
+      </svg>
+      Shut down
+    </button>
+  </div>
+  <label>Confirm session and sleep actions<input id="confirm" type="checkbox" role="switch" checked></label>
+</main>
+<script>
+  // Interactive concept only. No desktop commands are sent or preferences saved.
+  const panel = document.querySelector('main');
+  const actions = [...document.querySelectorAll('#actions button')];
+  const offline = new URLSearchParams(location.search).has('offline');
+  function select(button) {
+    actions.forEach(item => item.setAttribute('aria-pressed', item === button));
+  }
+  function closePanel() {
+    panel.hidden = true;
+  }
+  actions.forEach((button, index) => {
+    button.disabled = offline;
+    if (offline) button.title = 'Session service unavailable';
+    button.onclick = () => select(button);
+    button.onpointermove = event => {
+      const x = event.clientX - button.getBoundingClientRect().left;
+      button.style.setProperty('--light', x + 'px');
+    };
+    button.onkeydown = event => {
+      const columns = getComputedStyle(button.parentElement).gridTemplateColumns.split(' ').length;
+      const shift = {ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns}[event.key];
+      if (!shift) return;
+      event.preventDefault();
+      actions[(index + shift + actions.length) % actions.length].focus();
+    };
+  });
+  document.querySelector('.close').onclick = closePanel;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !panel.hidden) closePanel();
+  });
+  select(null);
+</script>
+</html>

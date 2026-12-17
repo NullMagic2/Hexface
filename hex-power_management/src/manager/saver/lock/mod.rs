@@ -9,7 +9,10 @@ use std::{
     process::{Child, Command, Stdio},
 };
 mod auth;
+mod backdrop;
 mod keyboard;
+mod layout;
+pub mod keycaps;
 mod policy;
 mod prompt;
 mod wayland;
@@ -32,12 +35,18 @@ enum Event {
     Back,
     Cancel,
     Next,
+    Previous,
+    Move(i32, i32),
+    Nudge(i32, i32),
+    Motion(i32, i32),
+    Release,
+    Layouts,
     Keyboard,
     Switch,
     Logout,
     Text(char),
     Click(u32, u32),
-    Modifiers(bool, String, keyboard::Keys),
+    Modifiers(bool, String, layout::Keys),
     Symbol(u32),
     Reset,
 }
@@ -83,10 +92,13 @@ impl Controller {
         p.index = 0;
         p.busy = false;
         p.confirm = false;
-        p.shift = false;
-        p.altgr = false;
+        p.modifiers = 0;
+        p.ctrl = false;
         p.message = "";
         p.buttons.clear();
+        p.placement.end();
+        p.menu = None;
+        p.selection = None;
     }
     fn denied(&mut self) {
         self.cancel();
@@ -96,6 +108,10 @@ impl Controller {
     }
     fn event(&mut self, event: Event) -> bool {
         use Event as E;
+        if matches!(event, E::Cancel) && self.prompt.menu.take().is_some() {
+            self.prompt.buttons.clear();
+            return true;
+        }
         if matches!(event, E::Cancel | E::Reset) {
             let keep_visible = matches!(event, E::Reset) && self.prompt.visible;
             self.cancel();
@@ -104,16 +120,30 @@ impl Controller {
         }
         let p = &mut self.prompt;
         if let E::Modifiers(caps, layout, keys) = event {
-            let changed = (caps != p.caps || layout != p.layout || keys != p.keys) && p.visible;
-            if layout != p.layout {
+            let changed = caps != p.caps || layout != p.layout || keys != p.keys;
+            if layout != p.layout || keys.rows != p.keys.rows {
+                p.index = 0;
+                p.buttons.clear();
+                p.modifiers = 0;
+                p.ctrl = false;
                 self.compose.clear();
-                p.shift = false;
-                p.altgr = false;
             }
             p.keys = keys;
             p.caps = caps;
             p.layout = layout;
             return changed;
+        }
+        match event {
+            E::Release => {
+                p.placement.end();
+                return false;
+            }
+            E::Motion(x, y) => return p.keyboard && p.placement.motion(x, y),
+            E::Nudge(x, y) if p.keyboard && p.menu.is_none() => return p.placement.nudge(x, y),
+            E::Click(x, y) if p.keyboard && p.menu.is_none() && p.placement.start(x, y) => {
+                return false;
+            }
+            _ => (),
         }
         if p.busy {
             return false;
@@ -121,8 +151,33 @@ impl Controller {
         self.last = Instant::now();
         let wake = !p.visible;
         p.visible = true;
+        if let Some(cursor) = p.menu {
+            let n = p.layouts.len().max(1);
+            let new = match event {
+                E::Next | E::Move(0, 1) | E::Move(1, 0) => Some((cursor + 1) % n),
+                E::Previous | E::Move(0, -1) | E::Move(-1, 0) => Some((cursor + n - 1) % n),
+                E::Click(x, y) => {
+                    if let Some(Action::Select(i)) = p.hit(x, y) {
+                        p.selection = Some(i)
+                    }
+                    None
+                }
+                E::Submit => {
+                    p.selection = Some(cursor);
+                    None
+                }
+                E::Layouts => None,
+                _ => return false,
+            };
+            p.menu = new;
+            if new.is_none() {
+                p.buttons.clear();
+                p.index = 0;
+            }
+            return true;
+        }
         let action = match event {
-            E::Click(x, y) if !wake => p.hit(x, y),
+            E::Click(x, y) => p.hit(x, y),
             E::Submit => Some(p.buttons.get(p.index).map_or(Action::Submit, |x| x.1)),
             E::Back => Some(Action::Back),
             E::Keyboard => Some(Action::Keyboard),
@@ -130,8 +185,14 @@ impl Controller {
             E::Logout => Some(Action::Logout),
             E::Text(c) => Some(Action::Type(c)),
             E::Symbol(s) => Some(Action::Symbol(s)),
-            E::Next => {
-                p.index = (p.index + 1) % p.buttons.len().max(1);
+            E::Layouts => Some(Action::Layouts),
+            E::Move(x, y) => {
+                p.move_focus(x, y);
+                return true;
+            }
+            E::Next | E::Previous => {
+                let n = p.buttons.len().max(1);
+                p.index = (p.index + if matches!(event, E::Next) { 1 } else { n - 1 }) % n;
                 return true;
             }
             _ => None,
@@ -140,28 +201,96 @@ impl Controller {
         if action != Action::Logout {
             p.confirm = false
         }
-        p.index = 0;
+        if !matches!(event, E::Submit)
+            || matches!(
+                action,
+                Action::Submit
+                    | Action::Keyboard
+                    | Action::Layouts
+                    | Action::Logout
+                    | Action::Switch
+            )
+        {
+            p.index = 0;
+        }
         p.message = "";
-        match action {
-            Action::Space | Action::Type(_) | Action::Symbol(_) => {
-                let ch = match action {
-                    Action::Type(ch) => self.compose.character(ch),
-                    Action::Symbol(sym) => self.compose.feed(sym),
-                    _ => self.compose.character(' '),
-                };
-                if let Some(c) = ch {
-                    self.secret.push(c)
+        let action = if let Action::Key(row, col) = action {
+            let Some(sym) = p
+                .keys
+                .rows
+                .get(row)
+                .and_then(|r| r.get(col))
+                .and_then(|key| key.face.symbol(p.layer()))
+            else {
+                return wake;
+            };
+            let Some(ch) = keyboard::caption(sym) else {
+                return wake;
+            };
+            if p.ctrl {
+                // Editing commands stay inside the prompt. Do not emit desktop shortcuts.
+                p.release_modifiers();
+                match ch {
+                    'u' | 'U' => Action::Clear,
+                    'h' | 'H' => Action::Back,
+                    _ => return true,
                 }
-                p.shift = false;
-                p.altgr = false;
+            } else {
+                Action::Symbol(sym)
+            }
+        } else {
+            action
+        };
+        match action {
+            Action::Type(ch) => {
+                self.compose.character(ch, &mut self.secret);
+                p.release_modifiers();
+            }
+            Action::Symbol(sym) => {
+                self.compose.feed(sym, &mut self.secret);
+                p.release_modifiers();
+            }
+            Action::Clear => {
+                self.compose.clear();
+                self.secret.clear();
             }
             Action::Back => {
-                self.compose.clear();
-                self.secret.pop()
+                if self.compose.pending() {
+                    self.compose.clear();
+                } else if p.ctrl {
+                    self.secret.clear();
+                } else {
+                    self.secret.pop();
+                }
+                p.release_modifiers();
             }
-            Action::AltGr => p.altgr = !p.altgr,
-            Action::Shift => p.shift = !p.shift,
-            Action::Keyboard if p.keyboard_allowed => p.keyboard = !p.keyboard,
+            Action::AltGr => p.modifiers ^= layout::LEVEL3,
+            Action::Alt => p.modifiers ^= layout::ALT,
+            Action::Shift => p.modifiers ^= layout::SHIFT,
+            Action::Caps => p.modifiers ^= layout::CAPS,
+            Action::Ctrl => p.ctrl = !p.ctrl,
+            Action::Tab => {
+                let n = p.buttons.len().max(1);
+                p.index = (p.index
+                    + if p.layer() & layout::SHIFT != 0 {
+                        n - 1
+                    } else {
+                        1
+                    })
+                    % n;
+                p.release_modifiers();
+            }
+            Action::Keyboard if p.keyboard_allowed => {
+                p.placement.end();
+                p.modifiers = 0;
+                p.ctrl = false;
+                p.keyboard = !p.keyboard;
+                p.buttons.clear();
+            }
+            Action::Layouts if p.layouts.len() > 1 => {
+                p.menu = Some(p.layouts.iter().position(|s| s == &p.layout).unwrap_or(0));
+                p.buttons.clear();
+            }
             Action::Submit if self.secret.count() > 0 && self.last >= self.retry => {
                 self.compose.clear();
                 let answered = self
@@ -252,6 +381,12 @@ enum Backend {
     Wayland(wayland::Lock),
 }
 impl Backend {
+    fn keyboard(&mut self) -> Option<&mut keyboard::Keyboard> {
+        match self {
+            Self::X(x) => Some(&mut x.keyboard),
+            Self::Wayland(w) => w.keyboard(),
+        }
+    }
     fn ready(&self) -> bool {
         match self {
             Self::X(_) => true,
@@ -298,7 +433,14 @@ pub fn run() -> io::Result<()> {
     }
     auth::protect()?;
     let _guard = hexface_core::services::signals::Guard::install(&[1, 2, 3, 15])?;
-    let mut c = Controller::new(auth::username()?.to_string_lossy().into_owned());
+    let (login, name) = auth::account()?;
+    let mut c = Controller::new(name);
+    let (send, artwork) = std::sync::mpsc::channel();
+    let _ = std::thread::Builder::new()
+        .name("lock-artwork".into())
+        .spawn(move || {
+            let _ = send.send(backdrop::Artwork::load(&login.to_string_lossy()));
+        });
     c.prompt.render(800, 600, 120)?;
     c.cancel();
     let mut backend = if std::env::var_os("WAYLAND_DISPLAY").is_some()
@@ -345,6 +487,20 @@ pub fn run() -> io::Result<()> {
                 continue;
             }
         }
+        if let Ok(art) = artwork.try_recv() {
+            c.prompt.artwork = art;
+            c.prompt.background = None;
+            dirty = true;
+        }
+        let layouts = backend
+            .keyboard()
+            .map(|k| k.layouts.as_slice())
+            .unwrap_or_default();
+        if c.prompt.layouts != layouts {
+            c.prompt.layouts = layouts.to_vec();
+            c.prompt.menu = None;
+            dirty = true;
+        }
         if !confirmed || !backend.ready() {
             for e in events.drain(..) {
                 if matches!(e, Event::Modifiers(..) | Event::Reset | Event::Cancel) {
@@ -354,7 +510,15 @@ pub fn run() -> io::Result<()> {
         }
         if confirmed && backend.ready() {
             for e in events {
-                dirty |= c.event(e)
+                dirty |= c.event(e);
+                if let Some(index) = c.prompt.selection.take() {
+                    if let Some(change) = backend.keyboard().and_then(|k| k.select(index)) {
+                        c.compose.clear();
+                        c.event(change);
+                    }
+                    // Further input in this batch was decoded with the old layout.
+                    break;
+                }
             }
             if c.prompt.visible
                 && c.last >= c.retry
@@ -398,7 +562,7 @@ pub fn run() -> io::Result<()> {
             let value = clock(unix_now(), &LocalTimeZone::local(), &locale);
             if c.prompt.clock != value {
                 c.prompt.clock = value;
-                dirty |= c.prompt.visible
+                dirty = true
             }
             next = Instant::now() + Duration::from_secs(3);
         }
@@ -410,12 +574,12 @@ pub fn run() -> io::Result<()> {
             if c.prompt.allow_status {
                 c.prompt.status = display_text(&String::from_utf8_lossy(&packet[..n]));
                 expiry = Instant::now() + Duration::from_secs(20);
-                dirty |= c.prompt.visible;
+                dirty = true;
             }
         }
         if Instant::now() >= expiry && !c.prompt.status.is_empty() {
             c.prompt.status.clear();
-            dirty |= c.prompt.visible
+            dirty = true
         }
         if dirty {
             if let Err(e) = backend.draw(&mut c.prompt) {
@@ -581,7 +745,7 @@ mod tests {
     #[test]
     fn prompt_feedback_and_timeout() -> io::Result<()> {
         let mut c = Controller::new("Fixture".into());
-        c.event(Event::Modifiers(true, "English".into(), vec![]));
+        c.event(Event::Modifiers(true, "English".into(), Default::default()));
         c.event(Event::Text('é'));
         c.event(Event::Text('λ'));
         c.event(Event::Back);
@@ -589,7 +753,11 @@ mod tests {
         assert!(c.prompt.caps);
         c.event(Event::Reset);
         assert!(c.prompt.visible && c.secret.count() == 0);
-        c.event(Event::Modifiers(false, "Portuguese".into(), vec![]));
+        c.event(Event::Modifiers(
+            false,
+            "Portuguese".into(),
+            Default::default(),
+        ));
         assert_eq!(c.prompt.layout, "Portuguese");
         c.event(Event::Switch);
         c.event(Event::Keyboard);
@@ -598,11 +766,14 @@ mod tests {
         c.event(Event::Keyboard);
         for scale in [120, 150, 240] {
             let canvas = c.prompt.render(1920, 1080, scale)?;
-            assert_eq!(canvas.w, 416 * scale / 120);
+            assert_eq!((canvas.w, canvas.h), (1920, 1080));
             assert!(canvas.data.iter().all(|p| p >> 24 == 255));
             assert!(canvas.data.iter().any(|p| p & 0xffffff == 0xffffff));
             assert_eq!(
-                c.prompt.hit(50 * scale / 120, 180 * scale / 120),
+                {
+                    let ([x, y, w, h], _) = c.prompt.buttons[0];
+                    c.prompt.hit(x + w / 2, y + h / 2)
+                },
                 Some(Action::Submit)
             );
             assert!(!c.prompt.buttons.iter().any(|(_, a)| *a == Action::Switch));

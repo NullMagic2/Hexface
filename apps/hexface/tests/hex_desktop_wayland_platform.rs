@@ -90,6 +90,14 @@ fn explicit_managed_intent_is_not_overridden_by_environment_or_display_presence(
     );
     assert_eq!(
         resolve(DesktopPlatform::Auto, None, None).unwrap(),
+        if cfg!(feature = "native-wayland") {
+            Backend::Wayland
+        } else {
+            Backend::X11
+        }
+    );
+    assert_eq!(
+        resolve(DesktopPlatform::Auto, None, Some("x11")).unwrap(),
         Backend::X11
     );
 }
@@ -209,6 +217,7 @@ fn selected_platform_query_is_information_only_and_mismatch_refuses_before_bus()
     }
 }
 
+#[cfg(feature = "native-wayland")]
 #[test]
 fn legacy_session_upgrade_claims_only_an_absent_wayland_entry() {
     let f = Fixture::new();

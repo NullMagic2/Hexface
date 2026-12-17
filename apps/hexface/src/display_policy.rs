@@ -10,7 +10,7 @@ use crate::display_modes::{
 };
 use crate::display_profiles::{DisplayProfile, DisplayProfiles, NewDisplay};
 use crate::display_transaction::DisplayWatchdog;
-use crate::settings_publication::{SettingsPublisher, from_xfconf};
+use crate::settings_publication::SettingsPublisher;
 use crate::xfconf::XfconfChannel;
 use std::collections::BTreeSet;
 use std::io;
@@ -386,8 +386,7 @@ pub fn run(
                         }
                     }
                     for publisher in &mut publishers {
-                        let values = from_xfconf(c.cached_properties(), publisher.screen_dpi())?;
-                        publisher.publish(&values)?;
+                        publisher.publish_desktop(c.cached_properties())?;
                     }
                 }
                 Err(e) => {

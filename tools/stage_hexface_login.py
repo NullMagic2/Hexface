@@ -13,8 +13,8 @@ from build_hexface import ROOT
 LAUNCHER = """#!/bin/sh
 set -eu
 case "${1:-}" in
-    x11) set -- --start-session --session-backend native ;;
-    wayland) set -- --start-wayland-session ;;
+    x11) export XDG_SESSION_TYPE=x11; set -- --start-session --session-backend native ;;
+    wayland|"") export XDG_SESSION_TYPE=wayland; set -- --start-wayland-session ;;
     *) exit 2 ;;
 esac
 export XDG_CURRENT_DESKTOP=Hexface

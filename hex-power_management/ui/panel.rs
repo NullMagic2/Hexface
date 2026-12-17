@@ -39,7 +39,7 @@ struct Popup {
 }
 pub(super) struct Power {
     client: Client,
-    actions: WidgetBox,
+    power_slot: WidgetBox,
     normal: Badge,
     tray: RefCell<Option<Badge>>,
     data: RefCell<Snapshot>,
@@ -56,13 +56,13 @@ impl Drop for Power {
     }
 }
 impl Power {
-    pub fn new(app: &Rc<App>, actions: &WidgetBox) -> Result<Option<Rc<Self>>> {
+    pub fn new(app: &Rc<App>, power_slot: &WidgetBox) -> Result<Option<Rc<Self>>> {
         if app.role != "panel" || std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
             return Ok(None);
         }
         let this = Rc::new(Self {
             client: Client::start(false, false)?,
-            actions: actions.clone(),
+            power_slot: power_slot.clone(),
             normal: Badge::new()?,
             tray: Default::default(),
             data: Default::default(),
@@ -74,7 +74,7 @@ impl Power {
             repaint: Cell::new(true),
         });
         this.attach(app, &this.normal.button)?;
-        add(actions, OwnedWidget::new(this.normal.button.clone()), false)?;
+        add(power_slot, OwnedWidget::new(this.normal.button.clone()), false)?;
         Ok(Some(this))
     }
     fn attach(self: &Rc<Self>, app: &Rc<App>, button: &Button) -> Result<()> {
@@ -128,6 +128,9 @@ impl Power {
         add(row, OwnedWidget::new(b.button.clone()), false)?;
         self.tray.replace(Some(b));
         Ok(())
+    }
+    pub fn on_panel(&self) -> bool {
+        !self.in_tray() && !self.data.borrow().live.owner.is_empty()
     }
     fn in_tray(&self) -> bool {
         self.data.borrow().settings.flag("show-tray-icon") && self.tray.borrow().is_some()
@@ -344,8 +347,8 @@ impl Power {
             self.vertical.set(vertical);
             self.size.set(size);
             // A wide neighbouring plugin can expand the grid beyond the
-            // visible strip. Keep the action column inside the panel edge.
-            self.actions.widget().set_alignment(
+            // visible strip. Keep the power indicator inside the panel edge.
+            self.power_slot.widget().set_alignment(
                 hex_toolkit::WidgetLayoutAxis::Horizontal,
                 if vertical {
                     hex_toolkit::WidgetAlignment::Start
@@ -353,7 +356,7 @@ impl Power {
                     hex_toolkit::WidgetAlignment::Fill
                 },
             )?;
-            self.actions.set_orientation(if vertical {
+            self.power_slot.set_orientation(if vertical {
                 BoxOrientation::Vertical
             } else {
                 BoxOrientation::Horizontal
@@ -391,7 +394,7 @@ impl Power {
             return Ok(());
         }
         let missing = self.data.borrow().live.owner.is_empty();
-        if self.in_tray() || missing {
+        if !self.on_panel() {
             self.normal.button.widget().hide()?;
         }
         if !self.in_tray() || missing {

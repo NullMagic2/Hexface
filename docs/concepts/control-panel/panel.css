@@ -1,0 +1,119 @@
+:root {
+  --berry: #992f63;
+  --ink: #17253d;
+  --paper: url("../../../apps/hexface/assets/verano/ocaso.png");
+  --hairline: #3a40642a;
+  font: 16px Ubuntu, "Noto Sans", sans-serif;
+  color: var(--ink);
+  accent-color: var(--berry);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--paper) center/cover fixed #cfc4e8;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr);
+  width: min(782px,100%);
+  height: min(674px,100dvh - 32px);
+  border: 1px solid #fffffff0;
+  border-radius: 24px;
+  background: #f2f4ffac;
+  backdrop-filter: blur(32px);
+  box-shadow: 0 20px 64px #170d3950, 0 2px 12px #21143618, inset 0 1px #ffffff91;
+  overflow: hidden;
+}
+[hidden] { display: none !important }
+main.max { width: 100%; height: calc(100dvh - 32px) }
+button, input, select { font: inherit; color: inherit }
+button { border: none; background: transparent; cursor: pointer; padding: 0; transition: background-color .18s, box-shadow .18s }
+:focus-visible { outline: 2px solid var(--berry); outline-offset: 2px }
+svg { display: block; flex-shrink: 0; stroke-linecap: round; stroke-linejoin: round }
+.line { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8 }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; padding: 15px 22px 15px 26px; border-bottom: 1px solid var(--hairline) }
+h1 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; margin: 0; white-space: nowrap }
+h1 svg { width: 27px }
+header label {
+  display: flex; gap: 11px; align-items: center;
+  flex: 1; max-width: 410px; height: 43px;
+  border: 1px solid #b7baca; border-radius: 13px;
+  padding: 0 11px 0 15px; background: #fffcffdc; color: #57607a;
+  box-shadow: 0 1px 2px #3325530c;
+}
+header label:focus-within { border-color: var(--berry); box-shadow: 0 0 0 2px #992f6328 }
+input[type=search] { flex: 1; width: 0; background: none; border: none; outline: none; color: var(--ink); padding: 0 }
+input::placeholder { color: #546079; opacity: 1 }
+kbd { font: 13px Ubuntu,sans-serif; padding: 3px 7px; border: 1px solid #c7ccdc; background: #f7f9ff; border-radius: 6px }
+input:not(:placeholder-shown) + kbd { display: none }
+.controls { display: flex; gap: 5px; margin-left: auto }
+.controls button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #ffffff60 }
+.controls button:hover { background: #ffffffbc }
+#close:hover { background: var(--berry); color: white }
+#back { display: flex; align-items: center; gap: 13px; padding: 0 16px; height: 44px; border-radius: 24px; font-weight: 500 }
+#restore {
+  color: white;
+  background: radial-gradient(ellipse 36% 6% at 66% 96%,#ffffffcf,transparent), linear-gradient(#ffffff22 0%,#ffffff0c 47%,#2400220d 51%,#ffffff09), var(--berry);
+  box-shadow: inset 0 0 0 1px #ffffff70, inset 0 2px 4px #fffb, inset 0 -2px 3px #fffa, 0 2px 4px #4d0b3227;
+}
+#restore { padding: 14px 24px; border-radius: 30px }
+.thumbnail { margin: 0 auto 20px; width: min(100%, 410px); background: var(--paper) center/cover; aspect-ratio: 16/9; border-radius: 12px; box-shadow: 0 0 0 1px #fff9,0 2px 5px #3624551a }
+section { padding: 22px 26px 14px; overflow: auto; outline: none; background: #fff3 }
+h2 { display: flex; align-items: center; gap: 16px; font-size: 17px; margin: 0 5px 8px; font-weight: 600 }
+h2::after { content: ""; height: 1px; flex: 1; background: var(--hairline) }
+.tiles { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px }
+.tiles + h2 { margin-top: 18px }
+.tile { border-radius: 15px; padding: 10px 3px; min-height: 96px; font-size: 16px; font-weight: 450; display: flex; flex-direction: column; align-items: center; gap: 8px }
+.tile:hover, #back:hover {
+  background-color: #fff2f69c;
+  box-shadow: inset 0 0 0 1px #cf75994a,inset 0 -2px 6px #ffffffa8;
+}
+.icon { width: 49px; height: 49px; fill: none; stroke-width: 1.5; transition: transform .2s }
+.tile:hover .icon { transform: translateY(-2px) }
+.sky { fill: url(#sky); stroke: #365abe }
+.violet { fill: url(#violet); stroke: #6442b5 }
+.sun { fill: url(#sun); stroke: #dc8033 }
+.rose { fill: url(#rose); stroke: #bf3657 }
+.mint { fill: url(#mint); stroke: #228877 }
+.slate { fill: url(#slate); stroke: #495781 }
+.glint { stroke: #ffffffcb; fill: none; stroke-width: 1.5 }
+#back { margin-bottom: 16px }
+h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 19px }
+.page { margin: 0 auto 18px; padding: 20px; border-radius: 18px; background: #ffffff70; border: 1px solid #fff9 }
+.page label { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; min-height: 55px; gap: 12px; border-top: 1px solid var(--hairline) }
+select { max-width: 55%; background: #ffffffcb; border: 1px solid #b7baca; border-radius: 9px; padding: 6px 10px }
+input[type=checkbox] { appearance: none; width: 42px; height: 24px; margin: 0; border-radius: 14px; cursor: pointer; background: #929cb4; padding: 3px; flex: none }
+input:checked { background: var(--berry) }
+input[type=checkbox]::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform .16s }
+input:checked::before { transform: translateX(18px) }
+@media(max-height:705px) and (min-width:561px) {
+  section { padding-block: 12px }
+  .tiles + h2 { margin-top: 9px }
+  .tile { min-height: 0; padding-block: 6px; gap: 5px }
+  header { padding-block: 10px }
+  .icon { width: 44px; height: 44px }
+}
+@media(max-width:760px) {
+  kbd { display: none }
+  header { padding: 12px; gap: 12px; flex-wrap: wrap }
+  h1 { font-size: 18px }
+  header label { min-width: 170px }
+  section { padding: 15px }
+  .tile { font-size: 14px }
+}
+@media(max-width:560px) {
+  header label { order: 3; flex: 0 0 100%; max-width: none }
+  .tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .controls button { width: 28px; height: 28px }
+  body { padding: 6px }
+  main, main.max { height: calc(100dvh - 12px) }
+  .page { padding: 12px }
+}
+@media(prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+}

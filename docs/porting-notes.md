@@ -13,7 +13,7 @@ HexTk window manager alongside the headless Xfce settings and session services.
 | Desktop path | Native implementation |
 | --- | --- |
 | Window manager | Per-output native-density frames, titlebar controls, move/resize, task activation, workspaces, maximize/fullscreen and logical-size restoration. |
-| Panel | Output-bound panels with saved placement, rows and length, application menu, workspace chooser, desktop/task controls, managed clocks/separators/trays, directory/window menus and session actions. |
+| Panel | Output-bound panels with saved placement, rows and length, application menu, workspace chooser, desktop/task controls, managed clocks/separators/trays, directory/window menus and a power indicator. |
 | Desktop | Per-output background, file/folder icons, default-application file launches and context menu. |
 | Application finder / Run | Search installed desktop entries, launch without fake file arguments, and run explicitly entered commands with quoted arguments. Command execution does not evaluate shell substitutions. |
 | Settings | Searchable XDG module discovery, display modes/placement with timed rollback, exact display scaling, appearance, workspaces, configuration editor, input inventory, panel items and desktop preferences. |
@@ -676,7 +676,7 @@ XML imports map application-menu preferences and preserve grouped launcher entri
 
 ## Session actions, directory and window menus
 
-The panel Session button opens native controls for logout, restart, shutdown, lock, suspend,
+The Start menu power button opens native controls for logout, restart, shutdown, lock, suspend,
 hibernate, hybrid sleep and switch user. A background worker discovers the current Xfce session
 manager and queries capabilities plus logout/switch/sleep inhibitors. Denied, malformed or missing
 capabilities disable affected controls and provide reasons. Unsupported inhibitor queries leave
@@ -684,8 +684,8 @@ the session manager as the final authority; denied queries do not bypass policy.
 locking uses the freedesktop screensaver service or an executable `xflock4` helper. Missing services
 remain explicit; Hexface does not infer power permission from installed command names.
 
-Session/sleep confirmation is enabled by default. Select an action, then use the separate Confirm
-button; Cancel/Escape sends nothing. The optional save-session flag and confirmation preference
+Session/sleep confirmation is enabled by default. Select the same action twice within six seconds
+to confirm it. Escape dismisses the sheet without sending a request. The optional save-session flag and confirmation preference
 persist privately in `session-actions.json` beside the scale configuration. This policy is shared
 by panel session dialogs and is separate from panel profile bundles. Dispatch rechecks current
 capabilities/inhibitors and pins the service's unique owner. Failures stay in the dialog rather

@@ -93,6 +93,35 @@ pub fn from_xfconf(
     Ok(result)
 }
 
+// GTK consumes logical font DPI alongside its integer window scale. Xft clients
+// consume physical DPI instead. Always derive both from the original settings.
+pub fn application_settings(
+    values: &BTreeMap<String, XfconfValue>,
+    scale: crate::ScaleFactor,
+) -> io::Result<BTreeMap<String, X11SettingValue>> {
+    let mut settings = from_xfconf(values, DEFAULT_DPI)?;
+    let X11SettingValue::Integer(base) = settings["Xft/DPI"] else {
+        return Err(invalid("Invalid font DPI"));
+    };
+    let ratio = f64::from(scale.numerator()) / f64::from(scale.denominator());
+    let window = (ratio.floor() as i32).clamp(1, 4);
+    let physical = (f64::from(base) * ratio).round();
+    if physical > f64::from(i32::MAX) {
+        return Err(invalid("Scaled DPI overflow"));
+    }
+    for (name, value) in [
+        ("Gdk/WindowScalingFactor", window),
+        (
+            "Gdk/UnscaledDPI",
+            (physical / f64::from(window)).round() as i32,
+        ),
+        ("Xft/DPI", physical as i32),
+    ] {
+        settings.insert(name.into(), X11SettingValue::Integer(value));
+    }
+    Ok(settings)
+}
+
 #[derive(Default)]
 pub struct SettingsPacket {
     pub serial: u32,
@@ -189,6 +218,14 @@ pub fn merge_resources(
     old: &str,
     values: &BTreeMap<String, X11SettingValue>,
 ) -> io::Result<String> {
+    merge_owned_resources(old, values, false)
+}
+
+fn merge_owned_resources(
+    old: &str,
+    values: &BTreeMap<String, X11SettingValue>,
+    dpi_only: bool,
+) -> io::Result<String> {
     if old.len() > LIMIT {
         return Err(invalid("X resource capacity"));
     }
@@ -211,9 +248,16 @@ pub fn merge_resources(
             managed.insert(*key, text);
         }
     }
-    managed.insert("Xcursor.theme_core", "1".into());
-    let own =
-        |key: &str| RESOURCE_MAP.iter().any(|(_, n)| *n == key) || key == "Xcursor.theme_core";
+    if !dpi_only {
+        managed.insert("Xcursor.theme_core", "1".into());
+    }
+    let own = |key: &str| {
+        if dpi_only {
+            key == "Xft.dpi"
+        } else {
+            RESOURCE_MAP.iter().any(|(_, n)| *n == key) || key == "Xcursor.theme_core"
+        }
+    };
     let mut result = String::new();
     for line in old.split_inclusive('\n') {
         let key = line.split_once(':').map(|(k, _)| k.trim());
@@ -354,6 +398,35 @@ impl SettingsPublisher {
         self.x.setup().screens.len()
     }
 
+    // Never use our own XSETTINGS fallback as the next scale input. A single
+    // global value cannot represent mixed per-output overrides.
+    pub fn publish_desktop(&mut self, values: &BTreeMap<String, XfconfValue>) -> io::Result<bool> {
+        use crate::x11::outputs::{X11OutputOptions, X11OutputScaleSource};
+        let outputs = self.x.discover_outputs(&X11OutputOptions {
+            read_desktop_settings: false,
+            single_output_root_icc: false,
+            ..Default::default()
+        });
+        let scale = outputs
+            .ok()
+            .filter(|s| s.stable_topology)
+            .and_then(|snapshot| {
+                let first = snapshot.outputs.first()?.scale;
+                snapshot
+                    .outputs
+                    .iter()
+                    .all(|o| {
+                        o.scale_source == X11OutputScaleSource::NativeProperty && o.scale == first
+                    })
+                    .then_some(first)
+            });
+        let settings = match scale {
+            Some(scale) => application_settings(values, scale)?,
+            None => from_xfconf(values, self.screen_dpi())?,
+        };
+        self.publish(&settings)
+    }
+
     pub fn screen_dpi(&self) -> i32 {
         let Some(s) = crate::display_modes::Randr::connect(&self.display)
             .and_then(|mut r| r.snapshot())
@@ -407,8 +480,23 @@ impl SettingsPublisher {
     }
 
     pub fn publish(&mut self, values: &BTreeMap<String, X11SettingValue>) -> io::Result<bool> {
+        self.publish_inner(values, false)
+    }
+
+    pub(crate) fn publish_session_scale(&mut self, scale: crate::ScaleFactor) -> io::Result<bool> {
+        self.publish_inner(&application_settings(&BTreeMap::new(), scale)?, true)
+    }
+
+    fn publish_inner(
+        &mut self,
+        values: &BTreeMap<String, X11SettingValue>,
+        dpi_only: bool,
+    ) -> io::Result<bool> {
         self.check()?;
         let candidate = self.packet.candidate(values)?;
+        if dpi_only && candidate.is_none() {
+            return Ok(false);
+        }
         let root = self
             .x
             .peer_window(self.x.screen().root)
@@ -429,7 +517,7 @@ impl SettingsPublisher {
         }
         let old = current.data.as_ref().map(|d| d.encoded()).unwrap_or(&[]);
         let old = std::str::from_utf8(old).map_err(io::Error::other)?;
-        let next = merge_resources(old, values)?;
+        let next = merge_owned_resources(old, values, dpi_only)?;
         let resource_changed = old != next;
         self.check()?;
         if let Some((bytes, _)) = &candidate {

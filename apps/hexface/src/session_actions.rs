@@ -119,7 +119,7 @@ impl Default for ActionPolicy {
     fn default() -> Self {
         Self {
             confirm: true,
-            allow_save: false,
+            allow_save: true,
         }
     }
 }

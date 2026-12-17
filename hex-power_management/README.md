@@ -39,7 +39,7 @@ Power settings follow the running manager's hardware and permission checks. Each
 
 Screensaver preferences use the saver channel directly. On X11 the preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. On Wayland all three bundled themes render inside the preferences window. External engines have no embedded Wayland preview. The preference window does not activate the saver or lock the session.
 
-The X11 panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level.
+The X11 panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The indicator stays on the panel when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level.
 
 ### Native Wayland controls
 
@@ -72,9 +72,13 @@ The daemon honors `/lock/enabled` and the `/lock/saver-activation/` settings. Ac
 
 The X11 worker verifies both input grabs and covers one X root, including its RandR monitors. It rejects separate X screens. X11 clients share the server and a killed worker loses its grabs. Wayland requires `ext-session-lock-v1` and a configured surface per output. A failed locker can leave the compositor locked. Hexface never falls back to Xwayland for a Wayland session.
 
-The lock prompt shows a local date and 24-hour clock. Optional status summaries from `ShowMessage` are hidden by default. Enable `/lock/status-messages/enabled` to show the summary for up to 20 seconds. Message bodies stay hidden.
+The lock screen shows the local date and time over a dimmed, blurred wallpaper. It uses a single configured desktop background or the selected Verano wallpaper, never a capture of open windows. It displays the account name and photo, falling back to an initial. Optional status summaries from `ShowMessage` are hidden by default. Enable `/lock/status-messages/enabled` to show the summary for up to 20 seconds. Message bodies stay hidden.
 
-Type to wake the prompt and press Enter to submit each answer. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. It follows the active XKB layout and shares dead-key composition with physical input. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
+Type to wake the prompt and press Enter to submit each answer. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard, available by default unless disabled in settings. The down chevron hides it. Navigate keys with the arrows and press Enter to activate the focused key. Drag the empty header area beside the layout selector, or use Shift with the arrow keys to move it and Shift+Home to reset its position.
+
+Press F4 or use the layout selector to choose between groups already present on a single active XKB keymap. The picker uses installed Keyway language codes when available. Arrows change the selection, Enter applies it locally and Escape closes the menu. The typing rows use Keyway’s key widths and the active XKB map, including extra ISO and ABNT keys. Tap Shift or AltGr, or both, to see and use the modified symbols for the next key. Caps stays on until toggled or the keyboard is hidden. Physical and on-screen keys share dead-key composition. Backspace cancels an unfinished accent first. Ctrl+Backspace clears the response. The Ctrl and Alt keys act locally. The locker never sends input to Keyway.
+
+F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
 
 ## Sleep and recovery
 

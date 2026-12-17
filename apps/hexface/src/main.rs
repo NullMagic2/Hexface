@@ -35,6 +35,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .skip(1)
         .map(|arg| arg.into_string().map_err(|_| "Arguments must be UTF-8"))
         .collect::<Result<Vec<_>, _>>()?;
+    if session_arguments.first().is_some_and(|arg| arg == "--keyway") {
+        return desktop::keyway::command(&session_arguments[1..]);
+    }
     if let Some(result) = desktop::thunar::desktop_entry(&session_arguments) {
         return result;
     }

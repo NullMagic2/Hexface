@@ -742,7 +742,7 @@ pub(super) fn saver_fields(
         f(
             "/lock/embedded-keyboard/enabled",
             "On-screen keyboard",
-            Flag(false),
+            Flag(true),
         )?;
         f(
             "/lock/embedded-keyboard/displayed",

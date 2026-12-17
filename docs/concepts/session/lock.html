@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hexface · Lock screen concept</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: 54px 1fr 54px;
+    font: 15px Ubuntu, "Noto Sans", sans-serif;
+    color: white;
+    background: #211939;
+    isolation: isolate;
+    user-select: none;
+  }
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    pointer-events: none;
+    z-index: -1;
+  }
+  body::before {
+    inset: -38px;
+    background: url("../../../apps/hexface/assets/verano/ocaso.png") center/cover;
+    filter: blur(18px);
+  }
+  body::after {
+    inset: 0;
+    background: linear-gradient(#2117296b,#2017354d 38%,#100e308c),
+                radial-gradient(ellipse 60% 65% at center, #25153348, #1a163800);
+  }
+  header, footer {
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500;
+    text-shadow: 0 1px 4px #2115364d;
+  }
+  .tools { display: flex; gap: 18px; align-items: center }
+  .symbol {
+    width: 20px; height: 20px; fill: none; stroke: currentColor;
+    stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.85;
+  }
+  main { align-self: center; display: grid; justify-items: center; padding: 18px 0 46px }
+  .avatar {
+    width: 116px;
+    height: 116px;
+    border: 2px solid #ffffffe6;
+    border-radius: 50%;
+    box-shadow: 0 8px 24px #20134633, 0 2px 6px #20134626;
+    overflow: hidden;
+  }
+  h1 { margin: 16px 0 26px; font-size: 26px; font-weight: 500; text-shadow: 0 1px 7px #20083366 }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(328px,90vw);
+    height: 50px;
+    padding: 5px 6px 5px 17px;
+    color: #565268;
+    background: #fffbfff0;
+    border: 1px solid #fff;
+    border-radius: 15px;
+    font-size: 16px;
+    box-shadow: 0 4px 20px #23113632, 0 0 0 2px #ffcbe459;
+  }
+  .submit {
+    margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: 50%; color: white;
+    background: radial-gradient(ellipse 46% 6% at 55% 96%,#ffd5e7a3,transparent),
+                linear-gradient(#af4579,#a93d6f 46%,#992f63 51%,#922858);
+    box-shadow: inset 0 0 3px #fff7,0 1px 3px #58214338;
+  }
+  footer { justify-content: center; gap: 9px; font-size: 14px; color: #ffffffea }
+  footer .symbol { width: 21px }
+</style>
+<header>
+  <time datetime="2026-12-17T17:54">Thursday, December 17　 17:54</time>
+  <div class="tools" aria-hidden="true">
+    <svg class="symbol" viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="19" r=".7" fill="currentColor"/></svg>
+    <svg class="symbol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+    <svg class="symbol" viewBox="0 0 24 24"><path d="M12 2v9M6.6 5.5a9 9 0 1 0 10.8 0"/></svg>
+  </div>
+</header>
+<main>
+  <svg class="avatar" aria-label="Sample profile" viewBox="0 0 120 120">
+    <defs>
+      <linearGradient id="sunset" x2=".65" y2="1"><stop stop-color="#ffdfaa"/><stop offset="1" stop-color="#f57a8c"/></linearGradient>
+    </defs>
+    <path fill="url(#sunset)" d="M0 0h120v120H0z"/>
+    <path fill="#242039" d="M26 52C17 21 46 5 63 13 79 8 97 23 94 43c-1 18 14 20 8 36 5 16-17 24-33 19L29 99C9 95 9 72 20 65z"/>
+    <path fill="#fff2df" d="M15 120q4-27 38-34l16 1q33 7 37 33z"/>
+    <path fill="#ce7059" d="M49 72v15l12 13 12-13-3-22z"/>
+    <path fill="#f79e6d" d="M49 82q10 7 23-3v9l-11 12-12-13z"/>
+    <path fill="#ffb47f" d="M37 48q1-19 29-22 8 12 19 16l-1 17q-4 22-20 23T40 65c-11 0-12-18-3-14z"/>
+    <path fill="#242039" d="M33 50q-4-29 32-32l5 7Q60 44 41 46l-1 11z"/>
+    <path d="M47 48q4-3 9-1m14-1q4-2 8 1" fill="none" stroke="#47283a" stroke-width="2.5" stroke-linecap="round"/>
+    <g fill="#29223a"><ellipse cx="53" cy="54" rx="2" ry="2.8"/><ellipse cx="74" cy="53" rx="2" ry="2.8"/></g>
+    <path d="M65 54l2 7-4 1" stroke="#cc694e" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+    <path d="M55 66q8 3 17-1-8 14-17 1" fill="#993747"/><path fill="white" d="M56 66q8 3 15-1-5 7-15 1"/>
+    <circle cx="37" cy="65" r="3.5" fill="#ffe29a"/>
+    <path d="M23 120q3-18 17-23l21 9 19-10q14 6 18 24" fill="#7564bb"/>
+    <path d="M47 84l14 16-10 8-12-16zm27 0-13 16 10 8 11-16z" fill="#fff3e2"/>
+    <path d="M61 100v20" stroke="#493e7c" stroke-width="1.8"/>
+  </svg>
+  <h1>Alex</h1>
+  <!-- Presentation only. This mockup never requests, receives or validates credentials. -->
+  <div class="field" role="img" aria-label="Password field illustration">
+    <svg class="symbol" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+    Password
+    <span class="submit"><svg class="symbol" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+  </div>
+</main>
+<footer>
+  <svg class="symbol" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1m3.5 0h.1m3.5 0h.1m3.5 0h.1m3.5 0h.1M5 12h.1m3.5 0h.1m3.5 0h.1m3.5 0h.1m3.5 0h.1M8 15h8"/></svg>
+  English (US)
+</footer>
+</html>

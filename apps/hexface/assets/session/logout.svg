@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="h6d4c9ff" x2="0" y2="1"><stop stop-color="#a69de7"/><stop offset="1" stop-color="#8a7ad3"/></linearGradient>
+    <linearGradient id="h69978ee" x2="0" y2="1"><stop stop-color="#a483f2"/><stop offset="1" stop-color="#8663d7"/></linearGradient>
+    <linearGradient id="h6ff846b" x2="0" y2="1"><stop stop-color="#ff8f74"/><stop offset="1" stop-color="#f36b6c"/></linearGradient>
+  </defs>
+  <path d="M7 7h18q3 0 3 3v28q0 3-3 3H7Z" fill="url(#h6d4c9ff)" stroke="#63539c"/>
+  <path d="M5 10Q5 7 8 6.5L20 3q2-.5 2 2v38q0 2.5-2 2L8 41.5Q5 41 5 38Z" fill="url(#h69978ee)" stroke="#593fa3"/>
+  <circle cx="16.5" cy="24" r="2" fill="#fff" stroke="none"/>
+  <path d="M25 20.5h9v-6q0-2 1.5-.6L45 23q1 1 0 2l-9.5 9.1Q34 35.5 34 33.5v-6h-9Z" fill="url(#h6ff846b)" stroke="#bc485a"/>
+  <path stroke="#ffffffb8" stroke-width="1.4" d="M7 13 V10 Q7 8.8 8.6 8.4 L17 6"/>
+</svg>

@@ -9,7 +9,6 @@ use hex_toolkit::color::RgbProfile;
 use hex_toolkit::geometry::{PixelDimensions, PixelRect};
 use hex_toolkit::panel_customization::{BuiltinItem, PanelCustomizationStore, PanelItemId};
 use hex_toolkit::panel_navigation::*;
-use hex_toolkit::surface::{CpuSurface, RgbaPixel};
 use hex_toolkit::widget::{WidgetEventKind, WidgetState};
 use hex_toolkit::x11::{X11DesktopOperation as O, X11DesktopResult as R};
 use std::collections::VecDeque;
@@ -45,7 +44,7 @@ struct PagerInput {
 }
 
 struct PagerMiniature {
-    image: Image,
+    button: Button,
     workspace: u32,
     dimensions: PixelDimensions,
 }
@@ -59,6 +58,7 @@ pub(super) struct NavigationView {
     horizontal: bool,
     row_size: i32,
     miniature_width: i32,
+    miniature_scale: hex_toolkit::ScaleFactor,
     buttons: Vec<Button>,
     cells: Vec<PagerCell>,
     drawings: Vec<PagerMiniature>,
@@ -527,13 +527,8 @@ impl OutputSurfaces {
                         if horizontal { width } else { height } as u32,
                         if horizontal { height } else { width } as u32,
                     )?;
-                    let image = Image::new_from_surface(
-                        CpuSurface::new(dimensions, RgbaPixel::TRANSPARENT)?,
-                        RgbProfile::Srgb,
-                    );
-                    button.set_child(Some(&OwnedWidget::new(image.clone())))?;
                     view.drawings.push(PagerMiniature {
-                        image,
+                        button: button.clone(),
                         workspace: target,
                         dimensions,
                     });
@@ -574,7 +569,9 @@ impl OutputSurfaces {
             .as_ref()
             .map(|p| p.desktop_color.clone())
             .unwrap_or_else(|| "#253b53".into());
-        let changed = view.color != color;
+        let scale = self.placement.as_ref().map(|p| p.scale).unwrap_or_default();
+        let changed = view.color != color || view.miniature_scale != scale;
+        view.miniature_scale = scale;
         view.color = color;
         if view.scene != windows {
             view.scene = windows.to_vec();
@@ -592,15 +589,21 @@ impl OutputSurfaces {
         }
         if rebuild || active_changed || changed {
             for miniature in &view.drawings {
-                let surface = artwork::wallpaper(miniature.dimensions, &view.color)?;
-                let surface = artwork::miniature(
-                    miniature.dimensions,
-                    miniature.workspace == snapshot.workspace,
-                    &surface,
+                let logical = miniature.dimensions;
+                let size = PixelDimensions::new(
+                    scale.snap_edge(logical.width().into())?.max(1) as u32,
+                    scale.snap_edge(logical.height().into())?.max(1) as u32,
                 )?;
-                miniature
-                    .image
-                    .set_from_surface(surface, RgbProfile::Srgb)?;
+                let surface = artwork::miniature_at_scale(
+                    size, miniature.workspace == snapshot.workspace,
+                    &artwork::wallpaper(size, &view.color)?,
+                    scale.numerator() as f32 / scale.denominator() as f32,
+                )?;
+                let image = Image::new_from_scaled_pixels(
+                    Arc::new(ImagePixels::new(surface, RgbProfile::Srgb)), logical,
+                )?;
+                image.widget().show()?;
+                miniature.button.set_child(Some(&OwnedWidget::new(image)))?;
             }
         }
         let button = view.show_button.as_ref().unwrap();

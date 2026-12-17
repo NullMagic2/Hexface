@@ -54,7 +54,7 @@ impl Secret {
         self.len = 0;
     }
 }
-fn wipe(bytes: &mut [u8]) {
+pub(super) fn wipe(bytes: &mut [u8]) {
     for b in bytes {
         unsafe { ptr::write_volatile(b, 0) }
     }
@@ -130,7 +130,10 @@ pub(super) fn protect() -> io::Result<()> {
     }
     Ok(())
 }
-pub(super) fn username() -> io::Result<CString> {
+fn username() -> io::Result<CString> {
+    account().map(|(login, _)| login)
+}
+pub(super) fn account() -> io::Result<(CString, String)> {
     let mut scratch = vec![0u8; 65536];
     let mut pw = std::mem::MaybeUninit::uninit();
     let mut result = null_mut();
@@ -148,7 +151,16 @@ pub(super) fn username() -> io::Result<CString> {
         {
             return Err(other("session account unavailable"));
         }
-        Ok(CStr::from_ptr((*result).name).to_owned())
+        let login = CStr::from_ptr((*result).name).to_owned();
+        let mut name = String::new();
+        if !(*result).gecos.is_null() {
+            let info = CStr::from_ptr((*result).gecos).to_string_lossy();
+            name = display_text(info.split(',').next().unwrap_or("").trim());
+        }
+        if name.is_empty() {
+            name = display_text(&login.to_string_lossy());
+        }
+        Ok((login, name))
     }
 }
 pub fn installed() -> bool {

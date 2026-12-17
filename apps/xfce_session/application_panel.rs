@@ -22,7 +22,8 @@ const RESCAN_INTERVAL: Duration = Duration::from_secs(1);
 const URI_TARGET: u32 = 1;
 
 pub(super) struct ApplicationsView {
-    button: MenuButton,
+    button: Button,
+    pub(super) start_menu: start_menu::Host,
     start: Option<(Image, StartState, u32)>,
     checked: Option<Instant>,
     settings: ApplicationsSettings,
@@ -36,9 +37,10 @@ pub(super) struct ApplicationsView {
     nodes: Vec<MenuNode>,
 }
 impl ApplicationsView {
-    pub(super) fn new(button: MenuButton) -> Self {
+    pub(super) fn new(button: Button) -> Self {
         Self {
             button,
+            start_menu: Default::default(),
             start: None,
             checked: None,
             settings: Default::default(),
@@ -56,7 +58,7 @@ impl ApplicationsView {
         self.launcher_revision = None;
     }
     pub(super) fn menu_open(&self) -> bool {
-        self.menus().iter().any(|m| m.widget().get_mapped())
+        self.start_menu.open() || self.menus().iter().any(|m| m.widget().get_mapped())
     }
     pub(super) fn menus(&self) -> Vec<Menu> {
         self.submenus
@@ -79,7 +81,7 @@ impl ApplicationsView {
                     .collect(),
             )
         }
-        serde_json::json!({"open":root.widget().get_mapped(),"selected":root.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten()),"submenus":self.submenus.iter().map(|m|serde_json::json!({"open":m.widget().get_mapped(),"selected":m.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten())})).collect::<Vec<_>>(),"revision":self.revision,"settings":self.settings.value(),"menu":nodes(&self.nodes),"note":self.note})
+        serde_json::json!({"start":self.start_menu.status(),"open":self.start_menu.open() || root.widget().get_mapped(),"selected":root.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten()),"submenus":self.submenus.iter().map(|m|serde_json::json!({"open":m.widget().get_mapped(),"selected":m.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten())})).collect::<Vec<_>>(),"revision":self.revision,"settings":self.settings.value(),"menu":nodes(&self.nodes),"note":self.note})
     }
 }
 
@@ -127,7 +129,7 @@ impl OutputSurfaces {
             } else {
                 false
             };
-            let state = if self.application_menu.widget().get_mapped() {
+            let state = if view.start_menu.open() || self.application_menu.widget().get_mapped() {
                 StartState::Open
             } else if hovering
                 || flags.contains(WidgetStateFlags::PRELIGHT)
@@ -138,10 +140,8 @@ impl OutputSurfaces {
                 StartState::Idle
             };
             if state != *previous || *previous_size != start_size {
-                image.set_from_surface(
-                    artwork::symbol(Symbol::Start(state), start_size)?,
-                    hex_toolkit::color::RgbProfile::Srgb,
-                )?;
+                image.set_icon_provider(Some(PanelMark::provider(Symbol::Start(state))))?;
+                image.set_pixel_size(start_size as i32)?;
                 *previous = state;
                 *previous_size = start_size;
             }
@@ -167,7 +167,11 @@ impl OutputSurfaces {
         }
         let (menu, submenus) =
             app.menu_for_inventory(&inventory, &settings, Some(&self.panel_key))?;
-        view.button.set_popup(Some(&menu))?;
+        if let Some(layout) = &self.layout {
+            view.start_menu.set_policy(
+                app, settings.clone(), &inventory, self.placement.as_ref(), layout.edge,
+            );
+        }
         let content = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         view.start = None;
         if !settings.button_icon.is_empty() {
@@ -421,7 +425,7 @@ impl OutputSurfaces {
     }
 }
 
-fn languages() -> Vec<String> {
+pub(super) fn languages() -> Vec<String> {
     let values = std::env::var("LANGUAGE")
         .ok()
         .filter(|s| !s.is_empty())
@@ -447,7 +451,7 @@ impl App {
         let image = Image::new_from_icon_name(
             Some(icon),
             hex_toolkit::icon_set::IconSize::MENU,
-            Rc::new(self.runtime.window_environment().icon_theme()),
+            Rc::new(DeviceIcons(Rc::new(self.runtime.window_environment().icon_theme()))),
         )?;
         image.set_pixel_size(DEFAULT_ICON_SIZE)?;
         Ok(image)
@@ -456,6 +460,26 @@ impl App {
         let settings = ApplicationsSettings::default();
         let inventory = MenuInventory::load(&self.directories, &languages(), &settings)?;
         Ok(self.menu_for_inventory(&inventory, &settings, None)?.0)
+    }
+    pub(super) fn open_desktop_id(&self, id: &str, policy: &ApplicationsSettings) -> Result<()> {
+        let inventory = MenuInventory::load(&self.directories, &languages(), policy)?;
+        fn includes(nodes: &[MenuNode], id: &str) -> bool {
+            nodes.iter().any(|n| match n {
+                MenuNode::Application(s) => s == id,
+                MenuNode::Menu { children, .. } => includes(children, id),
+                _ => false,
+            })
+        }
+        if !includes(&inventory.model.entries, id) {
+            return Err("Application was removed from the menu".into());
+        }
+        let a = inventory
+            .catalog
+            .entries
+            .get(id)
+            .ok_or("Application was removed or hidden")?;
+        execute_plan(launch_plan(a, &[], None)?, &self.display.get_name())?;
+        Ok(())
     }
     fn menu_for_inventory(
         self: &Rc<Self>,
@@ -576,24 +600,7 @@ impl App {
                     item.connect_activate(move |_| {
                         if let Some(app) = weak.upgrade() {
                             app.report((|| -> Result<()> {
-                                let inventory =
-                                    MenuInventory::load(&app.directories, &languages(), &policy)?;
-                                fn includes(nodes: &[MenuNode], id: &str) -> bool {
-                                    nodes.iter().any(|n| match n {
-                                        MenuNode::Application(s) => s == id,
-                                        MenuNode::Menu { children, .. } => includes(children, id),
-                                        _ => false,
-                                    })
-                                }
-                                if !includes(&inventory.model.entries, &id) {
-                                    return Err("Application was removed from the menu".into());
-                                }
-                                let a = inventory
-                                    .catalog
-                                    .entries
-                                    .get(&id)
-                                    .ok_or("Application was removed or hidden")?;
-                                execute_plan(launch_plan(a, &[], None)?, &app.display.get_name())?;
+                                app.open_desktop_id(&id, &policy)?;
                                 Ok(())
                             })());
                         }

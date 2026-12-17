@@ -128,16 +128,32 @@ pub fn operate(display: &str, command: ScalePolicyCommand) -> Result<ScalePolicy
     r.application = Some(native.apply(&config)?);
     let outputs = native.outputs()?;
     let names: Vec<_> = outputs.iter().map(|o| o.name.as_str()).collect();
-    r.bridge_status = Some(match profile.plan(&config, &names, 1)? {
-        DesktopScaleBridgePlan::Disabled => "Scale bridge disabled".to_string(),
-        DesktopScaleBridgePlan::Blocked(b) => b.to_string(),
-        DesktopScaleBridgePlan::Publish(plan) => {
-            match XfceScaleBridge::connect_session().and_then(|mut b| b.publish(&plan)) {
-                Ok(n) => format!("{n} settings updated"),
-                Err(e) => e.to_string(),
+    r.bridge_status = Some(
+        match profile.plan(&config, &names, native.screen_count())? {
+            DesktopScaleBridgePlan::Disabled => "Scale bridge disabled".to_string(),
+            // A single GTK window scale cannot describe these monitors. Keep
+            // that scale and publish the shared cursor and font at its density.
+            DesktopScaleBridgePlan::Blocked(
+                b @ (DesktopScaleBridgeBlocker::MixedScales
+                | DesktopScaleBridgeBlocker::FractionalScale),
+            ) => match XfceScaleBridge::connect_session()
+                .and_then(|mut bridge| bridge.publish_appearance(&profile))
+            {
+                Ok(result) => format!(
+                    "{b}; shared appearance reconciled at existing GTK scale {}",
+                    result.gtk_window_scale
+                ),
+                Err(e) => format!("{b}; {e}"),
+            },
+            DesktopScaleBridgePlan::Blocked(b) => b.to_string(),
+            DesktopScaleBridgePlan::Publish(plan) => {
+                match XfceScaleBridge::connect_session().and_then(|mut b| b.publish(&plan)) {
+                    Ok(n) => format!("{n} settings updated"),
+                    Err(e) => e.to_string(),
+                }
             }
-        }
-    });
+        },
+    );
     r.publisher = true;
     if watching {
         PUBLISHER.with(|s| {

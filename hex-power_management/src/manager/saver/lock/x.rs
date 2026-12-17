@@ -8,7 +8,8 @@ use keyboard::Keyboard;
 pub(super) struct XLock {
     w: NativeWire,
     layout: super::super::surface::X,
-    keyboard: Keyboard,
+    pub(super) keyboard: Keyboard,
+    previous: Vec<u32>,
     window: u32,
     gc: u32,
     size: [u16; 2],
@@ -57,6 +58,7 @@ impl XLock {
             w,
             layout,
             keyboard,
+            previous: vec![],
             window,
             gc,
             size: [width, height],
@@ -160,6 +162,9 @@ impl XLock {
             self.active = *monitors.keys().next().ok_or_else(|| other("no monitor"))?;
         }
         changed |= self.monitors != monitors;
+        if changed {
+            self.previous.clear();
+        }
         self.monitors = monitors;
         self.next = Instant::now() + Duration::from_millis(250);
         Ok(changed)
@@ -198,16 +203,21 @@ impl XLock {
                         events.push(self.keyboard.key(e[1] as u32));
                     }
                 }
+                5 if e[1] == 1 => events.push(Event::Release),
                 4 | 6 => {
                     let x = u16_at(&e, 20)? as i16 as i32;
                     let y = u16_at(&e, 22)? as i16 as i32;
                     events.push(Event::Wake);
+                    if e[0] == 6 {
+                        events.push(Event::Motion(x - self.origin[0], y - self.origin[1]));
+                    }
                     if e[0] == 4 && e[1] == 1 {
                         if let Some((&id, _)) = self.monitors.iter().find(|(_, r)| {
                             let (a, b) = (r[0] as i16 as i32, r[1] as i16 as i32);
                             x >= a && y >= b && x < a + r[2] as i32 && y < b + r[3] as i32
                         }) {
                             if id != self.active {
+                                self.previous.clear();
                                 self.active = id;
                                 dirty = true;
                             } else if x >= self.origin[0] && y >= self.origin[1] {
@@ -219,7 +229,10 @@ impl XLock {
                         }
                     }
                 }
-                12 => dirty = true,
+                12 => {
+                    self.previous.clear();
+                    dirty = true
+                }
                 15 | 18 | 22 => self.next = Instant::now(),
                 34 => {
                     self.keyboard = Keyboard::from_x()?;
@@ -239,9 +252,8 @@ impl XLock {
             .ok_or_else(|| other("lost prompt output"))?;
         let [x, y, width, height] = *rect;
         let w = &mut self.w;
-        checked(w, 61, 0, words(&[self.window, 0, 0]))?;
-        if !p.visible {
-            return Ok(());
+        if self.previous.is_empty() {
+            checked(w, 61, 0, words(&[self.window, 0, 0]))?;
         }
         let c = p.render(width.into(), height.into(), self.scale)?;
         let left = x as i16 as i32 + (width as i32 - c.w as i32) / 2;
@@ -250,16 +262,19 @@ impl XLock {
         let chunk = (14000 / c.w).max(1);
         for start in (0..c.h).step_by(chunk as usize) {
             let rows = chunk.min(c.h - start);
+            let range = (start * c.w) as usize..((start + rows) * c.w) as usize;
+            if self.previous.get(range.clone()) == Some(&c.data[range.clone()]) {
+                continue;
+            }
             let mut data = words(&[self.window, self.gc, c.w | (rows << 16)]);
             put16(&mut data, left as u16);
             put16(&mut data, (top + start as i32) as u16);
             data.extend([0, w.depth, 0, 0]);
-            data.extend(words(
-                &c.data[(start * c.w) as usize..((start + rows) * c.w) as usize],
-            ));
+            data.extend(words(&c.data[range]));
             w.send(72, 2, data)?;
         }
         query(w, 43, 0, vec![])?;
+        self.previous = c.data;
         Ok(())
     }
 }
@@ -297,5 +312,26 @@ fn private_x11_lock() -> io::Result<()> {
             .any(|ev| matches!(ev,Event::Modifiers(true,s,_) if !s.is_empty()))
     );
     assert!(e.iter().any(|ev| matches!(ev, Event::Text('A'))));
+    // Drive the actual grab and redraw with the current XKB group.
+    let mut c = Controller::new("Private fixture".into());
+    c.prompt.keyboard_allowed = true;
+    for (keys, shown) in [(&["F2", "Right", "Return"][..], true), (&["F2"][..], false)] {
+        for key in keys {
+            assert!(
+                Command::new("xdotool")
+                    .args(["key", key])
+                    .status()?
+                    .success()
+            );
+            let mut events = vec![];
+            x.poll(&mut events)?;
+            for ev in events {
+                c.event(ev);
+            }
+            x.draw(&mut c.prompt)?;
+        }
+        assert_eq!(c.prompt.keyboard, shown);
+        assert_eq!(c.secret.count(), 1);
+    }
     Ok(())
 }

@@ -52,6 +52,7 @@ impl Drop for Process {
 fn enabled() -> Profile {
     Profile {
         enabled: true,
+        cursor_size: LOGICAL_CURSOR as u32,
         ..Profile::default()
     }
 }
@@ -949,6 +950,9 @@ fn run_isolated(test: &str, mixed: bool) {
         .arg("--")
         .arg(directory.0.join("bridge-tests"))
         .args(["--exact", &selected_test, "--nocapture", "--test-threads=1"])
+        // The private Xorg dummy server has no GPU device. Keep this cursor
+        // and settings probe independent of the host graphics driver.
+        .env("HEXTK_GPU", "cpu")
         .env(ISOLATED, "1")
         .env("DISPLAY", display)
         .env("XDG_CONFIG_HOME", directory.0.join("config"))

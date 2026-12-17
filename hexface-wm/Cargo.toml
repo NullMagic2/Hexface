@@ -9,7 +9,7 @@ license = "LGPL-2.0-or-later"
 serde_json = "1.0"
 hexface-display = { path = "../hexface-display" }
 hextk.workspace = true
-x11rb = { version = "0.13.2", features = ["randr"] }
+x11rb = { version = "0.13.2", features = ["randr", "render"] }
 
 [lints.rust]
 unsafe_code = "deny"

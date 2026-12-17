@@ -92,9 +92,9 @@ pub const PLUGIN_CATALOG: &[PluginDescriptor] = &[
         availability: PluginAvailability::Provided,
     },
     PluginDescriptor {
-        kind: "actions",
-        name: "Action Buttons",
-        description: "One native session menu is currently provided per panel",
+        kind: "power-manager-plugin",
+        name: "Power Indicator",
+        description: "Battery status and brightness controls when the power service is available",
         availability: PluginAvailability::Provided,
     },
     PluginDescriptor {

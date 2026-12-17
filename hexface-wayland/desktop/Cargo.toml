@@ -13,7 +13,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
-x11rb = "0.13.2"
+x11rb = { version = "0.13.2", features = ["xkb", "xtest"] }
 hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.6.0", version = "=0.6.0" }
 hexface-display = { path = "../../hexface-display" }
 hexface-wm = { path = "../../hexface-wm" }
@@ -94,6 +94,10 @@ path="../../hexface-core/src/bin/hexconfd.rs"
 [[bin]]
 name="hexface-kiosk-query"
 path="../../hexface-core/src/bin/hexface-kiosk-query.rs"
+
+[[test]]
+name = "hex_desktop_wayland_platform"
+path = "../../apps/hexface/tests/hex_desktop_wayland_platform.rs"
 
 [[test]]
 name = "hex_desktop_wayland_native_interaction"

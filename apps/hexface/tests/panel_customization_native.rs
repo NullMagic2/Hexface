@@ -214,7 +214,8 @@ impl Fixture {
                         })
                         && c.iter().all(|p| {
                             p["customization"]["items"].as_array().is_some_and(|items| {
-                                items.len() >= 6
+                                // Four built-ins, the clock and a separator on DUMMY0 only.
+                                items.len() == 5 + usize::from(p["output"] == "DUMMY0")
                                     && items.iter().all(|i| {
                                         i["physical_bounds"][2].as_i64().is_some_and(|w| w > 1)
                                     })
@@ -699,8 +700,8 @@ fn removing_an_item_or_locking_a_layout_during_drag_cancels_marker_and_never_res
             .any(|p| p.items.iter().any(|i| i.id == key))
     );
     assert!(!marker_visible());
-    let actions = PanelItemId::Builtin(BuiltinItem::Actions);
-    f.drag("DUMMY0", &apps, "DUMMY0", &actions);
+    let desktop = PanelItemId::Builtin(BuiltinItem::ShowDesktop);
+    f.drag("DUMMY0", &apps, "DUMMY0", &desktop);
     assert!(marker_visible());
     let mut store = f.store();
     store.panels.get_mut("DUMMY0").unwrap().locked = true;
@@ -2103,6 +2104,63 @@ fn popup_applications(f: &Fixture) {
     assert_eq!(reply.kind, BusMessageKind::MethodReturn);
 }
 #[test]
+fn native_start_scrolls_focused_categories_and_launches_with_keys() {
+    let f = Fixture::new();
+    let marker = f.directory.join("start-launch.txt");
+    application_fixture(
+        &f,
+        "startfixture.desktop",
+        &format!("Categories=Game;\nExec=/usr/bin/touch {}", marker.display()),
+    );
+    application_fixture(&f, "hidden.desktop", "Categories=Game;\nNoDisplay=true");
+    // The popup holds its catalog until dismissed. Wait for this panel's rescan.
+    f.until("Start indexes the new game", || {
+        application_menu_state(&f)["menu"][0]["children"][0]["desktop_id"] == "startfixture.desktop"
+    });
+    popup_applications(&f);
+    f.until("Start opens on pinned", || {
+        application_menu_state(&f)["start"]["category"] == "Pinned"
+    });
+    // DUMMY0 has a 64 px top panel. Hover only fades the selected pill.
+    f.server.tool_ok("xdotool", &["mousemove", "80", "204"]);
+    f.until("glass fades on hover", || {
+        application_menu_state(&f)["start"]["reflection"] == 0.0
+    });
+    f.server.tool_ok("xdotool", &["mousemove", "308", "288"]);
+    f.until("glass returns on leave", || {
+        application_menu_state(&f)["start"]["reflection"] == 1.0
+    });
+    // The pointer is over the grid, while the tab still has keyboard focus.
+    f.server.tool_ok(
+        "xdotool",
+        &[
+            "mousemove",
+            "308",
+            "288",
+            "click",
+            "--repeat",
+            "4",
+            "--delay",
+            "30",
+            "5",
+        ],
+    );
+    f.until("four wheel detents reach Games", || {
+        let menu = application_menu_state(&f);
+        menu["start"]["category"] == "Games" && menu["start"]["count"] == 1
+    });
+    f.server
+        .tool_ok("xdotool", &["key", "Left", "Right", "Down"]);
+    f.until("grid receives keyboard focus", || {
+        application_menu_state(&f)["start"]["focused_tile"] == 0
+    });
+    f.server.tool_ok("xdotool", &["key", "Return"]);
+    f.until("Start launches and dismisses", || {
+        marker.is_file() && application_menu_state(&f)["open"] == false
+    });
+}
+
+#[test]
 fn native_applications_menu_tracks_custom_tree_live_visibility_and_remote_keyboard_launch() {
     let f = Fixture::new();
     let marker = f.directory.join("menu-launch.txt");
@@ -3144,21 +3202,35 @@ fn native_session_actions_gate_capabilities_require_confirmation_and_report_reje
         .unwrap()
         .deny
         .push("CanShutdown".into());
-    click_panel_item(&f, &PanelItemId::Builtin(BuiltinItem::Actions));
+    assert!(f.item("DUMMY0", &PanelItemId::Builtin(BuiltinItem::PowerIndicator)).is_none());
+    popup_applications(&f);
+    f.until("Start opens on pinned", || {
+        application_menu_state(&f)["start"]["category"] == "Pinned"
+    });
+    let start = named_dialog(&f, "^Hexface Start$").unwrap();
+    // Power is the rightmost footer button on the 612 × 388 Start sheet.
+    f.server.tool_ok(
+        "xdotool",
+        &["mousemove", "--window", &start, "578", "350", "click", "1"],
+    );
     f.until("session capability controls are populated", || {
-        dialog_widget(&f, "session-action-Restart").is_some_and(|w| w["sensitive"] == true)
+        dialog_widget(&f, "session-action-Restart").is_some_and(|w| w["access"]["focusable"] == true)
     });
     assert_eq!(
-        dialog_widget(&f, "session-action-Shutdown").unwrap()["sensitive"],
+        dialog_widget(&f, "session-action-Shutdown").unwrap()["access"]["focusable"],
         false
     );
+    // The glass sheet keeps disabled tiles hoverable. Activation still
+    // requires permission, and a second press confirms on the same tile.
+    click_session_widget(&f, "session-action-Shutdown");
     click_session_widget(&f, "session-action-Restart");
     f.until("native confirmation is required", || {
-        dialog_widget(&f, "session-action-confirm").is_some_and(|w| w["sensitive"] == true)
+        dialog_widget(&f, "session-action-Restart")
+            .is_some_and(|w| w["access"]["accessible_name"] == "Restart?")
     });
     assert!(service.state.lock().unwrap().calls.is_empty());
     service.state.lock().unwrap().fail = true;
-    click_session_widget(&f, "session-action-confirm");
+    click_session_widget(&f, "session-action-Restart");
     f.until("native rejected action remains visible", || {
         dialog_widget(&f, "session-action-status")
             .is_some_and(|w| w["text"].as_str().is_some_and(|s| s.contains("Failed")))
@@ -3167,12 +3239,12 @@ fn native_session_actions_gate_capabilities_require_confirmation_and_report_reje
         service.state.lock().unwrap().calls,
         vec![(
             SessionAction::Restart.method().into(),
-            vec![BusValue::Bool(false)]
+            vec![BusValue::Bool(ActionPolicy::default().allow_save)]
         )]
     );
     service.state.lock().unwrap().inhibited = 4;
     f.until("live inhibitors disable sleep", || {
-        dialog_widget(&f, "session-action-Suspend").is_some_and(|w| w["sensitive"] == false)
+        dialog_widget(&f, "session-action-Suspend").is_some_and(|w| w["access"]["focusable"] == false)
     });
     assert_eq!(
         ActionPolicy::load(&ActionPolicy::path_for(&f.config)).unwrap(),

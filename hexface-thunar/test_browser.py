@@ -293,6 +293,12 @@ def check_chrome(window, path, env):
         assert "Dispositivos" in title(c,"section-devices")
         assert "Rede" in title(c,"section-network")
         until(lambda c:"Espaço livre" in title(c,"status") and "12 arquivos" in title(c,"status"))
+        # A device-like link must leave the browser available for Tab traversal.
+        click("thunar-9")
+        until(lambda c:"item01 — Arquivo não compatível." in title(c, "status"))
+        run("key", "Tab")
+        until(lambda c:"thunar-7" in c and any(title(c,k).startswith("› ") for k in c))
+        run("key", "Escape")
         run("key","alt+a")
         until(lambda c:"Nova aba" in title(c,"new-tab"))
         run("key","Escape")
@@ -1041,7 +1047,11 @@ def run(home, children):
     (folder / "Photos/beach.jpg").touch()
     (folder / ".hidden").touch()
     for i in range(12):
-        (folder / f"item{i:02}").touch()
+        if i == 1 and "--locale" in sys.argv and "--wayland" not in sys.argv:
+            os.mkfifo(home / "device")
+            (folder / "item01").symlink_to(home / "device")
+        else:
+            (folder / f"item{i:02}").touch()
     if "--input" in sys.argv:
         (folder / "item01").chmod(0o700)
     # A real one-pixel RGBA PNG plus the malformed JPEG in Photos.

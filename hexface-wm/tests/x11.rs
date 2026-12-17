@@ -68,7 +68,7 @@ fn isolated_x11() -> Result<()> {
     };
     let wm = || {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_hexface-wm"));
-        cmd.env("DISPLAY", &display);
+        cmd.env("DISPLAY", &display).env("HEXFACE_VERANO", "ocaso");
         cmd
     };
     let _owner = Stop(wm().spawn()?);
@@ -183,6 +183,20 @@ fn isolated_x11() -> Result<()> {
     };
     let original = geometry();
     assert_eq!(original, [140, 120, 400, 300]);
+    let motif = atom("_MOTIF_WM_HINTS");
+    x.change_property32(PropMode::REPLACE, a, motif, motif, &[2,0,0,0,0])?;
+    wait("client titlebar", || geometry() == [140,150,400,270]);
+    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,0,0]);
+    assert_eq!(x.get_geometry(a)?.reply()?.y, 0);
+    let gtk = atom("_GTK_FRAME_EXTENTS");
+    x.change_property32(PropMode::REPLACE, a, gtk, AtomEnum::CARDINAL, &[0;4])?;
+    x.delete_property(a, motif)?;
+    x.configure_window(a, &ConfigureWindowAux::new().height(280))?;
+    wait("zero GTK margins", || geometry() == [140,150,400,280]);
+    x.configure_window(a, &ConfigureWindowAux::new().height(270))?;
+    x.delete_property(a, gtk)?;
+    wait("restore titlebar", || geometry() == original);
+    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,30,0]);
     use hexface_wm::wm_session::{RESTORE, SNAPSHOT, transfer_layout};
     let mut book = transfer_layout(&display, 1, SNAPSHOT, None)?
         .unwrap()
@@ -216,6 +230,23 @@ fn isolated_x11() -> Result<()> {
     wait("left half", || geometry() == [0, 0, 512, 704]);
     input("key super+Down");
     wait("keyboard restore", || geometry() == original);
+    for (key, target) in [
+        ("super+Up", [0, 0, 1024, 704]),
+        ("super+Right", [512, 0, 512, 704]),
+        ("super+shift+Up", [512, 0, 512, 352]),
+        ("super+shift+Left", [0, 0, 512, 352]),
+        ("super+shift+Down", [0, 352, 512, 352]),
+        ("super+Next", [512, 352, 512, 352]),
+    ] {
+        input(&format!("key {key}"));
+        wait(key, || geometry() == target);
+    }
+    input("key super+Down");
+    wait("original after multiple snaps", || geometry() == original);
+    input("mousemove 250 135 mousedown 1 mousemove 440 350 mouseup 1");
+    wait("free move", || geometry() == [330, 335, 400, 300]);
+    input("mousemove 440 350 mousedown 1 mousemove 250 135 mouseup 1");
+    wait("move back", || geometry() == original);
     input("mousemove 495 132 click 1");
     wait("maximize", || geometry() == [0, 0, 1024, 704]);
     input("mousemove 979 14 click 1");
@@ -224,6 +255,18 @@ fn isolated_x11() -> Result<()> {
     wait("preview", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW") == [512, 0, 512, 704]
     });
+    // The Xvfb root is black. The center must show a blended Ocaso
+    // accent, distinct from both the root and the opaque rim.
+    let pixel = |xpos| {
+        let image = x
+            .get_image(ImageFormat::Z_PIXMAP, root, xpos, 340, 1, 1, u32::MAX)
+            .unwrap()
+            .reply()
+            .unwrap();
+        u32::from_ne_bytes(image.data.try_into().unwrap()) & 0xffffff
+    };
+    assert_eq!(pixel(513), 0xc1186c);
+    assert_eq!(pixel(780), 0x30061b);
     input("key Escape mouseup 1");
     wait("cancel", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty() && geometry() == original

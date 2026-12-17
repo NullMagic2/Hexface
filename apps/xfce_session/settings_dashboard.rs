@@ -197,7 +197,7 @@ impl App {
                 "session-saved" => self.session_settings_preferences(true),
                 "workspaces" => self.workspace_preferences(),
                 "desktop" => self.preferences_dialog(false),
-                _ => self.logout_dialog(),
+                _ => self.session_sheet(None),
             },
             SettingsAction::Desktop(plan) => Ok(hex_toolkit::panel_applications::execute_plan(
                 plan,

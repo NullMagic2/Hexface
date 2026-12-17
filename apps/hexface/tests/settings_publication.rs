@@ -291,3 +291,34 @@ fn native_multiscreen_publication_is_typed_noop_and_relinquishes_on_owner_replac
             .any(|e| e.name == "Net/ThemeName" && e.value == changed["Net/ThemeName"])
     );
 }
+
+#[test]
+fn application_density_splits_window_and_font_scaling_without_compounding() {
+    let prefs = BTreeMap::from([
+        ("/Xft/DPI".into(), X::I32(100)),
+        ("/Gdk/WindowScalingFactor".into(), X::I32(2)),
+        ("/Gtk/FontName".into(), X::String("Sans 11".into())),
+    ]);
+    for (n, d, window, logical, physical) in [
+        (1, 1, 1, 100, 100),
+        (5, 4, 1, 125, 125),
+        (3, 2, 1, 150, 150),
+        (2, 1, 2, 100, 200),
+        (5, 2, 2, 125, 250),
+    ] {
+        let scale = hexface::ScaleFactor::new(n, d).unwrap();
+        let mapped = application_settings(&prefs, scale).unwrap();
+        assert_eq!(mapped["Gdk/WindowScalingFactor"], V::Integer(window));
+        assert_eq!(mapped["Gdk/UnscaledDPI"], V::Integer(logical * 1024));
+        assert_eq!(mapped["Xft/DPI"], V::Integer(physical * 1024));
+        assert_eq!(
+            mapped["Gtk/FontName"],
+            V::String(b"Sans 11".as_slice().into())
+        );
+        assert!(
+            merge_resources("", &mapped)
+                .unwrap()
+                .contains(&format!("Xft.dpi:\t{physical}\n"))
+        );
+    }
+}

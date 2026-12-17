@@ -150,6 +150,15 @@ pub fn card(
 }
 
 pub fn miniature(size: PixelDimensions, active: bool, scene: &CpuSurface) -> Result<CpuSurface> {
+    miniature_at_scale(size, active, scene, 1.)
+}
+
+pub fn miniature_at_scale(
+    size: PixelDimensions,
+    active: bool,
+    scene: &CpuSurface,
+    scale: f32,
+) -> Result<CpuSurface> {
     let mut dst = CpuSurface::new(size, Color::TRANSPARENT)?;
     card(
         &mut dst,
@@ -161,8 +170,8 @@ pub fn miniature(size: PixelDimensions, active: bool, scene: &CpuSurface) -> Res
         } else {
             SLATE
         },
-        if active { 2. } else { 1. },
-        5.,
+        if active { 2. * scale } else { scale },
+        5. * scale,
     )?;
     Ok(dst)
 }

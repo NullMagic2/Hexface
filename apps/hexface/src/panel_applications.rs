@@ -43,7 +43,7 @@ impl Default for ApplicationsSettings {
             tooltips: true,
             title: "Start".into(),
             button_icon: "applications-other".into(),
-            show_title: true,
+            show_title: false,
         }
     }
 }

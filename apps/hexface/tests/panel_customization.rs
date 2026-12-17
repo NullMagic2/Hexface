@@ -405,6 +405,13 @@ fn cross_panel_plugins_and_launchers_keep_ids_settings_and_destination_order() {
 }
 
 #[test]
+fn old_shared_slot_keeps_only_the_power_indicator() {
+    let slot = PanelItemId::parse("builtin:actions").unwrap();
+    assert_eq!(slot, PanelItemId::Builtin(BuiltinItem::PowerIndicator));
+    assert_eq!(slot.key(), "builtin:power-manager-plugin");
+}
+
+#[test]
 fn builtins_enforce_destination_uniqueness_and_locked_layouts_reject_mutation() {
     let mut f = Fixture::new();
     let id = PanelItemId::Builtin(BuiltinItem::ShowDesktop);
@@ -470,7 +477,7 @@ fn row_packing_preserves_order_full_row_spans_and_nonoverlapping_cells() {
         make(BuiltinItem::Applications, 1),
         make(BuiltinItem::Workspaces, 1),
         make(BuiltinItem::Tasks, 0),
-        make(BuiltinItem::Actions, 1),
+        make(BuiltinItem::PowerIndicator, 1),
     ];
     let cells = pack_items(&items, 3).unwrap();
     assert_eq!(

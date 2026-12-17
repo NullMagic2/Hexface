@@ -19,6 +19,9 @@ pub(super) mod completion;
 use completion::Compact;
 #[path = "../../hex-appfinder/icons.rs"]
 mod icons;
+pub(super) fn application_icons(app: &App) -> Rc<dyn crate::image::ImageIconProvider> {
+    icons::provider(app)
+}
 #[path = "../../hex-appfinder/input.rs"]
 mod input;
 #[path = "../../hex-appfinder/window.rs"]

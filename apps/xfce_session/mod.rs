@@ -17,6 +17,7 @@ mod display_settings;
 pub mod finder;
 mod installation;
 mod keyboard;
+pub mod keyway;
 mod launcher;
 #[path = "../../hexface-notifications/mod.rs"]
 pub mod notification_service;
@@ -43,6 +44,7 @@ mod shell;
 pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
 mod workspaces;
+mod wallpaper;
 
 use hex_toolkit::application::ApplicationRuntime;
 use hex_toolkit::box_layout::BoxOrientation;
@@ -106,8 +108,8 @@ fn session_style() -> String {
 const STYLE: &str = r#"
 * { border: 0px solid transparent; background-image: none; }
 window, viewport { background-color: #f6f5f4; color: #202020; }
-.hextk-panel, .hextk-panel viewport { background-color: @panel; background-image: @gradient; border-radius: 0px; color: #142337; font-size: 16px; }
-.hextk-panel .hex-task-strip viewport { background-image: @middle; }
+.hextk-panel { background-color: @panel; border-radius: 0px; color: #142337; font-size: 16px; }
+.hextk-panel viewport { background-color: transparent; }
 .hextk-desktop, .hextk-desktop viewport { background-color: #253b53; color: #ffffff; }
 .hextk-desktop flowbox { background-color: transparent; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
@@ -133,6 +135,46 @@ button:hover { background-color: @hover; }
 .hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
 button:focus, entry:focus { border-color: @focus; }
 .hextk-panel button:focus { background-color: #bad9ff; border: 1px solid #1857ae; }
+.start-surface { color: #17243c; font-size: 15px; }
+.start-surface button, .start-surface button:hover, .start-surface button:focus { background-color: transparent; color: #17243c; border: 0px solid transparent; padding: 0px; min-width: 0; min-height: 0; }
+.start-surface button:hover, .start-surface button.start-hover { background-color: rgba(255,255,255,0.34); border-radius: 12px; }
+.start-surface button:focus, .start-surface button.start-focused { background-color: rgba(255,255,255,0.46); border: 1px solid #8e487a; border-radius: 12px; }
+.start-surface button.start-preferences { background-color: #fcf9ff; border: 1px solid #bfc5dd; border-radius: 13px; }
+.start-surface button.category.start-focused, .start-surface button.category:focus, .start-surface button.category:hover { background-color: transparent; border: 0px solid transparent; }
+.start-surface button.start-avatar { color: #ffffff; background-color: #9b356d; background-image: linear-gradient(to bottom right, #ff797e, #c03176, #563b9b); border-radius: 22px; }
+.start-surface .start-avatar label { color: #ffffff; }
+.start-surface scale trough { background-color: #f3eef6; min-height: 10px; border-radius: 5px; }
+.start-surface scale highlight { background-color: #9b356d; border-radius: 5px; }
+.start-surface scale slider { background-color: #862a56; min-width: 16px; min-height: 16px; border-radius: 8px; }
+.start-surface label { color: #17243c; font-size: 14px; }
+.start-surface .category, .start-surface .category label { font-size: 16px; }
+.start-surface .current, .start-surface .current label { color: #ffffff; }
+.start-surface entry { background-color: #fcf9ff; border: 1px solid #bfc5dd; border-radius: 13px; padding: 6px 12px; font-size: 16px; }
+.start-surface entry:focus { border-color: #9b356d; }
+.session-sheet label { color: #17243c; font-size: 15px; }
+.session-sheet button {
+ background-color: transparent; color: #17243c; border: 1px solid transparent; border-radius: 15px; padding: 2px;
+ transition-property: background-image, background-color, border-color, color;
+ transition-duration: 200ms; transition-timing-function: ease;
+}
+.session-sheet button.lit { transition-duration: 165ms; }
+.session-sheet button.session-close { background-color: rgba(255,255,255,0.4); border-radius: 18px; border: 0px solid transparent; padding: 0px; min-height: 0; min-width: 0; }
+.session-sheet button.session-close label { font-size: 26px; transition: color 165ms ease; }
+.session-sheet button.session-close.lit { background-color: #992f63; }
+.session-sheet button.session-close.lit label { color: #ffffff; }
+.session-sheet.violet button.session-close.lit { background-color: #6343ae; }
+.session-sheet.frost button.session-close.lit { background-color: #52648a; }
+/* Light accent tints keep the icon colors and dark captions legible. */
+.session-sheet button.session-tile.lit {
+ background-image: linear-gradient(to bottom, #fcebf3, #f8dfea 46%, #f4d5e4 49%, #f5d9e8 94%, #fffafd); border-color: #d794b4;
+}
+.session-sheet.violet button.session-tile.lit {
+ background-image: linear-gradient(to bottom, #f3eefd, #eae2fa 46%, #dfd5f6 49%, #e6def8 94%, #faf8ff); border-color: #ac96d8;
+}
+.session-sheet.frost button.session-tile.lit {
+ background-image: linear-gradient(to bottom, #ffffff, #f6f8ff 46%, #edf1fc 49%, #f6f8ff 94%, #ffffff); border-color: #b0bcd8;
+}
+.session-sheet button label:disabled { color: #566079; }
 menu { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
 menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
 menuitem:hover { background-color: @hover; }
@@ -167,10 +209,11 @@ pub(super) struct App {
     config: PathBuf,
     desktop_dir: PathBuf,
     scaling_installation: OutputScaleInstallation,
+    session_scale: RefCell<Option<crate::settings_publication::SettingsPublisher>>,
+    shell_reference_sizes: RefCell<BTreeMap<String, (u32, u32)>>,
     surfaces: RefCell<BTreeMap<String, shell::OutputSurfaces>>,
     dialogs: RefCell<Vec<Window>>,
     session_editors: RefCell<Vec<hex_toolkit::session_manager::SessionPreferences>>,
-    logout_window: RefCell<Option<Window>>,
     scale_dialogs: RefCell<Vec<scaling_settings::ScalingSettings>>,
     notifications: notifications::NotificationHost,
     panel_service: Option<hex_toolkit::desktop_panel::PanelService>,
@@ -553,6 +596,13 @@ fn run_host(
     let color = hex_toolkit::color_policy::ColorFeed::start(display.get_name(), role);
     let color_owner = (role == "session")
         .then(|| hex_toolkit::color_policy::ColorService::start(display.get_name(), &config));
+    // Standalone sessions (including the nested demo) have no settings daemon.
+    // Managed desktops already run one. Never replace another selection owner.
+    let session_scale = if role == "session" {
+        crate::settings_publication::SettingsPublisher::connect(display.get_name()).ok()
+    } else {
+        None
+    };
     let app = Rc::new(App {
         color,
         color_token: Cell::new(None),
@@ -590,10 +640,11 @@ fn run_host(
         session_application,
         config,
         scaling_installation,
+        session_scale: RefCell::new(session_scale),
+        shell_reference_sizes: RefCell::default(),
         surfaces: RefCell::new(BTreeMap::new()),
         dialogs: RefCell::new(Vec::new()),
         session_editors: RefCell::new(Vec::new()),
-        logout_window: RefCell::new(None),
         scale_dialogs: RefCell::new(Vec::new()),
         notifications,
         panel_service,
@@ -611,6 +662,11 @@ fn run_host(
     });
     app.report(app.update_preferences());
     app.report(app.apply_appearance());
+    // The independent panel can initialize while this process prepares
+    // the wallpaper. PanelProcess still owns cleanup if startup fails.
+    if role == "session" {
+        *app.panel_process.borrow_mut() = Some(roles::PanelProcess::spawn(&app, duration)?);
+    }
     match role {
         "appearance" => app.appearance()?,
         "appearance-themes" => app.theme_settings()?,
@@ -618,7 +674,7 @@ fn run_host(
         "accessibility-settings" => app.accessibility_settings()?,
         "default-applications" => app.default_applications()?,
         "settings" => app.scaling()?,
-        "logout" => app.logout_dialog()?,
+        "logout" => app.session_sheet(None)?,
         "notification-settings" => notification_settings::open(&app, notification_socket)?,
         "files" => thunar::run(
             file_location.ok_or("Missing folder")?,
@@ -644,9 +700,6 @@ fn run_host(
             .ok_or("Missing finder invocation")?
             .start(&app)?,
         _ => app.refresh()?,
-    }
-    if role == "session" {
-        *app.panel_process.borrow_mut() = Some(roles::PanelProcess::spawn(&app, duration)?);
     }
     if role == "session" {
         let weak = Rc::downgrade(&app);
@@ -987,7 +1040,7 @@ impl App {
                         "appearance" => app.appearance(),
                         "applications" | "run-program" => app.applications(action == "run-program"),
                         "settings-manager" => app.settings_manager(),
-                        _ => app.logout_dialog(),
+                        _ => app.session_sheet(None),
                     };
                     app.report(result);
                 }

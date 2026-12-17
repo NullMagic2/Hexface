@@ -94,6 +94,37 @@ impl ApplicationShortcuts {
         })
     }
 
+    fn hexface_wm_active(&self, root: u32) -> bool {
+        use x11rb::protocol::xproto::AtomEnum;
+        let advertised = || -> Option<bool> {
+            let supported = self
+                .grabs
+                .intern_atom(true, b"_NET_SUPPORTED")
+                .ok()?
+                .reply()
+                .ok()?
+                .atom;
+            let snap = self
+                .grabs
+                .intern_atom(true, b"_HEXTK_WM_SNAP")
+                .ok()?
+                .reply()
+                .ok()?
+                .atom;
+            if supported == 0 || snap == 0 {
+                return None;
+            }
+            let capabilities = self
+                .grabs
+                .get_property(false, root, supported, AtomEnum::ATOM, 0, 256)
+                .ok()?
+                .reply()
+                .ok()?;
+            Some(capabilities.value32()?.any(|atom| atom == snap))
+        };
+        advertised().unwrap_or(false)
+    }
+
     pub fn configure(&mut self, commands: &[ShortcutCommand]) -> io::Result<()> {
         if commands.len() > MAX_BINDINGS {
             return Err(invalid("Shortcut count limit"));
@@ -117,6 +148,7 @@ impl ApplicationShortcuts {
             .modifier_mapping()
             .map_err(io::Error::other)?;
         let root = self.connection.screen().root;
+        let wm = self.hexface_wm_active(root);
         let mut groups: Vec<(Vec<String>, Vec<X11DragKey>)> = Vec::new();
         self.conflicts.clear();
         for command in commands {
@@ -125,7 +157,23 @@ impl ApplicationShortcuts {
                     .conflicts
                     .push(format!("{}: {error}", command.accelerator)),
                 Ok(resolved) => {
-                    if groups
+                    // Layout changes can move the arrow keys to new keycodes.
+                    // Do not race the WM to acquire its bindings on the new map.
+                    if wm
+                        && resolved.keys.iter().any(|key| {
+                            let row = keys.row(key.keycode).unwrap_or_default();
+                            row.first().is_some_and(|sym| {
+                                hexface_wm::key_modifiers(*sym)
+                                    .iter()
+                                    .any(|mask| u16::from(*mask) == key.modifiers & !resolved.locks)
+                            })
+                        })
+                    {
+                        self.conflicts.push(format!(
+                            "{} is already owned by Hexface",
+                            command.accelerator
+                        ));
+                    } else if groups
                         .iter()
                         .any(|(_, keys)| keys.iter().any(|k| resolved.keys.contains(k)))
                     {

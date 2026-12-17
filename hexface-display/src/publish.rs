@@ -21,6 +21,9 @@ impl Publisher {
             usize::from(X11Display::parse(display)?.screen),
         ))
     }
+    pub fn screen_count(&self) -> usize {
+        self.0.setup().screens.len()
+    }
     pub fn outputs(&mut self) -> Result<Vec<X11Output>> {
         let snapshot = self.0.discover_outputs(&X11OutputOptions::default())?;
         if !snapshot.stable_topology {

@@ -67,10 +67,7 @@ fn session_dispatch_checks_confirmation_and_exact_action_arguments_without_fallb
             &mut client,
             &observed,
             action,
-            &ActionPolicy {
-                confirm: true,
-                allow_save: true,
-            },
+            &ActionPolicy::default(),
             true,
         )
         .unwrap();

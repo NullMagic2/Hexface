@@ -37,6 +37,8 @@ struct Seat {
     object: u32,
     kbd: u32,
     pointer: u32,
+    touch: u32,
+    contact: Option<(u32, u32)>,
     map: Option<Keyboard>,
     hover: u32,
     x: i32,
@@ -57,6 +59,15 @@ pub(super) struct Lock {
     sync: u32,
 }
 impl Lock {
+    pub(super) fn keyboard(&mut self) -> Option<&mut Keyboard> {
+        let mut maps = self.seats.values_mut().filter_map(|s| s.map.as_mut());
+        let first = maps.next()?;
+        if maps.next().is_some() {
+            None
+        } else {
+            Some(first)
+        }
+    }
     pub fn open() -> io::Result<Self> {
         let mut path = PathBuf::from(
             std::env::var_os("WAYLAND_DISPLAY").ok_or_else(|| other("missing compositor"))?,
@@ -254,7 +265,7 @@ impl Lock {
             } else if let Some(s) = self
                 .seats
                 .values_mut()
-                .find(|s| s.object == id || s.kbd == id || s.pointer == id)
+                .find(|s| s.object == id || s.kbd == id || s.pointer == id || s.touch == id)
             {
                 if id == s.object && op == 0 {
                     let caps = get(0)?;
@@ -266,10 +277,20 @@ impl Lock {
                         s.pointer = self.wire.id()?;
                         self.wire.send(id, 0, &[s.pointer])?
                     }
+                    if caps & 4 != 0 && s.touch == 0 {
+                        s.touch = self.wire.id()?;
+                        self.wire.send(id, 2, &[s.touch])?;
+                    }
+                    if caps & 4 == 0 {
+                        if s.contact.take().is_some() {
+                            events.push(Event::Release);
+                        }
+                        s.touch = 0;
+                    }
                     if caps & 2 == 0 {
                         s.kbd = 0;
                         s.map = None;
-                        events.push(Event::Modifiers(false, String::new(), vec![]));
+                        events.push(Event::Modifiers(false, String::new(), Default::default()));
                         events.push(Event::Reset)
                     }
                     if caps & 1 == 0 {
@@ -292,7 +313,7 @@ impl Lock {
                             }
                             events.push(Event::Reset);
                             events.push(s.map.as_mut().map_or_else(
-                                || Event::Modifiers(false, String::new(), vec![]),
+                                || Event::Modifiers(false, String::new(), Default::default()),
                                 |k| k.modifiers(0, 0, 0, 0),
                             ))
                         }
@@ -308,6 +329,36 @@ impl Lock {
                         }
                         _ => (),
                     }
+                } else if id == s.touch && op == 0 && s.contact.is_none() {
+                    let surface = get(2)?;
+                    if let Some((&name, o)) =
+                        self.outputs.iter().find(|(_, o)| o.surface == surface)
+                    {
+                        events.push(Event::Wake);
+                        if self.active != name {
+                            self.active = name;
+                            dirty = true;
+                        } else if o.painted && o.origin == [0, 0] {
+                            s.contact = Some((get(3)?, name));
+                            let coord =
+                                |v: u32| (v as i32 as i64 * o.scale as i64 / (120 * 256)) as u32;
+                            events.push(Event::Click(coord(get(4)?), coord(get(5)?)));
+                        }
+                    }
+                } else if id == s.touch {
+                    if let Some((contact, output)) = s.contact {
+                        if op == 4 || (op == 1 && get(2)? == contact) {
+                            s.contact = None;
+                            events.push(Event::Release);
+                        } else if op == 2 && get(1)? == contact && output == self.active {
+                            if let Some(o) = self.outputs.get(&output) {
+                                let coord = |v: u32| {
+                                    (v as i32 as i64 * o.scale as i64 / (120 * 256)) as i32
+                                };
+                                events.push(Event::Motion(coord(get(2)?), coord(get(3)?)));
+                            }
+                        }
+                    }
                 } else if id == s.pointer {
                     match op {
                         0 => {
@@ -315,12 +366,26 @@ impl Lock {
                             s.x = get(2)? as i32 / 256;
                             s.y = get(3)? as i32 / 256
                         }
-                        1 => s.hover = 0,
+                        1 => {
+                            s.hover = 0;
+                            events.push(Event::Release);
+                        }
                         2 => {
                             s.x = get(1)? as i32 / 256;
                             s.y = get(2)? as i32 / 256;
-                            events.push(Event::Wake)
+                            events.push(Event::Wake);
+                            if let Some(o) = self
+                                .outputs
+                                .get(&self.active)
+                                .filter(|o| o.surface == s.hover)
+                            {
+                                events.push(Event::Motion(
+                                    s.x * o.scale as i32 / 120,
+                                    s.y * o.scale as i32 / 120,
+                                ));
+                            }
                         }
+                        3 if get(3)? == 0 && get(2)? == 272 => events.push(Event::Release),
                         3 if get(3)? == 1 && get(2)? == 272 => {
                             if let Some((&name, o)) =
                                 self.outputs.iter().find(|(_, o)| o.surface == s.hover)
@@ -371,21 +436,13 @@ impl Lock {
                 continue;
             }
             let (w, h, scale) = o.pixels()?;
-            let mut pixels = vec![0xff100e22; (w * h) as usize];
-            o.origin = [-1, -1];
-            if name == self.active && p.visible {
-                let c = p.render(w, h, scale)?;
-                if c.w <= w && c.h <= h {
-                    let (x, y) = ((w - c.w) / 2, (h - c.h) / 2);
-                    o.origin = [x as i32, y as i32];
-                    for row in 0..c.h {
-                        let start = ((y + row) * w + x) as usize;
-                        pixels[start..start + c.w as usize].copy_from_slice(
-                            &c.data[(row * c.w) as usize..((row + 1) * c.w) as usize],
-                        )
-                    }
-                }
-            }
+            let pixels = if name == self.active {
+                o.origin = [0, 0];
+                p.render(w, h, scale)?.data
+            } else {
+                o.origin = [-1, -1];
+                vec![0xff100e22; (w * h) as usize]
+            };
             let file = wire::frame(&pixels)?;
             let pool = self.wire.id()?;
             self.wire
@@ -432,11 +489,14 @@ fn private_wayland_lock() -> io::Result<()> {
     assert_eq!(std::env::var("HEXTK_WAYLAND_PRIVATE").as_deref(), Ok("1"));
     assert_eq!(std::env::var("WLR_BACKENDS").as_deref(), Ok("headless"));
     let mut l = Lock::open()?;
-    let mut p = Prompt {
-        visible: true,
-        name: "Private fixture".into(),
-        ..Default::default()
-    };
+    // The headless compositor has no physical keyboard. Exercise the
+    // actual lock buffers and scaling with the fixture's second XKB group.
+    let mut c = Controller::new("Private fixture".into());
+    c.prompt.keyboard_allowed = true;
+    c.event(keyboard::fixture()?.select(1).unwrap());
+    c.event(Event::Keyboard);
+    c.event(Event::Move(1, 0));
+    let mut p = c.prompt;
     let wait = |l: &mut Lock, p: &mut Prompt, count: usize, want: u32| -> io::Result<()> {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {

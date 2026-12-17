@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Panel · Hexface</title>
+<link rel="stylesheet" href="panel.css">
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7bbdff"/><stop offset="1" stop-color="#5482ee"/></linearGradient>
+  <linearGradient id="violet" x2="0" y2="1"><stop stop-color="#ba9cff"/><stop offset="1" stop-color="#8660e0"/></linearGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe191"/><stop offset="1" stop-color="#ffb557"/></linearGradient>
+  <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#ff989e"/><stop offset="1" stop-color="#ef536f"/></linearGradient>
+  <linearGradient id="mint" x2="0" y2="1"><stop stop-color="#85f3df"/><stop offset="1" stop-color="#3fc5b6"/></linearGradient>
+  <linearGradient id="slate" x2="0" y2="1"><stop stop-color="#b8c2e7"/><stop offset="1" stop-color="#7884b1"/></linearGradient>
+  <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fd875e"/><stop offset="1" stop-color="#f52d78"/></linearGradient>
+  <linearGradient id="base" x2="0" y2="1"><stop stop-color="#c1186c"/><stop offset="1" stop-color="#402397"/></linearGradient>
+ </defs>
+</svg>
+<main>
+ <header>
+  <h1><svg viewBox="0 0 28 32" aria-hidden="true">
+   <path fill="url(#base)" d="M0 8 14 0 28 8v16l-14 8L0 24Z"/>
+   <path fill="url(#logo)" d="M0 8 14 0 28 8 0 24Z"/>
+   <path fill="#ffbd87" d="M0 8 14 0 0 24Z"/>
+   <path fill="#5b2288" d="M14 32 28 8v16Z"/>
+   <path fill="white" d="M6.5 17v5l7.5-5.5 7.5 5.5v-5L14 11.5Z"/>
+  </svg>Control Panel</h1>
+  <label>
+   <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+   <input type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off">
+   <kbd>Ctrl F</kbd>
+  </label>
+  <div class="controls">
+   <button id="minimize" aria-label="Minimize"><svg class="line" viewBox="0 0 24 24"><path d="M5 16h14"/></svg></button>
+   <button id="maximize" aria-label="Maximize"><svg class="line" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+   <button id="close" aria-label="Close"><svg class="line" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+ </header>
+ <section aria-label="Settings" tabindex="-1"></section>
+</main>
+<button hidden id="restore">Open Control Panel</button>
+<script src="panel.js"></script>
+</body>
+</html>

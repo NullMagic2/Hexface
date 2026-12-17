@@ -123,7 +123,9 @@ impl View {
             if !matches!(r.kind, PlaceKind::Home | PlaceKind::User("Desktop")) {
                 first_bookmark.get_or_insert(lines.len());
             }
-            let name = if r.bookmark.is_none()
+            let name = if r.kind == PlaceKind::Home {
+                tr("Home")
+            } else if r.bookmark.is_none()
                 && matches!(r.kind, PlaceKind::FileSystem | PlaceKind::User(_))
             {
                 tr(&r.label)

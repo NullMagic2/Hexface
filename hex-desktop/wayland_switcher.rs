@@ -29,7 +29,7 @@ fn receive(stream: &mut UnixStream, expected: u32) -> Result<Value> {
     Ok(serde_json::from_slice(&bytes)?)
 }
 
-fn request(stream: &mut UnixStream, kind: u32, body: &str) -> Result<Value> {
+pub(crate) fn request(stream: &mut UnixStream, kind: u32, body: &str) -> Result<Value> {
     let mut bytes = b"i3-ipc".to_vec();
     bytes.extend_from_slice(&u32::try_from(body.len())?.to_ne_bytes());
     bytes.extend_from_slice(&kind.to_ne_bytes());

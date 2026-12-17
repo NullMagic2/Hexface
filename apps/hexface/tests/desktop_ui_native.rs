@@ -60,7 +60,9 @@ fn scale(value: &Value, n: u32, d: u32) -> bool {
 fn frame(f: &mut Fixture, id: u32) -> PixelRect {
     let p = f.x.peer_window(id).unwrap();
     let parent = f.x.query_window_tree(p).unwrap().parent.unwrap();
-    let g = f.x.query_window_geometry(parent).unwrap().geometry;
+    // Override-redirect sheets have no WM frame. Their parent is the whole screen.
+    let frame = if parent == f.root() { p } else { parent };
+    let g = f.x.query_window_geometry(frame).unwrap().geometry;
     PixelRect::new(g.x.into(), g.y.into(), g.width.into(), g.height.into()).unwrap()
 }
 fn controller(f: &Fixture) -> Command {
@@ -78,13 +80,13 @@ fn controller(f: &Fixture) -> Command {
     c
 }
 #[test]
-fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels() {
-    let mut f = Fixture::new();
-    f.start(180);
-    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
-    let owner = policy(&f, &native, 1, 1);
-    let path = f.directory.join("scales.json");
-    let roles = [
+fn glass_session_sheet_follows_live_density_and_releases_input() {
+    check_dialog_roles(["--logout-dialog"]);
+}
+
+#[test]
+fn managed_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels() {
+    check_dialog_roles([
         "--applications",
         "--appearance",
         "--settings",
@@ -99,8 +101,15 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
         "--panel-preferences",
         "--panel-profile",
         "--desktop-preferences",
-        "--logout-dialog",
-    ];
+    ]);
+}
+
+fn check_dialog_roles<const N: usize>(roles: [&str; N]) {
+    let mut f = Fixture::new();
+    f.start(180);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let owner = policy(&f, &native, 1, 1);
+    let config = f.directory.join("scales.json");
     let mut coverage = Vec::new();
     for (index, role) in roles.into_iter().enumerate() {
         policy(&f, &native, 1, 1);
@@ -137,6 +146,11 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
                     return false;
                 }
                 let b = frame(f, id as u32);
+                if role == "--logout-dialog" {
+                    assert_eq!(f.x.query_window_tree(p).unwrap().parent, Some(f.root()));
+                    assert!(dialog["widgets"].as_array().unwrap().iter()
+                        .any(|w| w["name"] == "hexface-session-sheet"));
+                }
                 b.x() >= 0 && b.y() >= 0 && b.right() <= 1280 && b.bottom() <= 800
             });
             let record = read(&path).unwrap();
@@ -170,7 +184,7 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
                         native
                             .display
                             .desktop_scale_policy(ScalePolicyCommand::Inspect {
-                                path: path.clone()
+                                path: config.clone()
                             })
                     )
                     .unwrap()
@@ -196,7 +210,7 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
             app.0.try_wait().unwrap().is_some()
         });
     }
-    assert_eq!(coverage.len(), 90);
+    assert_eq!(coverage.len(), N * SCALES.len());
     std::fs::write(
         f.directory.join("coverage.json"),
         serde_json::to_vec(&coverage).unwrap(),

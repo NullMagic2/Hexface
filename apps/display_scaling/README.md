@@ -128,7 +128,7 @@ enables this versioned file; edit it atomically while the watcher runs:
   "version": 1,
   "enabled": true,
   "font_dpi": 96,
-  "cursor_size": 24,
+  "cursor_size": 22,
   "font_name": null,
   "monospace_font": null,
   "cursor_theme": null

@@ -40,30 +40,31 @@ impl Verano {
         }
     }
     // Left, midpoint and right panel stops sampled from the Verano study.
-    // Keep the base color usable on renderers without an image layer.
+    fn stops(self) -> [u32; 3] {
+        match self {
+            Self::Brisa => [0xe9eee2, 0xedf2e7, 0xc7f0ec],
+            Self::Mango => [0xfdedd5, 0xfeecd3, 0xfee8c5],
+            Self::Ocaso => [0xf1d2e1, 0xfad3db, 0xdfcde5],
+        }
+    }
+    pub fn panel_color(self, x: f32, task_strip: bool) -> Color {
+        let [left, center, right] = self.stops().map(rgb);
+        if task_strip {
+            // The task viewport starts partway across the panel.
+            mix(center, right, (x - 0.15) / 1.23)
+        } else if x < 0.52 {
+            mix(left, center, x / 0.52)
+        } else {
+            mix(center, right, (x - 0.52) / 0.48)
+        }
+    }
     pub fn style(self, css: &str) -> String {
-        let (left, center, right, hover, active, menu, focus) = match self {
-            Self::Brisa => (
-                "#e9eee2", "#edf2e7", "#c7f0ec", "#bbf8ed", "#6af4e0", "#f4fcfa", "#0040b0",
-            ),
-            Self::Mango => (
-                "#fdedd5", "#feecd3", "#fee8c5", "#fee082", "#fec508", "#fffaf2", "#cb1156",
-            ),
-            Self::Ocaso => (
-                "#f1d2e1", "#fad3db", "#dfcde5", "#ffe1e5", "#fab7cb", "#fff6f8", "#402397",
-            ),
+        let (hover, active, menu, focus) = match self {
+            Self::Brisa => ("#bbf8ed", "#6af4e0", "#f4fcfa", "#0040b0"),
+            Self::Mango => ("#fee082", "#fec508", "#fffaf2", "#cb1156"),
+            Self::Ocaso => ("#ffe1e5", "#fab7cb", "#fff6f8", "#402397"),
         };
-        css.replace("@panel", center)
-            .replace(
-                "@gradient",
-                &format!("linear-gradient(to right, {left} 0%, {center} 52%, {right} 100%)"),
-            )
-            // The task scroller owns a separate native viewport. Continue
-            // the middle of the gradient across that viewport.
-            .replace(
-                "@middle",
-                &format!("linear-gradient(to right, {center} 0%, {center} 15%, {right} 138%)"),
-            )
+        css.replace("@panel", &format!("#{:06x}", self.stops()[1]))
             .replace("@hover", hover)
             .replace("@active", active)
             .replace("@menu", menu)

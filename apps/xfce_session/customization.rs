@@ -125,6 +125,47 @@ pub(super) struct ItembarView {
 }
 
 impl ItembarView {
+    // Only balance standard horizontal bars where the task viewport takes
+    // the spare space. Honor user-defined expansion and item ordering.
+    pub(super) fn centered_inset(&self, width: i32, tasks: i32) -> Result<Option<i16>> {
+        let mut group = 0;
+        let mut tail = 0;
+        let mut after = false;
+        for item in &self.rendered {
+            if item.id == PanelItemId::Builtin(BuiltinItem::Tasks) {
+                if !item.packing.expand {
+                    return Ok(None);
+                }
+                group += tasks;
+                after = true;
+            } else if item.packing.expand {
+                return Ok(None);
+            } else {
+                let w = self.objects[&item.id]
+                    .widget_state()
+                    .get_preferred_width()?
+                    .natural
+                    + i32::from(SPACING);
+                if after {
+                    tail += w;
+                } else {
+                    group += w;
+                }
+            }
+        }
+        if !after {
+            return Ok(None);
+        }
+        if let Some(grip) = &self.grip {
+            tail += grip.widget_state().get_preferred_width()?.natural + i32::from(SPACING);
+        }
+        Ok(Some(
+            ((width - group) / 2)
+                .min(width - group - tail)
+                .clamp(0, i16::MAX as i32) as i16,
+        ))
+    }
+
     pub(super) fn plugin_objects(&self) -> Vec<OwnedWidget> {
         self.rendered
             .iter()
@@ -151,6 +192,7 @@ impl ItembarView {
         sections: &[(OwnedWidget, hex_toolkit::grid::GridChildId)],
         launcher_box: &WidgetBox,
         plugins_box: &WidgetBox,
+        show_power: bool,
         placement: &hex_toolkit::desktop_panel::layout::PanelPlacement,
         layout: &hex_toolkit::desktop_panel::layout::PanelLayout,
     ) -> Result<()> {
@@ -191,7 +233,7 @@ impl ItembarView {
             (2, BuiltinItem::Workspaces),
             (3, BuiltinItem::ShowDesktop),
             (4, BuiltinItem::Tasks),
-            (6, BuiltinItem::Actions),
+            (6, BuiltinItem::PowerIndicator),
         ] {
             let id = PanelItemId::Builtin(kind);
             let object = sections[index].0.clone();
@@ -283,6 +325,7 @@ impl ItembarView {
             .items
             .iter()
             .filter(|i| i.enabled && self.objects.contains_key(&i.id))
+            .filter(|i| show_power || i.id != PanelItemId::Builtin(BuiltinItem::PowerIndicator))
             .cloned()
             .collect::<Vec<_>>();
         if changed || rendered != self.rendered {

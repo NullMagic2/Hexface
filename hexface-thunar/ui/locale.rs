@@ -32,6 +32,9 @@ impl Locale {
         if !self.pt {
             return text.into();
         }
+        if let Some(path) = text.strip_suffix(" — Unsupported special file") {
+            return format!("{path} — {}", self.tr("Unsupported special file"));
+        }
         let (body, locked) = text
             .strip_suffix(" · Locked")
             .map_or((text, ""), |v| (v, " · Bloqueado"));
@@ -167,6 +170,7 @@ mod tests {
 fn pt_br(s: &str) -> &str {
     match s {
         "File" => "Arquivo",
+        "Unsupported special file" => "Arquivo não compatível.",
         "Edit" => "Editar",
         "View" => "Ver",
         "Go" => "Ir",

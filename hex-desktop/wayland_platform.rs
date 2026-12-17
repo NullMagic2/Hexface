@@ -40,10 +40,11 @@ pub fn resolve(
     session_type: Option<&str>,
 ) -> Result<Backend> {
     let selected = match configured {
-        DesktopPlatform::Auto => explicit.unwrap_or(if session_type == Some("wayland") {
-            Backend::Wayland
-        } else {
-            Backend::X11
+        DesktopPlatform::Auto => explicit.unwrap_or(match session_type {
+            Some("x11") => Backend::X11,
+            Some("wayland") => Backend::Wayland,
+            _ if cfg!(feature = "native-wayland") => Backend::Wayland,
+            _ => Backend::X11,
         }),
         DesktopPlatform::X11 => Backend::X11,
         DesktopPlatform::Wayland => Backend::Wayland,

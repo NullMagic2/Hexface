@@ -29,7 +29,7 @@ use std::{
 #[path = "wayland_restore.rs"]
 mod restore;
 #[path = "wayland_switcher.rs"]
-mod switcher;
+pub(crate) mod switcher;
 
 const START_TIMEOUT: Duration = Duration::from_secs(12);
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
@@ -52,7 +52,9 @@ bindsym Mod4+Left focus left
 bindsym Mod4+Right focus right
 bindsym Mod4+Up focus up
 bindsym Mod4+Down focus down
+for_window [app_id=\"^org[.]hexface[.]Keyway$\"] floating enable
 bar {
+    status_command exec \"$HEXFACE_SESSION_BIN\" --keyway --bar
     position bottom
     workspace_buttons yes
     height 36
@@ -116,7 +118,7 @@ struct Display {
     ipc: Option<PathBuf>,
 }
 impl Display {
-    fn start(runtime: &Runtime, dedicated: bool) -> Result<Self> {
+    fn start(runtime: &Runtime, dedicated: bool, preferences: &Path) -> Result<Self> {
         if !dedicated {
             let name = PathBuf::from(
                 std::env::var_os("WAYLAND_DISPLAY")
@@ -146,6 +148,22 @@ impl Display {
         }
         let config = runtime.0.join("sway.conf");
         let mut text = CONFIG.to_string();
+        // Let the compositor announce one scale to all clients. Never override
+        // outputs on an existing compositor or inject a second toolkit scale.
+        let scales = crate::display_scaling::OutputScaleConfig::load(preferences)?;
+        for (name, scale) in scales.preferences() {
+            let Some(scale) = scale else { continue };
+            if !name.is_empty()
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            {
+                let ratio = f64::from(scale.numerator()) / f64::from(scale.denominator());
+                if (0.5..=4.0).contains(&ratio) {
+                    text.push_str(&format!("output {name} scale {ratio}\n"));
+                }
+            }
+        }
         for workspace in 1..=9 {
             text.push_str(&format!("bindsym Mod4+{workspace} workspace number {workspace}\nbindsym Mod4+Shift+{workspace} move container to workspace number {workspace}\n"));
         }
@@ -159,6 +177,11 @@ impl Display {
             .args(["-c"])
             .arg(config)
             .env("PATH", std::env::join_paths(paths)?)
+            .env(
+                "HEXFACE_SESSION_BIN",
+                std::env::current_exe()?.with_file_name("hextk-desktop-session"),
+            )
+            .env("XDG_CURRENT_DESKTOP", "Hexface")
             .env("XDG_SESSION_TYPE", "wayland")
             .env("XDG_RUNTIME_DIR", &runtime.0)
             .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0);
@@ -297,7 +320,7 @@ fn supervise(
     bus_free()?;
     let _signals = signals::Guard::install()?;
     let runtime = Runtime::new()?;
-    let mut display = Display::start(&runtime, dedicated)?;
+    let mut display = Display::start(&runtime, dedicated, installation.base().preferences_path())?;
     // Only a compositor started by this login has a private IPC endpoint.
     let _switcher = display.ipc.as_deref().and_then(|path| {
         switcher::Switcher::start(path)

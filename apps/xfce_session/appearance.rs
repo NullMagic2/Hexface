@@ -1,8 +1,7 @@
 //! Module: hex_toolkit.apps.xfce_session.appearance
-//! Purpose: Replace the required appearance and session confirmation GTK UI with native HexTk.
+//! Purpose: Edit desktop appearance using native HexTk controls.
 //! Created: 2026-11-26
 //! Architecture: Appearance edits the shared profile; the native session consumes logical values.
-//! Confirmed session actions use Xfce's D-Bus manager on a worker, never a legacy GTK dialog.
 
 use super::*;
 use crate::settings_choosers as pick;
@@ -14,7 +13,6 @@ use hex_toolkit::{CheckButton, Entry, SpinButton};
 use std::sync::mpsc;
 
 const DPI_UNITS: u32 = 1024;
-const ESCAPE_KEY: u32 = 0xff1b;
 const APPEARANCE_ORIGIN: &str = "hextk-native-desktop-appearance";
 
 impl App {
@@ -234,174 +232,6 @@ impl App {
             }
         }
         self.appearance_active.set(true);
-        Ok(())
-    }
-
-    pub(super) fn logout_dialog(self: &Rc<Self>) -> Result<()> {
-        if let Some(window) = self
-            .logout_window
-            .borrow()
-            .as_ref()
-            .filter(|w| !w.widget().is_destroyed())
-        {
-            window.widget().show_all()?;
-            return Ok(());
-        }
-        use hex_toolkit::session_actions::{ActionPolicy, SessionAction, SessionActions};
-        let path = ActionPolicy::path_for(&self.config);
-        let policy = ActionPolicy::load(&path)?;
-        let paths = std::env::var_os("PATH")
-            .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
-            .unwrap_or_default();
-        let service = Rc::new(SessionActions::connect(
-            None,
-            hex_toolkit::session_actions::find_lock_helper(&paths),
-        )?);
-        let root = column();
-        let status = Label::new("Checking session capabilities…");
-        status.widget().set_name(Some("session-action-status"))?;
-        status.set_line_wrap(true)?;
-        add(&root, OwnedWidget::new(status.clone()), false)?;
-        let confirm = CheckButton::new("Confirm session and sleep actions");
-        confirm.set_active(policy.confirm)?;
-        confirm.widget().set_name(Some("session-confirm-policy"))?;
-        let save = CheckButton::new("Allow saving the session");
-        save.set_active(policy.allow_save)?;
-        let pending = Rc::new(Cell::new(None::<SessionAction>));
-        let pending_caption = Rc::new(std::cell::RefCell::new(String::new()));
-        let confirmation = Button::new("Confirm selected action");
-        confirmation
-            .widget()
-            .set_name(Some("session-action-confirm"))?;
-        confirmation.widget().set_sensitive(false)?;
-        add(&root, OwnedWidget::new(confirmation.clone()), false)?;
-        let mut controls = Vec::new();
-        for action in SessionAction::ALL {
-            let button = Button::new(action.caption());
-            button
-                .widget()
-                .set_name(Some(&format!("session-action-{}", action.method())))?;
-            button.widget().set_sensitive(false)?;
-            let pending_caption = pending_caption.clone();
-            let (service, pending, confirmation, status, confirm, save, path) = (
-                service.clone(),
-                pending.clone(),
-                confirmation.clone(),
-                status.clone(),
-                confirm.clone(),
-                save.clone(),
-                path.clone(),
-            );
-            button.connect_clicked(move |_| {
-                let policy = ActionPolicy {
-                    confirm: confirm.is_active(),
-                    allow_save: save.is_active(),
-                };
-                if let Err(e) = policy.save(&path) {
-                    let _ = status.set_text(e.to_string());
-                    return;
-                }
-                if policy.confirm && action.confirmation() {
-                    pending.set(Some(action));
-                    let caption = service.snapshot().caption(action).to_owned();
-                    *pending_caption.borrow_mut() = caption.clone();
-                    let _ = confirmation.widget().set_sensitive(true);
-                    let _ = status.set_text(format!("Confirm {caption}?"));
-                } else {
-                    pending.set(None);
-                    let _ = confirmation.widget().set_sensitive(false);
-                    let result = service.run(action, policy, false);
-                    let _ = status.set_text(
-                        result
-                            .err()
-                            .map(|e| e.to_string())
-                            .unwrap_or_else(|| "Requesting action…".into()),
-                    );
-                }
-            })?;
-            controls.push((action, button.clone()));
-            add(&root, OwnedWidget::new(button), false)?;
-        }
-        add(&root, OwnedWidget::new(confirm.clone()), false)?;
-        add(&root, OwnedWidget::new(save.clone()), false)?;
-        let (actions, selection, caption, confirmed, allow_save) = (
-            service.clone(),
-            pending.clone(),
-            status.clone(),
-            confirm.clone(),
-            save.clone(),
-        );
-        let selected_caption = pending_caption.clone();
-        confirmation.connect_clicked(move |_| {
-            if let Some(action) = selection.take() {
-                if actions.snapshot().caption(action) != selected_caption.borrow().as_str() {
-                    let _ = caption.set_text("The action changed. Choose and confirm it again.");
-                    return;
-                }
-                let result = actions.run(
-                    action,
-                    ActionPolicy {
-                        confirm: confirmed.is_active(),
-                        allow_save: allow_save.is_active(),
-                    },
-                    true,
-                );
-                let _ = caption.set_text(
-                    result
-                        .err()
-                        .map(|e| e.to_string())
-                        .unwrap_or_else(|| "Requesting action…".into()),
-                );
-            }
-        })?;
-        let window = self.dialog(&format!("Session — {DESKTOP_SESSION_NAME}"), &root)?;
-        *self.logout_window.borrow_mut() = Some(window.clone());
-        let escape = window.downgrade();
-        window.widget().connect_specific_event(
-            hex_toolkit::widget::WidgetEventKind::KeyPress,
-            move |event| {
-                if event.event.get_keyval().is_some_and(|k| k == ESCAPE_KEY) {
-                    if let Some(w) = escape.upgrade() {
-                        w.widget().destroy();
-                    }
-                    true
-                } else {
-                    false
-                }
-            },
-        )?;
-        let cancel = Button::new("Cancel");
-        let weak = window.downgrade();
-        cancel.connect_clicked(move |_| {
-            if let Some(w) = weak.upgrade() {
-                w.widget().destroy();
-            }
-        })?;
-        add(&root, OwnedWidget::new(cancel), false)?;
-        let weak = window.downgrade();
-        let delegated = Cell::new(false);
-        let handoff_policy = policy.clone();
-        self.session_application.main_loop().timeout_add(UPDATE_MS,move||{
-            if weak.upgrade().is_none_or(|w|closed_window(&w)){return false;}
-            let state=service.snapshot();
-            if state.native_manager {
-                for (_,button) in &controls{let _=button.widget().set_sensitive(false);}
-                let _=confirmation.widget().set_sensitive(false);
-                if !delegated.replace(true){
-                    if let Err(error)=service.request_dialog(handoff_policy.clone()){let _=status.set_text(error.to_string());}else{let _=status.set_text("Opening the session dialog…");}
-                    return true;
-                }
-                if state.dialog_accepted {if let Some(window)=weak.upgrade(){window.widget().destroy();}return false;}
-                if let Some(result)=state.result{let _=status.set_text(result);}
-                return true;
-            }
-            for (action,button) in &controls {if button.label()!=state.caption(*action) {let _=button.set_label(state.caption(*action));}let _=button.widget().set_sensitive(state.permits(*action));let _=button.widget().set_tooltip_text(state.reasons.get(action).map(String::as_str));}
-            if let Some(action)=pending.get(){if !state.permits(action)||state.caption(action)!=pending_caption.borrow().as_str(){pending.set(None);let _=status.set_text("The selected action is no longer available.");}}
-            let _=confirmation.widget().set_sensitive(pending.get().is_some()&&!state.busy);
-            if pending.get().is_none(){if let Some(result)=state.result {let _=status.set_text(result);}else if state.owner.is_none(){let _=status.set_text("Session manager unavailable. Locking requires a lock service or helper.");}else if status.text()=="Checking session capabilities…"{let _=status.set_text("Choose an available action.");}}
-            true
-        })?;
-        window.widget().show_all()?;
         Ok(())
     }
 

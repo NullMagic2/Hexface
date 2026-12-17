@@ -27,10 +27,28 @@ use x11rb::{
     rust_connection::RustConnection,
     wrapper::ConnectionExt as _,
 };
+/// Shared with the application shortcut dispatcher during XKB map changes.
+pub fn key_modifiers(symbol: u32) -> Vec<ModMask> {
+    match symbol {
+        0xff09 => vec![ModMask::M1, ModMask::M1 | ModMask::SHIFT],
+        0xffc1 | 0xffc7 => vec![ModMask::M1],
+        0xff51..=0xff54 => vec![
+            ModMask::M4,
+            ModMask::M4 | ModMask::SHIFT,
+            ModMask::CONTROL | ModMask::M1,
+        ],
+        0xff50 | 0xff55..=0xff57 => vec![ModMask::M4],
+        0x31..=0x33 => vec![ModMask::M4],
+        _ => Vec::new(),
+    }
+}
+
+mod preview;
 mod session;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 x11rb::atom_manager! {Atoms: AtomCookies{
-    _HEXFACE_WM_SESSION, _HEXFACE_WM_SESSION_BRIDGE, _HEXFACE_WM_SESSION_RECEIPT,
+    _HEXFACE_WORKSPACE_EDIT, _HEXFACE_WM_SESSION, _HEXFACE_WM_SESSION_BRIDGE, _HEXFACE_WM_SESSION_RECEIPT,
+    _MOTIF_WM_HINTS, _GTK_FRAME_EXTENTS,
     SM_CLIENT_ID, WM_WINDOW_ROLE, WM_CLIENT_LEADER,
     UTF8_STRING, WM_PROTOCOLS, WM_DELETE_WINDOW, WM_STATE, WM_CHANGE_STATE,
     _NET_SUPPORTING_WM_CHECK,_NET_SUPPORTED,_NET_WM_NAME,_NET_CLIENT_LIST,_NET_ACTIVE_WINDOW,
@@ -55,6 +73,7 @@ impl Output {
 #[derive(Clone, Copy)]
 struct Client {
     frame: Window,
+    decorated: bool,
     cursor: Cursor,
     bounds: Rect,
     normal: Option<Restore>,
@@ -62,6 +81,11 @@ struct Client {
     desktop: u32,
     hidden: bool,
     parent: Window,
+}
+impl Client {
+    fn title_height(self, output: Output) -> u32 {
+        if self.decorated { output.height() } else { 0 }
+    }
 }
 #[derive(Clone, Copy)]
 struct Drag {
@@ -90,7 +114,7 @@ struct Manager {
     count: u32,
     desktop: u32,
     drag: Option<Drag>,
-    strips: Vec<Window>,
+    overlay: preview::Overlay,
     keys: HashMap<u8, u32>,
 }
 fn center(b: Rect) -> Point {
@@ -249,6 +273,7 @@ pub fn run_with_services<T>(
         session: session::Checkpoint::new(path),
         support,
         fonts: hextk::system_fonts::default_font_map(),
+        overlay: preview::Overlay::new(&conn, screen)?,
         conn,
         root,
         a,
@@ -265,7 +290,6 @@ pub fn run_with_services<T>(
         desktop: 0,
         keys: HashMap::new(),
         drag: None,
-        strips: Vec::new(),
     };
     let a = &wm.a;
     wm.conn.change_property32(
@@ -276,6 +300,7 @@ pub fn run_with_services<T>(
         &[
             a._NET_SUPPORTING_WM_CHECK,
             a._NET_WM_NAME,
+            a._HEXFACE_WORKSPACE_EDIT,
             a._HEXFACE_WM_SESSION,
             a._HEXFACE_WM_SESSION_BRIDGE,
             a._NET_CLIENT_LIST,
@@ -319,20 +344,36 @@ pub fn run_with_services<T>(
             let _ = wm.manage(id, true);
         }
     }
+    let mut queued = None;
     loop {
         wm.conn.flush()?;
-        let event = if let Some(limit) = duration {
+        let mut event = if let Some(event) = queued.take() {
+            event
+        } else if let Some(limit) = duration {
             if started.elapsed() >= limit {
                 return Ok(());
             }
             let Some(event) = wm.conn.poll_for_event()? else {
-                std::thread::sleep(Duration::from_millis(5));
+                std::thread::sleep(Duration::from_millis(if wm.drag.is_some() { 1 } else { 5 }));
                 continue;
             };
             event
         } else {
             wm.conn.wait_for_event()?
         };
+        // Skip stale positions, stopping at the first non-motion event. Never
+        // reorder a release, Escape or output change across a move.
+        if wm.drag.is_some() && matches!(event, Event::MotionNotify(_)) {
+            for _ in 0..256 {
+                match wm.conn.poll_for_event()? {
+                    Some(next @ Event::MotionNotify(_)) => event = next,
+                    next => {
+                        queued = next;
+                        break;
+                    }
+                }
+            }
+        }
         if matches!(event,Event::SelectionClear(e) if e.selection==selection) {
             return Ok(());
         }
@@ -517,6 +558,41 @@ impl Manager {
         }
         Ok(())
     }
+    fn needs_title(&self, id: Window) -> bool {
+        // GTK can publish zero shadow margins on a maximized CSD window.
+        if self.conn.get_property(false, id, self.a._GTK_FRAME_EXTENTS, AtomEnum::CARDINAL, 0, 4)
+            .ok().and_then(|c| c.reply().ok())
+            .is_some_and(|r| r.format == 32 && r.value_len == 4 && r.bytes_after == 0) {
+            return false;
+        }
+        let hints = self.words(id, self.a._MOTIF_WM_HINTS);
+        // MWM_HINTS_DECORATIONS. With MWM_DECOR_ALL the other bits are exclusions.
+        hints.len() < 3 || hints[0] & 2 == 0 || (hints[2] & 1 != 0) ^ (hints[2] & 8 != 0)
+    }
+    fn update_title(&mut self, id: Window) -> Result<()> {
+        let old = self.clients[&id];
+        let decorated = self.needs_title(id);
+        if old.decorated == decorated {
+            return Ok(());
+        }
+        let output = self.output(center(old.bounds));
+        let c = self.clients.get_mut(&id).unwrap();
+        c.decorated = decorated;
+        // Keep the content rectangle stable, including the floating restore
+        // rectangle when a client changes decorations while snapped.
+        let adjust = |b: Rect, scale: ScaleFactor| {
+            let title = Output { scale, ..output }.height();
+            let delta = if decorated { i64::from(title) } else { -i64::from(title.min(b.height()-1)) };
+            rect(b.x(), b.y() - delta, b.width(), (i64::from(b.height()) + delta) as u32)
+        };
+        let next = if let Some(normal) = &mut c.normal {
+            normal.client = adjust(normal.client, normal.scale);
+            c.bounds
+        } else {
+            fit(adjust(c.bounds, output.scale), output.area)
+        };
+        self.place(id, next)
+    }
     fn manage(&mut self, id: Window, existing: bool) -> Result<()> {
         if self.clients.contains_key(&id) {
             return self.focus(id);
@@ -559,19 +635,20 @@ impl Manager {
             .unwrap_or(self.desktop);
         let out = self.output(owner.map_or(point(g.x, g.y), |p| center(p.bounds)));
         let w = u32::from(g.width);
-        let h = u32::from(g.height) + out.height();
+        let decorated = self.needs_title(id);
+        let title = if decorated { out.height() } else { 0 };
+        let h = u32::from(g.height) + title;
         let bounds = fit(
             if let Some(p) = owner {
                 let mid = center(p.bounds);
                 rect(mid.x - i64::from(w / 2), mid.y - i64::from(h / 2), w, h)
             } else {
-                rect(g.x.into(), i64::from(g.y) - i64::from(out.height()), w, h)
+                rect(g.x.into(), i64::from(g.y) - i64::from(title), w, h)
             },
             out.area,
         );
         let frame = self.conn.generate_id()?;
-        let mask = EventMask::EXPOSURE
-            | EventMask::BUTTON_PRESS
+        let mask = EventMask::BUTTON_PRESS
             | EventMask::BUTTON_RELEASE
             | EventMask::BUTTON_MOTION
             | EventMask::SUBSTRUCTURE_REDIRECT
@@ -601,7 +678,7 @@ impl Manager {
         self.conn
             .configure_window(id, &ConfigureWindowAux::new().border_width(0))?;
         self.conn
-            .reparent_window(id, frame, 0, out.height() as i16)?;
+            .reparent_window(id, frame, 0, title as i16)?;
         self.conn.grab_button(
             false,
             id,
@@ -617,6 +694,7 @@ impl Manager {
             id,
             Client {
                 frame,
+                decorated,
                 cursor: NONE,
                 bounds,
                 layout: None,
@@ -700,7 +778,8 @@ impl Manager {
             .ok()
             .and_then(|s| s.parse::<u16>().ok())
             .filter(|n| *n > 0)
-            .unwrap_or(24);
+            .map(u32::from)
+            .unwrap_or(crate::DEFAULT_CURSOR_SIZE);
         let size = scale
             .snap_edge(i64::from(logical))?
             .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
@@ -756,9 +835,9 @@ impl Manager {
     }
     fn place(&mut self, id: Window, b: Rect) -> Result<()> {
         let output = self.output(center(b));
-        let height = output.height().min(b.height().saturating_sub(1));
         let cursor = self.frame_cursor(output.scale).unwrap_or(NONE);
         let c = self.clients.get_mut(&id).ok_or("client withdrawn")?;
+        let height = c.title_height(output).min(b.height().saturating_sub(1));
         c.bounds = b;
         if cursor != NONE && cursor != c.cursor {
             self.conn.change_window_attributes(
@@ -776,6 +855,13 @@ impl Manager {
                 .width(b.width())
                 .height(b.height() - height),
         )?;
+        self.notify_position(id, b, height)?;
+        self.card(id, self.a._NET_FRAME_EXTENTS, &[0, 0, height, 0])?;
+        self.state(id)?;
+        self.paint(id)
+    }
+    // Clients still receive root-relative coordinates (ICCCM 4.1.5).
+    fn notify_position(&self, id: Window, b: Rect, height: u32) -> Result<()> {
         self.conn.send_event(
             false,
             id,
@@ -794,12 +880,35 @@ impl Manager {
                 override_redirect: false,
             },
         )?;
-        self.card(id, self.a._NET_FRAME_EXTENTS, &[0, 0, height, 0])?;
-        self.state(id)?;
-        self.paint(id)
+        Ok(())
+    }
+
+    fn move_frame(&mut self, id: Window, b: Rect) -> Result<()> {
+        let c = self.clients[&id];
+        let output = self.output(center(b));
+        if c.normal.is_some()
+            || c.bounds.width() != b.width()
+            || c.bounds.height() != b.height()
+            || output != self.output(center(c.bounds))
+        {
+            let client = self.clients.get_mut(&id).unwrap();
+            client.layout = None;
+            client.normal = None;
+            return self.place(id, b);
+        }
+        if b != c.bounds {
+            self.conn.configure_window(
+                c.frame,
+                &ConfigureWindowAux::new().x(b.x() as i32).y(b.y() as i32),
+            )?;
+            self.clients.get_mut(&id).unwrap().bounds = b;
+            self.notify_position(id, b, c.title_height(output).min(b.height() - 1))?;
+        }
+        Ok(())
     }
     fn paint(&self, id: Window) -> Result<()> {
         let c = self.clients[&id];
+        if !c.decorated { return Ok(()); }
         let h = self
             .output(center(c.bounds))
             .height()
@@ -827,12 +936,6 @@ impl Manager {
         };
         encode(&mut background);
         let bg = u32::from_le_bytes(background);
-        self.conn.change_window_attributes(
-            c.frame,
-            &ChangeWindowAttributesAux::new().background_pixel(bg),
-        )?;
-        self.conn
-            .clear_area(false, c.frame, 0, 0, w as u16, h as u16)?;
         let mut title = Vec::new();
         for atom in [self.a._NET_WM_NAME, AtomEnum::WM_NAME.into()] {
             title = self
@@ -858,6 +961,25 @@ impl Manager {
                 .pixmap_formats
                 .iter()
                 .any(|f| f.depth == 24 && f.bits_per_pixel == 32);
+        // Finish the entire title and controls offscreen before exposing a
+        // single pixel. The server retains the background across occlusion.
+        let bar = self.conn.generate_id()?;
+        self.conn
+            .create_pixmap(depth, bar, c.frame, w as u16, h as u16)?;
+        self.conn
+            .change_gc(self.gc, &ChangeGCAux::new().foreground(bg).background(bg))?;
+        self.conn.poly_fill_rectangle(
+            bar,
+            self.gc,
+            &[Rectangle {
+                x: 0,
+                y: 0,
+                width: w as u16,
+                height: h as u16,
+            }],
+        )?;
+        self.conn
+            .change_gc(self.gc, &ChangeGCAux::new().foreground(0xffffff))?;
         if let (true, Ok(Some(mut t))) = (
             standard,
             crate::title::render(
@@ -879,7 +1001,7 @@ impl Manager {
             for (i, chunk) in t.data.chunks(chunk_rows * row).enumerate() {
                 self.conn.put_image(
                     ImageFormat::Z_PIXMAP,
-                    c.frame,
+                    bar,
                     self.gc,
                     t.width,
                     (chunk.len() / row) as u16,
@@ -905,33 +1027,39 @@ impl Manager {
             let x = (w - 6 * text.len() as u32) / 2;
             if !text.is_empty() {
                 self.conn
-                    .image_text8(c.frame, self.gc, x as i16, (h / 2 + 4) as i16, &text)?;
+                    .image_text8(bar, self.gc, x as i16, (h / 2 + 4) as i16, &text)?;
             }
         }
-        if cell < 6 {
-            return Ok(());
-        }
-        let mut lines = Vec::new();
-        for i in 0..3 {
-            let x = (w - cell * i - cell / 2) as i16;
-            let y = (h / 2) as i16;
-            let r = (cell / 6) as i16;
-            let mut line = |x1, y1, x2, y2| lines.push(Segment { x1, y1, x2, y2 });
-            match i {
-                0 => {
-                    line(x - r, y - r, x + r, y + r);
-                    line(x - r, y + r, x + r, y - r);
+        if cell >= 6 {
+            let mut lines = Vec::new();
+            for i in 0..3 {
+                let x = (w - cell * i - cell / 2) as i16;
+                let y = (h / 2) as i16;
+                let r = (cell / 6) as i16;
+                let mut line = |x1, y1, x2, y2| lines.push(Segment { x1, y1, x2, y2 });
+                match i {
+                    0 => {
+                        line(x - r, y - r, x + r, y + r);
+                        line(x - r, y + r, x + r, y - r);
+                    }
+                    1 => {
+                        line(x - r, y - r, x + r, y - r);
+                        line(x + r, y - r, x + r, y + r);
+                        line(x + r, y + r, x - r, y + r);
+                        line(x - r, y + r, x - r, y - r);
+                    }
+                    _ => line(x - r, y + r, x + r, y + r),
                 }
-                1 => {
-                    line(x - r, y - r, x + r, y - r);
-                    line(x + r, y - r, x + r, y + r);
-                    line(x + r, y + r, x - r, y + r);
-                    line(x - r, y + r, x - r, y - r);
-                }
-                _ => line(x - r, y + r, x + r, y + r),
             }
+            self.conn.poly_segment(bar, self.gc, &lines)?;
         }
-        self.conn.poly_segment(c.frame, self.gc, &lines)?;
+        self.conn.change_window_attributes(
+            c.frame,
+            &ChangeWindowAttributesAux::new().background_pixmap(bar),
+        )?;
+        self.conn.free_pixmap(bar)?;
+        self.conn
+            .clear_area(false, c.frame, 0, 0, w as u16, h as u16)?;
         Ok(())
     }
     fn focus(&mut self, id: Window) -> Result<()> {
@@ -1113,37 +1241,16 @@ impl Manager {
         }
     }
     fn preview(&mut self, next: Option<(Rect, Layout)>) -> Result<()> {
-        for strip in self.strips.drain(..) {
-            self.conn.destroy_window(strip)?;
-        }
+        let target = next.map(|(frame, _)| Preview {
+            frame,
+            scale: self.output(center(frame)).scale,
+        });
+        self.overlay.update(&self.conn, self.root, target)?;
         let property = self.a._HEXTK_WM_SNAP_PREVIEW;
-        self.conn.delete_property(self.root, property)?;
-        if let Some((frame, _)) = next {
-            let preview = Preview {
-                frame,
-                scale: self.output(center(frame)).scale,
-            };
-            for b in preview.strips()? {
-                let id = self.conn.generate_id()?;
-                self.conn.create_window(
-                    0,
-                    id,
-                    self.root,
-                    b.x() as i16,
-                    b.y() as i16,
-                    b.width() as u16,
-                    b.height() as u16,
-                    0,
-                    WindowClass::INPUT_OUTPUT,
-                    0,
-                    &CreateWindowAux::new()
-                        .background_pixel(0xec488d)
-                        .override_redirect(1),
-                )?;
-                self.conn.map_window(id)?;
-                self.strips.push(id);
-            }
-            self.card(self.root, property, &rectangle_words(frame))?;
+        if let Some(preview) = target {
+            self.card(self.root, property, &rectangle_words(preview.frame))?;
+        } else {
+            self.conn.delete_property(self.root, property)?;
         }
         Ok(())
     }
@@ -1175,11 +1282,8 @@ impl Manager {
             });
             let float = normal.on_output(o.bounds, o.scale)?;
             let x = p.x - (d.start.x - b.x()) * i64::from(float.width()) / i64::from(b.width());
-            let y = p.y - (d.start.y - b.y()).min(i64::from(o.height()));
-            let client = self.clients.get_mut(&d.id).unwrap();
-            client.layout = None;
-            client.normal = None;
-            self.place(d.id, rect(x, y, float.width(), float.height()))?;
+            let y = p.y - (d.start.y - b.y()).min(i64::from(d.original.title_height(o)));
+            self.move_frame(d.id, rect(x, y, float.width(), float.height()))?;
         }
         Ok(())
     }
@@ -1211,7 +1315,7 @@ impl Manager {
             return Ok(());
         };
         self.focus(id)?;
-        if e.detail != 1 {
+        if e.detail != 1 || !c.decorated {
             return Ok(());
         }
         let cell = self
@@ -1244,8 +1348,6 @@ impl Manager {
         }
     }
     fn bind(&mut self) -> Result<()> {
-        self.conn.ungrab_key(0, self.root, ModMask::ANY)?;
-        self.keys.clear();
         let setup = self.conn.setup();
         let first = setup.min_keycode;
         let map = self
@@ -1258,14 +1360,16 @@ impl Manager {
             .enumerate()
         {
             let code = first + i as u8;
-            self.keys.insert(code, syms[0]);
-            let mods = match syms[0] {
-                0xff09 => vec![ModMask::M1, ModMask::M1 | ModMask::SHIFT],
-                0xffc1 | 0xffc7 => vec![ModMask::M1],
-                0xff51..=0xff54 => vec![ModMask::M4, ModMask::CONTROL | ModMask::M1],
-                0x31..=0x33 => vec![ModMask::M4],
-                _ => continue,
-            };
+            // A layout change normally leaves navigation keys untouched.
+            // Keep their grabs continuously owned while the settings daemon
+            // also refreshes application shortcuts against the new map.
+            if let Some(previous) = self.keys.insert(code, syms[0]) {
+                if previous == syms[0] {
+                    continue;
+                }
+                self.conn.ungrab_key(code, self.root, ModMask::ANY)?;
+            }
+            let mods = key_modifiers(syms[0]);
             for modifier in mods {
                 for locks in [
                     ModMask::default(),
@@ -1317,12 +1421,26 @@ impl Manager {
             _ if id == NONE => Ok(()),
             0xffc1 => self.close(id),
             0xffc7 => self.request(id, Request::ToggleMaximize),
-            0xff54 => self.request(id, Request::Restore),
-            0xff51..=0xff53 => {
+            0xff50..=0xff57 => {
+                let c = self.clients[&id];
+                let shift = e.state.contains(KeyButMask::SHIFT);
                 let layout = match sym {
-                    0xff51 => Layout::LeftHalf,
-                    0xff53 => Layout::RightHalf,
-                    _ => Layout::Maximize,
+                    // Home, Page Up, End and Page Down mirror the four corners.
+                    0xff50 => Layout::TopLeft,
+                    0xff55 => Layout::TopRight,
+                    0xff57 => Layout::BottomLeft,
+                    0xff56 => Layout::BottomRight,
+                    0xff54 if !shift => {
+                        return if c.normal.is_some() || e.state.contains(KeyButMask::CONTROL) {
+                            self.request(id, Request::Restore)
+                        } else {
+                            self.minimize(id)
+                        };
+                    }
+                    0xff52 if !shift => Layout::Maximize,
+                    0xff51 if !shift => Layout::LeftHalf,
+                    0xff53 if !shift => Layout::RightHalf,
+                    _ => shifted_layout(c.layout, sym),
                 };
                 let o = self.output(center(self.clients[&id].bounds));
                 self.snap(id, Some(layout), layout.region(o.area)?)
@@ -1334,6 +1452,41 @@ impl Manager {
         let id = e.window;
         if e.type_ == self.a._HEXFACE_WM_SESSION && e.format == 32 && id == self.root {
             return self.session_message(e.data.as_data32());
+        }
+        if e.type_ == self.a._HEXFACE_WORKSPACE_EDIT && id == self.root && e.format == 32 {
+            // WorkspaceService sends [version, previous count, insert, index, serial].
+            let words = e.data.as_data32();
+            let [1, before, insert, index, serial] = words else { return Ok(()) };
+            if before != self.count || serial == 0 {
+                return Ok(());
+            }
+            let count = match insert {
+                1 if before < 3 && index <= before => before + 1,
+                0 if before > 1 && index < before => before - 1,
+                _ => return Ok(()),
+            };
+            let relocate = |old: u32| match insert {
+                1 => old + u32::from(old >= index),
+                _ => (old - u32::from(old > index)).min(count - 1),
+            };
+            self.finish(false)?;
+            self.count = count;
+            self.desktop = relocate(self.desktop);
+            self.card(self.root, self.a._NET_CURRENT_DESKTOP, &[self.desktop])?;
+            for id in self.order.clone() {
+                let c = self.clients.get_mut(&id).unwrap();
+                c.desktop = relocate(c.desktop);
+                if c.desktop == self.desktop && !c.hidden {
+                    self.conn.map_window(c.frame)?;
+                } else {
+                    self.conn.unmap_window(c.frame)?;
+                }
+                self.state(id)?;
+            }
+            self.refresh()?;
+            // Publish the count last, after all windows have been relocated.
+            self.card(self.root, self.a._HEXFACE_WORKSPACE_EDIT, &words)?;
+            return self.card(self.root, self.a._NET_NUMBER_OF_DESKTOPS, &[count]);
         }
         let [action, p, q, _, _] = e.data.as_data32();
         if e.type_ == self.a._NET_NUMBER_OF_DESKTOPS
@@ -1403,7 +1556,7 @@ impl Manager {
             Event::MapRequest(e) => self.manage(e.window, false)?,
             Event::ConfigureRequest(e) => {
                 if let Some(c) = self.clients.get(&e.window).copied() {
-                    let h = self.output(center(c.bounds)).height();
+                    let h = c.title_height(self.output(center(c.bounds)));
                     let b = c.bounds;
                     let has = |v| e.value_mask.contains(v);
                     let next = if c.normal.is_some() {
@@ -1466,14 +1619,15 @@ impl Manager {
             }
             Event::PropertyNotify(e)
                 if self.clients.contains_key(&e.window)
+                    && [self.a._GTK_FRAME_EXTENTS, self.a._MOTIF_WM_HINTS].contains(&e.atom) =>
+            {
+                self.update_title(e.window)?
+            }
+            Event::PropertyNotify(e)
+                if self.clients.contains_key(&e.window)
                     && [self.a._NET_WM_NAME, AtomEnum::WM_NAME.into()].contains(&e.atom) =>
             {
                 self.paint(e.window)?
-            }
-            Event::Expose(e) if e.count == 0 => {
-                if let Some((&id, _)) = self.clients.iter().find(|(_, c)| c.frame == e.window) {
-                    self.paint(id)?;
-                }
             }
             Event::ButtonPress(e) => self.button(e)?,
             Event::ButtonRelease(e) if self.drag.is_some() => {
@@ -1489,5 +1643,24 @@ impl Manager {
             _ => (),
         }
         Ok(())
+    }
+}
+
+// Shift preserves the other axis so either order can reach a quarter.
+fn shifted_layout(current: Option<Layout>, sym: u32) -> Layout {
+    use Layout::*;
+    match (sym, current) {
+        (0xff51, Some(TopHalf | TopLeft | TopRight)) => TopLeft,
+        (0xff51, Some(BottomHalf | BottomLeft | BottomRight)) => BottomLeft,
+        (0xff51, _) => LeftHalf,
+        (0xff53, Some(TopHalf | TopLeft | TopRight)) => TopRight,
+        (0xff53, Some(BottomHalf | BottomLeft | BottomRight)) => BottomRight,
+        (0xff53, _) => RightHalf,
+        (0xff52, Some(LeftHalf | TopLeft | BottomLeft)) => TopLeft,
+        (0xff52, Some(RightHalf | TopRight | BottomRight)) => TopRight,
+        (0xff52, _) => TopHalf,
+        (_, Some(LeftHalf | TopLeft | BottomLeft)) => BottomLeft,
+        (_, Some(RightHalf | TopRight | BottomRight)) => BottomRight,
+        _ => BottomHalf,
     }
 }

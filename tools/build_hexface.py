@@ -32,7 +32,7 @@ def wayland_inputs():
         raise SystemExit(
             "Wayland requested but libhextk-wayland-dev is not installed. "
             "Install libhextk-wayland-dev 0.6.0 alongside libhextk-dev "
-            "or run ./build.sh for an X11-only bundle."
+            "or run ./build.sh --x11-only for an X11-only bundle."
         )
     files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
     manifest = WAYLAND_SDK / "Cargo.toml"

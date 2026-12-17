@@ -40,7 +40,7 @@ fn read(elapsed: Duration) -> io::Result<Options> {
     };
     let mut o = Options {
         status: yes("/lock/status-messages/enabled", false),
-        keyboard: yes("/lock/embedded-keyboard/enabled", false),
+        keyboard: yes("/lock/embedded-keyboard/enabled", true),
         displayed: yes("/lock/embedded-keyboard/displayed", false),
         ..Default::default()
     };
@@ -123,7 +123,7 @@ fn apply(p: &mut Prompt, o: Options) -> bool {
     p.switch = o.switch;
     p.confirm = false;
     p.index = 0;
-    p.visible
+    true
 }
 
 #[test]

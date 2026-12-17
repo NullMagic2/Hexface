@@ -124,7 +124,7 @@ impl Options {
     }
 }
 const MAX_FILE: u64 = hextk::png::MAX_PNG_BYTES as u64;
-fn decode(path: &Path) -> Option<Arc<ImagePixels>> {
+pub(super) fn decode(path: &Path) -> Option<Arc<ImagePixels>> {
     if !path.is_absolute() || !path.symlink_metadata().ok()?.is_file() {
         return None;
     }
@@ -368,7 +368,7 @@ impl Visual {
         Ok(pixels)
     }
 }
-fn blit(pixels: &mut [u32], stride: u32, image: &ImagePixels, [x, y, w, h]: [u32; 4], fill: bool) {
+pub(super) fn blit(pixels: &mut [u32], stride: u32, image: &ImagePixels, [x, y, w, h]: [u32; 4], fill: bool) {
     let (iw, ih) = (image.dimensions().width(), image.dimensions().height());
     let (sx, sy) = (w as f64 / iw as f64, h as f64 / ih as f64);
     let scale = if fill { sx.max(sy) } else { sx.min(sy) };

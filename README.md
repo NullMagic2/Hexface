@@ -18,7 +18,34 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 **Ocaso** pairs a sunset wallpaper with a blush and lavender taskbar. Two more summer palettes are available. Try **Brisa** for a turquoise coast or **Mango** for golden dunes. Each one includes a matching Start button and wallpaper miniatures.
 
-After building, run `python3 tools/run_hexface_demo.py --bundle --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to use CPU rendering with Mesa Lavapipe. Headless demos use this path when Lavapipe is available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
+After building, run `python3 tools/run_hexface_demo.py --bundle --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. On Wayland hosts with rootful HiDPI Xwayland, the demo opens a private X11 session there and matches the host scale. It falls back to Xephyr on X11 or when Xwayland is unavailable. The launcher prints the desktop and panel renderers. Look for `hardware=True` to confirm GPU presentation. Layout, icon decoding and wallpaper generation still use the CPU. Use `--xephyr` for explicit keyboard capture or `--software` for CPU rendering with Mesa Lavapipe. Headless demos use this path when Lavapipe is available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
+
+## Using Start on X11
+
+The panel remembers each output's starting resolution for the session. On resize,
+desktop shortcuts, the taskbar and the open Start menu scale together using the smaller of the
+width and height ratios. The resize factor ranges from 75% to 300%, with final
+shell density limited to 75–400%. This leaves the saved display scale unchanged.
+The standalone session publishes uniform scaling through XSETTINGS and Xft.
+The managed X11 settings daemon uses matching per-output scale overrides.
+GTK on X11 uses an integer window scale and the remaining fraction for font DPI.
+Mixed densities retain the configured global GTK scale. Dedicated Wayland logins
+apply saved connector scales through Sway. Joined sessions follow their compositor.
+
+Click the centered hexagon. Drag the category strip or turn the wheel over it to move one category per notch.
+While the strip has keyboard focus, the wheel also changes categories over the app grid.
+Left and Right switch categories, Home and End jump to the first and last, and Down
+moves into the grid. Use the arrows to move, Page Up and Page Down to switch pages,
+and Enter to launch. Press **/** to search all categories. Escape clears a search
+or closes the menu.
+
+Right-click an app to pin or unpin it. The gear next to search opens the Berry,
+Violet and Frost accents and the opacity and blur controls. Click **Done** to save.
+The glass effect samples the Verano wallpaper and works without a compositor.
+Explicit custom menus and displays too small for the grid use the classic menu.
+
+The Start power button and `hextk-desktop-session --logout-dialog`
+open the same session panel. Press **Escape** or click **×** to dismiss it.
 
 ## Using Task View
 
@@ -38,7 +65,7 @@ See the [installation and source build guide](hexface-thunar/packaging/README.md
 ## Run tests
 
 Run `./build.sh --test` for build and packaging checks and Rust library tests.
-Add `--wayland` to select the Wayland workspace. Neither command replaces your bundle.
+Use `--x11-only` for the base SDK workspace. Tests leave your bundle unchanged.
 After a bundle build, run `python3 hexface-thunar/test_browser.py target/bundle/current --chrome`
 to exercise the toolbar and clipboard on a private X11 display. Use `--address`
 for just the location field.
@@ -52,8 +79,8 @@ in that directory. The [system HexTk migration](milestones/hexface-migration-mil
 tracks desktop integration. The [native widget milestones](milestones/hexface-native-widgets-milestones.html)
 cover desktop controls, settings choosers and the Wayland settings dashboard.
 After building the bundle,
-run `python3 -B tools/check_hexface_start_menu.py` to exercise pointer
-navigation on a private X11 display.
+run `python3 -B tools/check_hexface_start_menu.py` to check Start menu navigation
+and live resizing on a private X11 display at 100%, 125% and 150% scaling.
 
 Cargo resolves application dependencies, including `serde_json` and `indexmap`,
 from the local registry cache using the workspace lockfile. On a new machine
@@ -78,7 +105,12 @@ The tests start a private Xvfb server and use xdotool, xrandr and the Python
 AT-SPI bindings. The accessibility check starts its own D-Bus session.
 The manager runs as `./target/system/debug/hexface-wm` on an X11 display
 with no existing window manager. It uses Alt+Tab to switch windows, Super+1
-through Super+3 for workspaces and Super+Arrow to snap or restore.
+through Super+3 for workspaces. Drag to an edge or corner to preview a snap
+in the theme accent. Super+Left/Right takes half the screen. Super+Up
+maximizes and Super+Down restores a placed window or minimizes a floating one.
+Super+Shift+Arrow keeps the other axis, so Super+Left followed by
+Super+Shift+Up takes the upper left quarter. Super+Home, Page Up, End and
+Page Down go directly to the four corners, respectively.
 
 Run `./target/system/debug/hexface-display` to list X11 connectors and their
 scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
@@ -87,7 +119,7 @@ clear the live override. The `--apply FILE` option reads saved preferences.
 Native Wayland support uses the separate system package
 `libhextk-wayland-dev 0.6.0-2`.
 Install it alongside the matching 0.6.0 base package before running
-`./build.sh --wayland`. Its independent workspace keeps the X11 build
+`./build.sh`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run
 
 ```sh
@@ -102,8 +134,8 @@ and starts its own bus and compositor with XWayland disabled.
 
 The three build modes write separate receipts and preserve the desktop bundle.
 The desktop, session and power services build against the system packages.
-The X11 build works without the Wayland SDK. Use `./build.sh --wayland` to
-include both backends. ICC transforms use the CPU with the streamlined SDK.
+The standard bundle supports Wayland and X11 and uses the system compositor.
+Use `./build.sh --x11-only` on machines without the Wayland SDK. ICC transforms use the CPU with the streamlined SDK.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -179,13 +211,22 @@ Documents follows the XDG location and creates the default Documents folder on
 first use if needed. Trash opens the recovery view. The full Settings dashboard
 currently requires X11.
 
+### Keyboard layouts
+
+On X11 the taskbar shows a layout switcher beside the clock when two or more
+XKB groups are configured. Click it to select a layout or open the on-screen
+keyboard. With one layout, use `hextk-desktop-session --keyway --keyboard`.
+The native settings window uses the separately installed Keyway package's
+`desktop-v1` interface. The dedicated Wayland session reads keyboard groups
+from Sway and uses a HexTk picker. Desktop-wide virtual typing is X11-only.
+
 ### Keyboard navigation
 
 **Alt+Tab** switches windows, including separate windows of the same app.
 **Alt+Shift+Tab** goes backward. In the X11 demo, tap to return to the last
 window or hold **Alt** and press **Tab** repeatedly to preview a choice.
 Release **Alt** to switch or press **Esc** to cancel. If the host desktop
-takes the shortcut, focus the Xephyr window and press **Ctrl+Shift** to
+takes the shortcut, start the demo with `--xephyr`, focus its window and press **Ctrl+Shift** to
 capture input. Press **Ctrl+Shift** again to release it.
 
 The dedicated Wayland session switches immediately through tiled and floating

@@ -26,16 +26,23 @@ def worker(kind, turn):
     prefix = home / "prefix"
     host = prefix / "bin/hextk-desktop-session"
     source = home / "stage/usr/lib/hexface/hextk-desktop-session"
+    config = home / "scales.json"
     if turn == 1:
-        subprocess.run([source, "--install", "--prefix", prefix], check=True)
+        connector = "HEADLESS-1" if kind == "wayland" else "screen"
+        config.write_text(json.dumps({"version": 1, "outputs": [
+            {"name": connector, "scale": {"numerator": 3, "denominator": 2}}
+        ]}))
+        subprocess.run([source, "--install", "--prefix", prefix, "--config", config], check=True)
     if kind == "x11":
+        subprocess.run([host.with_name("hextk-display-scaling"), "--config", config,
+                        "--set", "screen", "150"], check=True)
         command = [host, "--start-session", "--session-backend", "native"]
     else:
         subprocess.run(["xfconf-query", "-c", "xfce4-session", "-p", "/general/SaveOnExit",
                         "-s", "true"], check=True)
         report = home / f"status-{turn}.json"
         command = [host, "--start-wayland-session", "--status-file", report]
-    login = subprocess.Popen([*command, "--duration", "18"], stdout=subprocess.DEVNULL)
+    login = subprocess.Popen([*command, "--config", config, "--duration", "18"], stdout=subprocess.DEVNULL)
     clients = []
     try:
         if kind == "x11":
@@ -44,6 +51,15 @@ def worker(kind, turn):
                 return all(name in tree for name in
                            ("Hexface Panel —", "Hexface Window Manager", '"Hex-desktop"'))
             wait_for(mapped, login)
+
+            def scaled(dpi):
+                resources = subprocess.check_output(["xrdb", "-query"], text=True)
+                return any(line.split() == ["Xft.dpi:", str(dpi)] for line in resources.splitlines())
+
+            wait_for(lambda: scaled(144), login)
+            subprocess.run([host.with_name("hextk-display-scaling"), "--config", config,
+                            "--set", "screen", "200"], check=True)
+            wait_for(lambda: scaled(192), login)
         else:
             def ready():
                 return report.exists() and json.loads(report.read_bytes())["managed_session"]["ready"]
@@ -56,6 +72,9 @@ def worker(kind, turn):
             socket, = [s for s in ipc.parent.glob("wayland-*") if s.is_socket()]
             env = dict(os.environ, SWAYSOCK=str(ipc), WAYLAND_DISPLAY=str(socket),
                        HEXFACE_WAYLAND_WINDOWS=str(ipc.parent))
+            outputs = json.loads(subprocess.check_output(
+                [os.environ["HEXFACE_SWAY"] + "msg", "-t", "get_outputs", "-r"], env=env, timeout=3))
+            assert any(o["name"] == "HEADLESS-1" and o["scale"] == 1.5 for o in outputs)
             if turn == 1:
                 folder = home / "Documents"
                 folder.mkdir()
@@ -107,7 +126,7 @@ def main():
             if kind == "x11":
                 # Reproduce Mesa's inherited platform override on Wayland hosts.
                 env["EGL_PLATFORM"] = "wayland"
-                command = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *command]
+                command = ["xvfb-run", "-a", "-s", "-noreset -screen 0 1920x1080x24", *command]
             else:
                 env.update(HEXFACE_SWAY=str(args.sway.resolve()), WLR_BACKENDS="headless",
                            WLR_HEADLESS_OUTPUTS="1", WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")

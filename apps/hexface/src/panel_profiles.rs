@@ -804,17 +804,17 @@ fn import_xml(
             }
             next_plugin = next_plugin.max(plugin_id + 1);
             let key = format!("/plugins/plugin-{plugin_id}");
-            let mut kind = settings.text(&key)?.ok_or_else(|| invalid("plugin kind"))?;
-            if kind == "xfsm-logout-plugin" {
-                kind = "actions".into();
-                diagnostics.push(format!("{key}: migrated legacy session menu to actions."));
+            let kind = settings.text(&key)?.ok_or_else(|| invalid("plugin kind"))?;
+            if matches!(kind.as_str(), "xfsm-logout-plugin" | "actions") {
+                diagnostics.push(format!("{key}: skipped obsolete session menu."));
+                continue;
             }
             let builtin = match kind.as_str() {
                 "applicationsmenu" => Some(BuiltinItem::Applications),
                 "pager" => Some(BuiltinItem::Workspaces),
                 "showdesktop" => Some(BuiltinItem::ShowDesktop),
                 "tasklist" => Some(BuiltinItem::Tasks),
-                "actions" => Some(BuiltinItem::Actions),
+                "power-manager-plugin" => Some(BuiltinItem::PowerIndicator),
                 _ => None,
             };
             if let Some(builtin) = builtin {

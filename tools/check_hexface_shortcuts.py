@@ -119,14 +119,16 @@ def check_panel_resize(config, children):
         wait_for("Hexface Panel — screen", children, expected_bounds=(2560, height, 0, top))
         deadline = time.monotonic() + 6
         while True:
-            bar = ImageGrab.grab(bbox=(0, top, 850, 1440), xdisplay=os.environ["DISPLAY"])
+            bar = ImageGrab.grab(bbox=(0, top, 2560, 1440), xdisplay=os.environ["DISPLAY"])
             columns = [x for x in range(bar.width)
                        if sum(saturated(bar.getpixel((x, y))) for y in range(height)) > height * .22]
             spans = [(xs[0], len(xs)) for _, group in itertools.groupby(
                 enumerate(columns), key=lambda pair: pair[0] - pair[1])
                      if (xs := [x for _, x in group])]
-            logo = any(10 <= x < 33 and width >= height * .38 for x, width in spans)
-            previews = [x + width for x, width in spans if 90 <= x < 420 and width > height * .75]
+            # The app group is centered and grows left when Thunar opens.
+            start = next((x for x, width in spans if width >= height * .38), 0)
+            logo = bar.width // 4 < start < bar.width // 2
+            previews = [x + width for x, width in spans if start + height * .65 <= x < bar.width // 2 + height and width > height * .75]
             # After the third miniature, check the actual launcher artwork.
             # Allow for a settling frame at the previous height during resize.
             last = previews[2] if len(previews) >= 3 else 0
@@ -141,6 +143,11 @@ def check_panel_resize(config, children):
                         for x in range(last, min(last + height * 6, bar.width)))
                 widths.append(max((sum(group) for hit, group in itertools.groupby(mask) if hit), default=0))
             if logo and last and all(.63 * height <= n <= .76 * height for n in widths):
+                # The unobstructed left fifth should retain the Ocaso gradient
+                # when the dock's native viewport changes size.
+                left = bar.getpixel((8, height // 2))
+                inside = bar.getpixel((bar.width // 5, height // 2))
+                assert 2 <= inside[0] - left[0] <= 5 and inside[2] < left[2], (left, inside)
                 break
             if time.monotonic() >= deadline:
                 raise RuntimeError(f"Panel at {height}px has spans {spans} and launcher widths {widths}")

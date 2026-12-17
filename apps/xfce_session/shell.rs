@@ -8,13 +8,58 @@
 use super::*;
 use hex_toolkit::panel_navigation::artwork::{self, Symbol};
 
-fn mark(symbol: Symbol, size: u32) -> Result<Image> {
-    Ok(Image::new_from_surface(
-        artwork::symbol(symbol, size)?,
-        hex_toolkit::color::RgbProfile::Srgb,
-    ))
+// Use ImageIconProvider's default scale handling. It requests the actual
+// backing dimensions directly, avoiding an intermediate integer-scale raster
+// on fractional outputs.
+struct DeviceIcons(Rc<dyn ImageIconProvider>);
+impl ImageIconProvider for DeviceIcons {
+    fn load(&self, r: &ImageIconRequest) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
+        self.0.load(r)
+    }
 }
 
+// HexTk probes the logical size and then asks for display pixels on every
+// paint. Cache just those two sizes for each mark, even across live resizes.
+struct PanelMark {
+    symbol: Symbol,
+    pixels: [RefCell<Option<Arc<ImagePixels>>>; 2],
+}
+
+impl PanelMark {
+    fn provider(symbol: Symbol) -> Rc<Self> {
+        Rc::new(Self { symbol, pixels: Default::default() })
+    }
+}
+
+impl ImageIconProvider for PanelMark {
+    fn load(&self, r: &ImageIconRequest) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
+        let side = r.width.min(r.height);
+        for cached in &self.pixels {
+            if let Some(pixels) = cached.borrow().as_ref()
+                && pixels.dimensions().width() == side
+            {
+                return Ok(Some(pixels.clone()));
+            }
+        }
+        let art = artwork::symbol(self.symbol, side).map_err(|_| ImageError::InvalidSource)?;
+        let pixels = Arc::new(ImagePixels::new(art, hex_toolkit::color::RgbProfile::Srgb));
+        self.pixels[1].replace(self.pixels[0].replace(Some(pixels.clone())));
+        Ok(Some(pixels))
+    }
+}
+
+fn mark(symbol: Symbol, size: u32) -> Result<Image> {
+    let image = Image::new_from_icon_name(
+        Some("hexface-panel-symbol"),
+        hex_toolkit::icon_set::IconSize::MENU,
+        PanelMark::provider(symbol),
+    )?;
+    image.set_pixel_size(size as i32)?;
+    Ok(image)
+}
+
+// Only offer the switcher when the native Keyway package is present.
+// Older keyway-settings binaries would launch the GNOME extension editor.
 fn divider(horizontal: bool) -> Result<Image> {
     use hex_toolkit::{
         geometry::PixelDimensions,
@@ -159,28 +204,34 @@ fn shortcut_outline() -> Result<Arc<ImagePixels>> {
 
 // The shortcut grid uses native child windows. Reuse the desktop pixels
 // in each transparent button's local coordinates, without copying the raster.
-fn shortcut_background(button: &Button, desktop: &WidgetBox, wallpaper: &Image) -> Result<()> {
+fn shortcut_background(button: &Button, desktop: &WidgetBox, wallpaper: &Rc<RefCell<Image>>) -> Result<()> {
     let root = desktop.widget().downgrade();
     let source = wallpaper.clone();
-    let layer = Image::new();
-    layer.widget().show()?;
+    let layer = RefCell::new(Image::new());
     button.widget().connect_draw(move |draw| {
         let paint = || -> Result<()> {
             let Some(root) = root.upgrade() else { return Ok(()) };
+            let source = source.borrow().clone();
             let Some(pixels) = source.pixels() else {
-                if layer.pixels().is_some() {
-                    layer.clear()?;
+                if layer.borrow().pixels().is_some() {
+                    layer.borrow().clear()?;
                 }
                 return Ok(());
             };
             let Some((x, y)) = draw.widget.translate_coordinates(&root, 0, 0)? else {
                 return Ok(());
             };
-            if layer.pixels().is_none_or(|old| !Arc::ptr_eq(&old, &pixels)) {
-                layer.set_from_pixels(Some(pixels))?;
-            }
             let local = draw.widget.allocation();
-            let mut area = source.widget().allocation();
+            let mut area = root.allocation();
+            if layer.borrow().pixels().is_none_or(|old| !Arc::ptr_eq(&old, &pixels)) {
+                let logical = hex_toolkit::geometry::PixelDimensions::new(
+                    area.width.max(1) as u32, area.height.max(1) as u32,
+                )?;
+                let image = Image::new_from_scaled_pixels(pixels, logical)?;
+                image.widget().show()?;
+                layer.replace(image);
+            }
+            let layer = layer.borrow().clone();
             area.x = local.x - x;
             area.y = local.y - y;
             if layer.widget().allocation() != area {
@@ -223,6 +274,8 @@ use hex_toolkit::grid::{GridAttachment, GridChildId};
 use hex_toolkit::menu_button::MenuButton;
 #[path = "application_panel.rs"]
 mod application_panel;
+#[path = "start_menu.rs"]
+mod start_menu;
 #[path = "../../hexface-notifications/indicator/mod.rs"]
 pub(super) mod indicator;
 #[path = "navigation.rs"]
@@ -252,8 +305,8 @@ pub(super) struct OutputSurfaces {
     visibility: hex_toolkit::desktop_panel::visibility::PanelVisibility,
     manual_hide: Rc<Cell<bool>>,
     hidden_since: Option<std::time::Instant>,
-    wallpaper: Image,
-    wallpaper_size: Option<(u32, u32)>,
+    wallpaper: Rc<RefCell<Image>>,
+    wallpaper_size: Option<(hex_toolkit::geometry::PixelDimensions, hex_toolkit::geometry::PixelDimensions)>,
     visibility_started: std::time::Instant,
     reveal_geometry: Option<hex_toolkit::geometry::PixelRect>,
     reservation: Option<[u32; hex_toolkit::desktop_panel::reservation::RESERVATION_WORDS]>,
@@ -272,6 +325,7 @@ pub(super) struct OutputSurfaces {
     workspace_box: WidgetBox,
     navigation: navigation::NavigationView,
     files: FlowBox,
+    file_scroll: hex_toolkit::ScrolledWindow,
     panel_root: WidgetBox,
     plugins_box: WidgetBox,
     panel_key: String,
@@ -368,6 +422,7 @@ impl OutputSurfaces {
         ))
     }
     pub(super) fn destroy(&self) {
+        self.applications_view.start_menu.close();
         if let Some(p) = &self.power {
             p.close()
         }
@@ -389,12 +444,18 @@ impl OutputSurfaces {
             .widget()
             .get_style_context()?
             .add_class("hextk-panel")?;
-        let applications = MenuButton::new();
-        applications.set_caption("Start")?;
+        let applications = Button::new("");
+        let (weak, home) = (Rc::downgrade(app), key.to_owned());
+        applications.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.report(app.toggle_start(&home, false).map(|_| ()));
+            }
+        })?;
         applications.widget().set_can_focus(true)?;
         settings_access::name(&applications.widget(), "Start")?;
-        let application_menu = app.menu()?;
-        applications.set_popup(Some(&application_menu))?;
+        // The panel installs the live inventory during refresh. Only a
+        // desktop surface needs an independent right-click menu.
+        let application_menu = Menu::new(&app.menus)?;
         let application_button = applications.widget().clone();
         add(&panel_root, OwnedWidget::new(applications.clone()), false)?;
         let launcher_box = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
@@ -419,6 +480,7 @@ impl OutputSurfaces {
             .get_style_context()?
             .add_class("hex-task-strip")?;
         scroll.set_child(Some(OwnedWidget::new(task_box.clone())))?;
+        panel_gradient(&scroll, true)?;
         let task_view = tasks::TaskView::default();
         tasks::connect_task_events(app, &task_box.widget(), key, task_view.input.clone())?;
         tasks::connect_task_events(app, &scroll.widget(), key, task_view.input.clone())?;
@@ -426,19 +488,9 @@ impl OutputSurfaces {
         let plugins_box = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         plugins_box.widget().show()?;
         panel_root.pack_start(OwnedWidget::new(plugins_box.clone()), false, true, 0)?;
-        let session = Button::new("⋮");
-        session.widget().set_tooltip_text(Some("Session actions"))?;
-        let weak = Rc::downgrade(app);
-        session.connect_clicked(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.report(app.logout_dialog());
-            }
-        })?;
-        let actions = WidgetBox::new(BoxOrientation::Horizontal, 0);
-        let power = power::Power::new(app, &actions)?;
-        add(&actions, OwnedWidget::new(divider(true)?), false)?;
-        add(&actions, OwnedWidget::new(session), false)?;
-        add(&panel_root, OwnedWidget::new(actions), false)?;
+        let power_slot = WidgetBox::new(BoxOrientation::Horizontal, 0);
+        let power = power::Power::new(app, &power_slot)?;
+        add(&panel_root, OwnedWidget::new(power_slot), false)?;
         let grip = control(Symbol::Grip, 17, "panel-drag-handle", "Move panel")?;
         grip.widget().set_name(Some("panel-drag-handle"))?;
         grip.widget().set_tooltip_text(Some(
@@ -497,31 +549,18 @@ impl OutputSurfaces {
             None
         };
         let desktop_root = WidgetBox::new(BoxOrientation::Vertical, 0);
-        let wallpaper = Image::new();
-        // Grid overlays own sibling X11 windows. A full-screen icon window
-        // obscures the wallpaper underneath it, even with transparent CSS.
-        // Paint the image in the desktop's own draw pass before its children.
-        let background = wallpaper.widget();
-        background.show()?;
-        let allocation = background.clone();
-        desktop_root.widget().connect_size_allocate(move |bounds| {
-            if let Err(error) = allocation.size_allocate(*bounds) {
-                eprintln!("Desktop wallpaper allocation: {error}");
-            }
-        })?;
-        desktop_root.widget().connect_draw(move |draw| {
-            if let Err(error) = background.draw(&draw.context) {
-                eprintln!("Desktop wallpaper draw: {error}");
-            }
-            false
-        })?;
+        let wallpaper = Rc::new(RefCell::new(Image::new()));
         let icons = column();
         add(&desktop_root, OwnedWidget::new(icons.clone()), true)?;
         desktop_root
             .widget()
             .get_style_context()?
             .add_class("hextk-desktop")?;
-        let context = app.menu()?;
+        let context = if matches!(app.role, "session" | "desktop") {
+            app.menu()?
+        } else {
+            Menu::new(&app.menus)?
+        };
         context.attach_to_widget(&desktop_root.widget(), None)?;
         let keyboard_menu = context.clone();
         desktop_root.widget().connect_specific_event(
@@ -564,7 +603,7 @@ impl OutputSurfaces {
                 let icon = Image::new_from_icon_name(
                     Some(icon_name),
                     hex_toolkit::icon_set::IconSize::DIALOG,
-                    Rc::new(app.runtime.window_environment().icon_theme()),
+                    Rc::new(DeviceIcons(Rc::new(app.runtime.window_environment().icon_theme()))),
                 )?;
                 icon.set_pixel_size(DESKTOP_ICON_EDGE as i32)?;
                 shortcut_background(&button, &desktop_root, &wallpaper)?;
@@ -637,7 +676,11 @@ impl OutputSurfaces {
             add(&column, OwnedWidget::new(places.clone()), false)?;
             add(&desktop_row, OwnedWidget::new(column), false)?;
         }
-        add(&desktop_row, OwnedWidget::new(files.clone()), true)?;
+        // Keep scrolling local to desktop files. The wallpaper and fixed
+        // shortcuts share the desktop window even when the directory grows.
+        let file_scroll = hex_toolkit::ScrolledWindow::new()?;
+        file_scroll.set_child(Some(OwnedWidget::new(files.clone())))?;
+        add(&desktop_row, OwnedWidget::new(file_scroll.clone()), true)?;
         add(&icons, OwnedWidget::new(desktop_row), true)?;
         let desktop = if matches!(app.role, "session" | "desktop") {
             Some(surface(
@@ -651,6 +694,18 @@ impl OutputSurfaces {
             None
         };
         if let Some(window) = &desktop {
+            let source = wallpaper.clone();
+            window.widget().connect_draw(move |draw| {
+                let background = source.borrow().widget();
+                let area = draw.widget.allocation();
+                if background.allocation() != area {
+                    let _ = background.size_allocate(area);
+                }
+                if let Err(error) = background.draw(&draw.context) {
+                    eprintln!("Desktop wallpaper draw: {error}");
+                }
+                false
+            })?;
             // show_all can preselect Computer before we subscribe. Release
             // that implicit focus so the first press or FocusIn emits a
             // real transition, even when the user chooses Computer first.
@@ -734,6 +789,7 @@ impl OutputSurfaces {
             workspace_box,
             navigation: Default::default(),
             files,
+            file_scroll,
             panel_root,
             plugins_box,
             panel_key: key.to_owned(),
@@ -864,38 +920,58 @@ impl OutputSurfaces {
                 self.visibility.invalidate()?;
                 self.reservation = None;
             }
+            self.applications_view.start_menu.reposition(app, placement, layout.edge)?;
         }
         if let Some(desktop) = &self.desktop {
             let logical = |side: u32| {
-                snapshot
-                    .scale
-                    .unscale_edge(i64::from(side))
-                    .map(|n| n.max(1) as u32)
+                let scale = snapshot.scale;
+                (u64::from(side) * u64::from(scale.denominator()))
+                    .div_ceil(u64::from(scale.numerator())) as u32
             };
-            let size = (
-                logical(snapshot.native_bounds.width())?,
-                logical(snapshot.native_bounds.height())?,
-            );
+            // Rasterize once at the snapped device size. Scaling the whole
+            // wallpaper on each expose makes even small invalidations costly.
+            use hex_toolkit::geometry::PixelDimensions;
+            let size = PixelDimensions::new(
+                logical(snapshot.native_bounds.width()),
+                logical(snapshot.native_bounds.height()),
+            )?;
+            let physical = PixelDimensions::new(
+                snapshot.scale.snap_edge(i64::from(size.width()))? as u32,
+                snapshot.scale.snap_edge(i64::from(size.height()))? as u32,
+            )?;
             let waves = app
                 .preferences
                 .borrow()
                 .as_ref()
                 .is_some_and(|p| p.desktop_color.eq_ignore_ascii_case("#253b53"))
-                && u64::from(size.0) * u64::from(size.1) <= 16_777_216;
-            if waves && self.wallpaper_size != Some(size) {
-                let pixels = artwork::landscape(
-                    hex_toolkit::geometry::PixelDimensions::new(size.0, size.1)?,
-                    false,
+                && size.pixel_count() <= 16_777_216;
+            let raster = if physical.pixel_count() <= 16_777_216 { physical } else { size };
+            let native = desktop.widget().get_window().ok_or("desktop disappeared")?;
+            let background = |pixels| {
+                if !app.display.get_default_screen().is_composited()
+                    && let Err(e) = wallpaper::install(app.display.get_name(),native.native_window().id(),pixels) {
+                    eprintln!("Desktop background pixmap: {e}");
+                }
+            };
+            if waves && self.wallpaper_size != Some((size, raster)) {
+                prefer_large_image_renderer(desktop, raster.width(), raster.height());
+                let pixels = artwork::landscape(raster, false)?;
+                background((raster == physical).then_some(&pixels));
+                let image = Image::new_from_scaled_pixels(
+                    Arc::new(ImagePixels::new(pixels, hex_toolkit::color::RgbProfile::Srgb)),
+                    size,
                 )?;
-                self.wallpaper
-                    .set_from_surface(pixels, hex_toolkit::color::RgbProfile::Srgb)?;
-                self.wallpaper_size = Some(size);
+                image.widget().show()?;
+                self.wallpaper.replace(image);
+                self.wallpaper_size = Some((size, raster));
+                desktop.widget().set_app_paintable(true)?;
                 desktop.widget().queue_draw()?;
             } else if !waves && self.wallpaper_size.take().is_some() {
-                self.wallpaper.clear()?;
+                background(None);
+                self.wallpaper.replace(Image::new());
+                desktop.widget().set_app_paintable(false)?;
                 desktop.widget().queue_draw()?;
             }
-            let native = desktop.widget().get_window().ok_or("desktop disappeared")?;
             let binding = hex_toolkit::density_resources::RasterTarget::new(
                 native.native_window().id(),
                 context
@@ -1133,6 +1209,7 @@ impl OutputSurfaces {
                 &self.sections,
                 &self.launcher_box,
                 &self.plugins_box,
+                self.power.as_ref().is_some_and(|p| p.on_panel()),
                 placement,
                 layout,
             )?;
@@ -1183,6 +1260,7 @@ impl OutputSurfaces {
         self.plugin_buttons.clear();
         self.indicators.clear();
         let mut expand = false;
+        let mut first_clock = true;
         for view in &views {
             let acknowledged = view.label.is_some();
             match &view.settings {
@@ -1219,6 +1297,10 @@ impl OutputSurfaces {
                         .widget()
                         .set_name(Some(&format!("clock-row-{}", view.id)))?;
                     add(&clock_row, OwnedWidget::new(divider(horizontal)?), false)?;
+                    if first_clock {
+                        keyway::attach(app, &clock_row)?;
+                        first_clock = false;
+                    }
                     add(&clock_row, OwnedWidget::new(button), false)?;
                     clock_row.widget().show_all()?;
                     add(&self.plugins_box, OwnedWidget::new(clock_row), false)?;
@@ -1324,11 +1406,11 @@ impl OutputSurfaces {
             Vec::new()
         };
         files.sort();
-        if files.is_empty() && self.files.widget().is_visible() {
-            self.files.widget().hide()?;
+        if files.is_empty() && self.file_scroll.widget().is_visible() {
+            self.file_scroll.widget().hide()?;
         }
-        if !files.is_empty() && !self.files.widget().is_visible() {
-            self.files.widget().show()?;
+        if !files.is_empty() && !self.file_scroll.widget().is_visible() {
+            self.file_scroll.widget().show()?;
         }
         if self.file_names == files {
             return Ok(());
@@ -1347,7 +1429,7 @@ impl OutputSurfaces {
                     "text-x-generic"
                 }),
                 hex_toolkit::icon_set::IconSize::DIALOG,
-                Rc::new(app.runtime.window_environment().icon_theme()),
+                Rc::new(DeviceIcons(Rc::new(app.runtime.window_environment().icon_theme()))),
             )?;
             button.set_image(Some(&icon))?;
             button.set_always_show_image(true)?;
@@ -1384,8 +1466,16 @@ impl App {
         let _busy = Busy(&self.busy);
         let context = self.runtime.context();
         context.wait_future(self.display.sync(), NATIVE_TIMEOUT)??;
+        // A standalone session and its panel must never multiply a resize
+        // factor by the integer fallback they just advertised to GTK.
+        let owns_scale = self.session_scale.borrow().is_some()
+            || (self.role == "panel" && std::env::var_os("HEXFACE_SHELL_SCALE_OWNER").is_some());
+        let options = crate::x11::outputs::X11OutputOptions {
+            read_desktop_settings: !owns_scale,
+            ..Default::default()
+        };
         match context.wait_future(
-            self.display.refresh_outputs(Default::default()),
+            self.display.refresh_outputs(options),
             NATIVE_TIMEOUT,
         )? {
             Ok(()) => (),
@@ -1403,13 +1493,26 @@ impl App {
         let snapshot = context
             .wait_future(self.backend.snapshot(), NATIVE_TIMEOUT)?
             .map_err(|e| format!("Task snapshot: {e}"))?;
-        let monitors: Vec<_> = (0..self.display.get_n_monitors())
+        let mut monitors: Vec<_> = (0..self.display.get_n_monitors())
             .filter_map(|index| {
                 self.display
                     .get_monitor(index)
                     .map(|monitor| monitor.snapshot())
             })
             .collect();
+        if matches!(self.role, "panel" | "desktop" | "session") {
+            self.scale_shell_outputs(&mut monitors)?;
+        }
+        if self.role == "session" {
+            let mut publisher = self.session_scale.borrow_mut();
+            if let (Some(owner), Some(first)) = (publisher.as_mut(), monitors.first())
+                && monitors.iter().all(|m| m.scale == first.scale)
+                && let Err(error) = owner.publish_session_scale(first.scale)
+            {
+                eprintln!("Application scaling stopped: {error}");
+                *publisher = None;
+            }
+        }
         self.bind_panel_outputs(
             &monitors
                 .iter()
@@ -1485,11 +1588,23 @@ impl App {
                 surface.place(self, monitor, &monitors)?;
                 surface.refresh_tasks(self, &snapshot, &task_metadata)?;
                 surface.refresh_navigation(self, &snapshot, &pager_windows, &monitors)?;
-                surface.refresh_applications(self, observation.pointer)?;
+                if surface.panel.is_some() {
+                    surface.refresh_applications(self, observation.pointer)?;
+                }
                 surface.refresh_launchers(self)?;
                 surface.refresh_files(self)?;
+                if let Some(desktop) = &surface.desktop
+                    && !desktop.widget().is_visible()
+                {
+                    desktop.widget().show()?;
+                    desktop.set_focus(None)?;
+                    // A concurrently launched dock may have mapped first.
+                    let native = desktop.widget().get_window().ok_or("desktop disappeared")?;
+                    context.wait_future(native.lower(), NATIVE_TIMEOUT)??;
+                }
                 surface.prepare_tray_retirement(self);
                 surface.refresh_customization(self)?;
+                surface.center_start_group(self)?;
                 surface.refresh_indicators(self)?;
                 surface.refresh_tray(self)?;
                 if let Some(p) = &surface.power {
@@ -1527,6 +1642,7 @@ impl App {
         if let Some(path) = &self.status_file {
             let windows: Vec<_> = self.surfaces.borrow().iter().map(|(name, surface)| {
                 let window = |window: &Window| window.widget().get_window().map(|window| serde_json::json!({
+                    "gpu": presentation_device(&window),
                     "id": window.native_window().id(), "scale": { "numerator": window.get_scale_factor().numerator(), "denominator": window.get_scale_factor().denominator() }
                 }));
                 let panel = surface.panel.as_ref().and_then(window).or_else(|| {
@@ -1799,6 +1915,35 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
     status
 }
 
+// HexTk 0.6's Vulkan image atlas is 2048² including padding and is
+// shared by every image in the pass. Large wallpaper/glass images can
+// exceed it or leave no room for the icons. GL uses individual textures.
+fn prefer_large_image_renderer(window: &Window, width: u32, height: u32) {
+    use crate::gpu::{GpuPreference, gpu_preference};
+    // A popup can submit both a full glass layer and a full group for
+    // its child widgets. Leave room for glyphs, controls and aligned rows.
+    let large = width.max(height) > 1800 || (width > 1023 && height > 900);
+    if large && gpu_preference() == GpuPreference::Auto {
+        static BACKEND: std::sync::OnceLock<GpuPreference> = std::sync::OnceLock::new();
+        let backend = BACKEND.get_or_init(|| {
+            if crate::gpu::probe_gpu(GpuPreference::OpenGl).is_some_and(|info| info.hardware) {
+                GpuPreference::OpenGl
+            } else {
+                GpuPreference::Cpu
+            }
+        });
+        window.set_gpu_preference(Some(*backend));
+    }
+}
+
+fn presentation_device(window: &crate::gdk_window::GdkWindow) -> Option<serde_json::Value> {
+    window.gpu_device_info().map(|info| serde_json::json!({
+        "backend": format!("{:?}", info.backend),
+        "device": info.name,
+        "hardware": info.hardware,
+    }))
+}
+
 fn report_window_errors(window: &Window) -> Result<()> {
     if let Some(error) = window.take_native_error() {
         eprintln!("native desktop window: {error}");
@@ -1832,6 +1977,37 @@ pub(super) fn clear(parent: &WidgetBox) -> Result<()> {
     Ok(())
 }
 
+// A horizontal gradient repeats the same row for the entire dock. Merge
+// equal columns into opaque fills so the native backend can draw them
+// directly. The viewport paints user-selected CSS backgrounds over this.
+fn panel_gradient(scroll: &hex_toolkit::ScrolledWindow, tasks: bool) -> Result<()> {
+    use hex_toolkit::geometry::PixelRect;
+    let Some(viewport) = scroll.viewport() else { return Ok(()) };
+    let theme = hex_toolkit::panel_navigation::verano::current();
+    viewport.widget().connect_draw(move |draw| {
+        let a = draw.widget.allocation();
+        if a.width <= 0 || a.height <= 0 {
+            return false;
+        }
+        let mut start = 0;
+        let mut color = theme.panel_color(0., tasks);
+        for x in 1..=a.width {
+            let next = theme.panel_color(x as f32 / a.width as f32, tasks);
+            if next != color || x == a.width {
+                if let Ok(rect) = PixelRect::new(
+                    i64::from(a.x + start), i64::from(a.y), (x - start) as u32, a.height as u32,
+                ) {
+                    let _ = draw.context.fill(rect, color);
+                }
+                color = next;
+                start = x;
+            }
+        }
+        false
+    })?;
+    Ok(())
+}
+
 fn surface(
     app: &App,
     title: &str,
@@ -1844,19 +2020,19 @@ fn surface(
     window.set_title(Some(title))?;
     window.request_decorated(false)?;
     window.set_default_size(1, 1)?;
-    let viewport = hex_toolkit::ScrolledWindow::new()?;
-    if hint == GdkWindowTypeHint::Dock {
+    if hint == GdkWindowTypeHint::Desktop {
+        window.widget().get_style_context()?.add_class("hextk-desktop")?;
+        window.set_child(Some(&OwnedWidget::new(root.clone())))?;
+        root.widget().show_all()?;
+    } else {
+        let viewport = hex_toolkit::ScrolledWindow::new()?;
         configure_panel_scroll(&viewport)?;
+        viewport.set_child(Some(OwnedWidget::new(root.clone())))?;
+        panel_gradient(&viewport, false)?;
+        viewport.widget().get_style_context()?.add_class("hextk-panel")?;
+        window.set_child(Some(&OwnedWidget::new(viewport.clone())))?;
+        viewport.widget().show_all()?;
     }
-    viewport.set_child(Some(OwnedWidget::new(root.clone())))?;
-    viewport
-        .widget()
-        .get_style_context()?
-        .add_class(match hint {
-            GdkWindowTypeHint::Desktop => "hextk-desktop",
-            _ => "hextk-panel",
-        })?;
-    window.set_child(Some(&OwnedWidget::new(viewport)))?;
     window.widget().realize()?;
     let native = window
         .widget()
@@ -1888,7 +2064,7 @@ fn surface(
         )?)),
         NATIVE_TIMEOUT,
     )??;
-    window.widget().show_all()?;
+    // Map only after placement, contents and initial visibility are known.
     if let Some(error) = window.take_native_error() {
         return Err(error.into());
     }

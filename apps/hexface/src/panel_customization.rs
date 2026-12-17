@@ -200,7 +200,7 @@ pub enum BuiltinItem {
     Workspaces,
     ShowDesktop,
     Tasks,
-    Actions,
+    PowerIndicator,
 }
 
 impl BuiltinItem {
@@ -209,7 +209,7 @@ impl BuiltinItem {
         Self::Workspaces,
         Self::ShowDesktop,
         Self::Tasks,
-        Self::Actions,
+        Self::PowerIndicator,
     ];
 
     pub fn key(self) -> &'static str {
@@ -218,11 +218,15 @@ impl BuiltinItem {
             Self::Workspaces => "pager",
             Self::ShowDesktop => "showdesktop",
             Self::Tasks => "tasklist",
-            Self::Actions => "actions",
+            Self::PowerIndicator => "power-manager-plugin",
         }
     }
 
     pub fn parse(value: &str) -> io::Result<Self> {
+        // Existing Hexface layouts placed the power indicator in this shared slot.
+        if value == "actions" {
+            return Ok(Self::PowerIndicator);
+        }
         Self::ALL
             .into_iter()
             .find(|v| v.key() == value)
@@ -596,7 +600,7 @@ impl PanelCustomizationStore {
                     .filter(|p| p.output == *home)
                     .map(|p| PanelItemId::Plugin(p.id)),
             );
-            desired.push(PanelItemId::Builtin(BuiltinItem::Actions));
+            desired.push(PanelItemId::Builtin(BuiltinItem::PowerIndicator));
             panel.items.retain(|i| desired.contains(&i.id));
             for (index, id) in desired.iter().enumerate() {
                 if !panel.items.iter().any(|i| i.id == *id) {

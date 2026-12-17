@@ -18,7 +18,7 @@ const MAX_SETTING_TEXT: usize = 256;
 pub(crate) const DEFAULT_FONT_DPI: u32 = 96;
 pub const MIN_FONT_DPI: u32 = 36;
 pub const MAX_FONT_DPI: u32 = 384;
-const DEFAULT_CURSOR_SIZE: u32 = 24;
+use hexface_wm::DEFAULT_CURSOR_SIZE;
 pub const MAX_LOGICAL_CURSOR_SIZE: u32 = 256;
 const MAX_PHYSICAL_CURSOR_SIZE: u32 = 4096;
 const MAX_BRIDGE_CHANGES_PER_PASS: usize = 64;

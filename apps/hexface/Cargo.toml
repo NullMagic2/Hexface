@@ -10,7 +10,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
-x11rb = "0.13.2"
+x11rb = { version = "0.13.2", features = ["xkb", "xtest"] }
 hexface-display = { path = "../../hexface-display" }
 hexface-wm = { path = "../../hexface-wm" }
 hex-power_management = { path = "../../hex-power_management" }

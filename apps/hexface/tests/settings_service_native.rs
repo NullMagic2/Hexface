@@ -147,10 +147,13 @@ impl Fixture {
         while !f() {
             assert!(
                 Instant::now() < end,
-                "{message}: {}\nGUI: {}\nState: {:?}",
+                "{message}: {}\nGUI: {}\nState: {:?}\nShortcuts: {:?}",
                 std::fs::read_to_string(self.directory.join("native.log")).unwrap_or_default(),
                 std::fs::read_to_string(self.directory.join("gui.log")).unwrap_or_default(),
-                gui_state(self)
+                gui_state(self),
+                std::fs::read(self.directory.join("status.json")).ok()
+                    .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                    .map(|v| v["application_shortcuts"].clone())
             );
             std::thread::sleep(Duration::from_millis(50));
         }
@@ -681,10 +684,10 @@ fn native_input_service_applies_layout_commands_pointer_profiles_and_reloads_con
             .spawn()
             .unwrap(),
     );
-    f.until("WM snap ownership installed", || {
+    f.until("WM snap support advertised", || {
         f.server
-            .tool_ok("xprop", &["-root", "_HEXTK_WM_SNAP_KEYS"])
-            .contains("CARDINAL")
+            .tool_ok("xprop", &["-root", "_NET_SUPPORTED"])
+            .contains("_HEXTK_WM_SNAP")
     });
     shortcuts
         .set(
@@ -1117,7 +1120,11 @@ fn workspace_editor_inserts_deletes_and_preserves_unsaved_names_before_topology_
             .is_ok()
     });
     let mut client = WorkspaceClient::connect(f.bus(), &display).unwrap();
-    let initial = client.get().unwrap();
+    // A fresh session starts at the workspace limit. Leave room for the insert.
+    let mut initial = client.get().unwrap();
+    if initial.settings.count == hexface::workspaces::ACTIVE_WORKSPACE_LIMIT {
+        initial = client.delete(initial.revision, initial.settings.count - 1).unwrap();
+    }
     let mut process = gui_start(&f, "--workspace-preferences");
     gui_focus(&f);
     f.until("workspace editor loaded", || {

@@ -392,7 +392,30 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         let start = Instant::now();
         let mut previous_error = None;
         let mut previous_bridge = None;
+        // Reconciling refreshes the outputs, which makes Xorg probe every connector
+        // and reread EDID. Only do it when outputs or the preferences change.
+        let mut outputs = hex_toolkit::display_modes::OutputWatch::new(&name);
+        let stamp = || {
+            path.as_ref().map(|path| {
+                [path.clone(), DesktopScaleBridgeProfile::path_for(path)]
+                    .map(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+            })
+        };
+        let mut seen = None;
         loop {
+            let now = Some(stamp());
+            let changed = seen != now;
+            seen = now;
+            if !(outputs.due() || changed) {
+                if let Ok(Ok(_)) = context.wait_future(display.poll_events(256), NATIVE_TIMEOUT) {
+                    while display.pop_queued_event().is_some() {}
+                }
+                if duration.is_some_and(|duration| start.elapsed() >= duration) {
+                    break;
+                }
+                std::thread::sleep(RECONCILE_INTERVAL);
+                continue;
+            }
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
                 context.wait_future(display.sync(), NATIVE_TIMEOUT)??;
                 let report = context.wait_future(

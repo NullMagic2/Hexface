@@ -220,6 +220,14 @@ impl Display {
         ] {
             command.env_remove(key);
         }
+        // A display manager hands this login's screen and input over through logind.
+        // libseat would otherwise prefer a running seatd (installed by gamescope, for
+        // example), which takes the seat away from that handover.
+        if std::env::var_os("XDG_SESSION_ID").is_some()
+            && std::env::var_os("LIBSEAT_BACKEND").is_none()
+        {
+            command.env("LIBSEAT_BACKEND", "logind");
+        }
         let existing: Vec<_> = fs::read_dir(base)?
             .filter_map(|e| e.ok().map(|e| e.file_name()))
             .collect();

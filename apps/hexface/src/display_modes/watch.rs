@@ -6,20 +6,21 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        randr::{ConnectionExt as _, NotifyMask},
+        randr::{ConnectionExt as _, Notify, NotifyMask},
         xproto::{AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, EventMask},
     },
     rust_connection::RustConnection,
 };
 
-pub(crate) struct OutputWatch {
-    events: Option<(RustConnection, Vec<u32>)>,
+pub struct OutputWatch {
+    /// Connection, root properties that matter, output properties to ignore.
+    events: Option<(RustConnection, Vec<u32>, Vec<u32>)>,
     last: Option<Instant>,
     pending: bool,
 }
 
 impl OutputWatch {
-    pub(crate) fn new(display: &str) -> Self {
+    pub fn new(display: &str) -> Self {
         Self {
             events: Self::subscribe(display),
             last: None,
@@ -27,7 +28,7 @@ impl OutputWatch {
         }
     }
 
-    fn subscribe(display: &str) -> Option<(RustConnection, Vec<u32>)> {
+    fn subscribe(display: &str) -> Option<(RustConnection, Vec<u32>, Vec<u32>)> {
         let (x, screen) = x11rb::connect(Some(display)).ok()?;
         let root = x.setup().roots.get(screen)?.root;
         let mut properties = vec![u32::from(AtomEnum::RESOURCE_MANAGER)];
@@ -37,6 +38,12 @@ impl OutputWatch {
             b"_HEXTK_OUTPUT_WORKAREAS",
         ] {
             properties.push(x.intern_atom(false, name).ok()?.reply().ok()?.atom);
+        }
+        // Xorg rewrites these whenever a client makes it probe the connectors. They
+        // describe the hardware, so reacting to them would probe again, endlessly.
+        let mut probed = Vec::new();
+        for name in [b"EDID".as_slice(), b"non-desktop"] {
+            probed.push(x.intern_atom(false, name).ok()?.reply().ok()?.atom);
         }
         x.change_window_attributes(
             root,
@@ -56,7 +63,7 @@ impl OutputWatch {
         .ok()?
         .check()
         .ok()?;
-        Some((x, properties))
+        Some((x, properties, probed))
     }
 
     pub(crate) fn retry(&mut self) {
@@ -64,9 +71,12 @@ impl OutputWatch {
     }
 
     fn poll_events(&mut self) {
-        if let Some((x, properties)) = &self.events {
+        if let Some((x, properties, probed)) = &self.events {
             for _ in 0..256 {
                 match x.poll_for_event() {
+                    Ok(Some(Event::RandrNotify(e)))
+                        if e.sub_code == Notify::OUTPUT_PROPERTY
+                            && probed.contains(&e.u.as_op().atom) => {}
                     Ok(Some(
                         Event::RandrNotify(_)
                         | Event::RandrScreenChangeNotify(_)
@@ -97,7 +107,7 @@ impl OutputWatch {
         self.pending || self.last.is_none_or(|last| last.elapsed() >= fallback)
     }
 
-    pub(crate) fn due(&mut self) -> bool {
+    pub fn due(&mut self) -> bool {
         if self.is_due() {
             self.pending = false;
             self.last = Some(Instant::now());

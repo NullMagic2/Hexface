@@ -20,7 +20,6 @@ pub const MIN_FONT_DPI: u32 = 36;
 pub const MAX_FONT_DPI: u32 = 384;
 use hexface_display::pointer::DEFAULT_CURSOR_SIZE;
 pub use hexface_display::pointer::MAX_LOGICAL_CURSOR_SIZE;
-const MAX_PHYSICAL_CURSOR_SIZE: u32 = 4096;
 const MAX_BRIDGE_CHANGES_PER_PASS: usize = 64;
 const CHANNEL: &str = "xsettings";
 const SCALE: &str = "/Gdk/WindowScalingFactor";
@@ -223,18 +222,11 @@ impl DesktopScaleBridgeProfile {
                 "appearance bridge disabled or invalid GTK scale",
             ));
         }
-        let cursor_size = self
-            .cursor_size
-            .checked_mul(gtk_window_scale)
-            .filter(|size| *size <= MAX_PHYSICAL_CURSOR_SIZE)
-            .ok_or(OutputScaleConfigError::Invalid(
-                "physical bridge cursor size exceeds native limits",
-            ))?;
-        // GTK scales logical font DPI by the window factor; multiplying DPI here would scale
-        // fonts twice. Xcursor sizes, conversely, are physical pixels (as in GTK's X11 backend).
+        // Xfconf keeps logical sizes. The settings daemon multiplies the cursor by the
+        // window factor when it publishes, and GTK scales the font DPI itself.
         let mut properties = BTreeMap::from([
             (DPI, BusValue::I32(self.font_dpi as i32)),
-            (CURSOR_SIZE, BusValue::I32(cursor_size as i32)),
+            (CURSOR_SIZE, BusValue::I32(self.cursor_size as i32)),
         ]);
         for (key, value) in [
             (FONT, &self.font_name),

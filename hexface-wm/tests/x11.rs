@@ -143,6 +143,8 @@ fn isolated_x11() -> Result<()> {
         AtomEnum::CARDINAL,
         &[0, 0, 0, 48],
     )?;
+    // Keep the panel at the bottom edge, clear of the centered windows.
+    x.configure_window(dock, &ConfigureWindowAux::new().x(0).y(704).width(1024).height(64))?;
     x.map_window(dock)?;
     wait("dock", || {
         words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 720])
@@ -182,17 +184,18 @@ fn isolated_x11() -> Result<()> {
         [r.x as u32, r.y as u32, r.width.into(), r.height.into()]
     };
     let original = geometry();
-    assert_eq!(original, [140, 120, 400, 300]);
+    // New windows open centered in the work area.
+    assert_eq!(original, [312, 202, 400, 300]);
     let motif = atom("_MOTIF_WM_HINTS");
     x.change_property32(PropMode::REPLACE, a, motif, motif, &[2,0,0,0,0])?;
-    wait("client titlebar", || geometry() == [140,150,400,270]);
+    wait("client titlebar", || geometry() == [312,232,400,270]);
     assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,0,0]);
     assert_eq!(x.get_geometry(a)?.reply()?.y, 0);
     let gtk = atom("_GTK_FRAME_EXTENTS");
     x.change_property32(PropMode::REPLACE, a, gtk, AtomEnum::CARDINAL, &[0;4])?;
     x.delete_property(a, motif)?;
     x.configure_window(a, &ConfigureWindowAux::new().height(280))?;
-    wait("zero GTK margins", || geometry() == [140,150,400,280]);
+    wait("zero GTK margins", || geometry() == [312,232,400,280]);
     x.configure_window(a, &ConfigureWindowAux::new().height(270))?;
     x.delete_property(a, gtk)?;
     wait("restore titlebar", || geometry() == original);
@@ -243,15 +246,15 @@ fn isolated_x11() -> Result<()> {
     }
     input("key super+Down");
     wait("original after multiple snaps", || geometry() == original);
-    input("mousemove 250 135 mousedown 1 mousemove 440 350 mouseup 1");
-    wait("free move", || geometry() == [330, 335, 400, 300]);
-    input("mousemove 440 350 mousedown 1 mousemove 250 135 mouseup 1");
+    input("mousemove 580 217 mousedown 1 mousemove 680 267 mouseup 1");
+    wait("free move", || geometry() == [412, 252, 400, 300]);
+    input("mousemove 680 267 mousedown 1 mousemove 580 217 mouseup 1");
     wait("move back", || geometry() == original);
-    input("mousemove 495 132 click 1");
+    input("mousemove 667 214 click 1");
     wait("maximize", || geometry() == [0, 0, 1024, 704]);
     input("mousemove 979 14 click 1");
     wait("restore", || geometry() == original);
-    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    input("mousemove 580 217 mousedown 1 mousemove 1023 310");
     wait("preview", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW") == [512, 0, 512, 704]
     });
@@ -271,7 +274,7 @@ fn isolated_x11() -> Result<()> {
     wait("cancel", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty() && geometry() == original
     });
-    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    input("mousemove 580 217 mousedown 1 mousemove 1023 310");
     wait("new preview", || {
         !words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
     });
@@ -297,7 +300,8 @@ fn isolated_x11() -> Result<()> {
     wait("monitor addition", || {
         words(root, "_HEXTK_OUTPUT_WORKAREAS").len() == 17
     });
-    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    // The new right output keeps the window: its title bar starts at x 624.
+    input("mousemove 700 217 mousedown 1 mousemove 1023 310");
     wait("other monitor", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW") == [768, 0, 256, 704]
     });
@@ -305,7 +309,7 @@ fn isolated_x11() -> Result<()> {
     wait("second monitor snap", || geometry() == [768, 0, 256, 704]);
     input("key super+Down");
     wait("restore on new output", || {
-        geometry() == [624, 120, 400, 300]
+        geometry() == [624, 202, 400, 300]
     });
     randr("--delmonitor Right");
     randr("--delmonitor Left");

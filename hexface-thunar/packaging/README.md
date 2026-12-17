@@ -10,6 +10,11 @@ the standard system directories. Choices depend on the backends enabled by
 the login manager. Wayland uses the system Sway package, recommended by APT.
 The package leaves the default session and display manager unchanged.
 
+Preview 12 sizes the X11 mouse pointer for HiDPI screens, starts the Wayland
+session through the login manager's seat even when seatd is installed, and stops
+Hexface from asking Xorg to re-read monitor EDID in a loop. The launcher only
+updates tiles whose contents changed while you type.
+
 Preview 11 shows only Computer, Documents, Trash and Settings on a new desktop,
 keeps icons on a grid with an "Allow manual icon placement" menu option, and
 shares the desktop folders and icon positions with Ubuntu's desktop. New windows

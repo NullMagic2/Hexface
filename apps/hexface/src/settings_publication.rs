@@ -93,6 +93,23 @@ pub fn from_xfconf(
     Ok(result)
 }
 
+/// Xfconf stores a logical cursor size; GTK and Xcursor read device pixels on X11.
+/// Scale it by the window factor, as GNOME and Xfce do, so the cursor keeps its size.
+pub fn physical_cursor(settings: &mut BTreeMap<String, X11SettingValue>) {
+    let window = match settings.get("Gdk/WindowScalingFactor") {
+        Some(X11SettingValue::Integer(n)) if *n > 1 => *n,
+        _ => return,
+    };
+    let logical = match settings.get("Gtk/CursorThemeSize") {
+        Some(X11SettingValue::Integer(n)) if *n > 0 => *n,
+        _ => hexface_display::pointer::DEFAULT_CURSOR_SIZE as i32,
+    };
+    settings.insert(
+        "Gtk/CursorThemeSize".into(),
+        X11SettingValue::Integer(logical.saturating_mul(window).min(512)),
+    );
+}
+
 // GTK consumes logical font DPI alongside its integer window scale. Xft clients
 // consume physical DPI instead. Always derive both from the original settings.
 pub fn application_settings(
@@ -406,10 +423,11 @@ impl SettingsPublisher {
                     })
                     .then_some(first)
             });
-        let settings = match scale {
+        let mut settings = match scale {
             Some(scale) => application_settings(values, scale)?,
             None => from_xfconf(values, self.screen_dpi())?,
         };
+        physical_cursor(&mut settings);
         self.publish(&settings)
     }
 

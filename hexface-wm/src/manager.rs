@@ -21,7 +21,7 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        randr::{ConnectionExt as _, NotifyMask},
+        randr::{ConnectionExt as _, Notify, NotifyMask},
         xproto::*,
     },
     rust_connection::RustConnection,
@@ -58,6 +58,7 @@ x11rb::atom_manager! {Atoms: AtomCookies{
     _NET_NUMBER_OF_DESKTOPS,_NET_CURRENT_DESKTOP,_NET_WM_DESKTOP,
     _HEXTK_OUTPUT_WORKAREAS,_HEXFACE_PANEL_RESERVATION,_HEXFACE_PANEL_RESERVATION_VERSION,
     _HEXTK_PANEL_RESERVATION,_HEXTK_WM_SNAP,_HEXTK_WM_SNAP_STATE,_HEXTK_WM_SNAP_PREVIEW,MANAGER,
+    EDID, NON_DESKTOP: b"non-desktop",
 }}
 #[derive(Clone, Copy, PartialEq)]
 struct Output {
@@ -394,6 +395,23 @@ impl Manager {
         self.conn
             .change_property32(PropMode::REPLACE, w, p, AtomEnum::CARDINAL, v)?;
         Ok(())
+    }
+    /// `Xcursor.size` from the root window's X resources, in device pixels.
+    fn published_cursor_size(&self) -> Option<u32> {
+        let reply = self
+            .conn
+            .get_property(false, self.root, AtomEnum::RESOURCE_MANAGER, AtomEnum::STRING, 0, 16384)
+            .ok()?
+            .reply()
+            .ok()?;
+        std::str::from_utf8(&reply.value)
+            .ok()?
+            .lines()
+            .find_map(|line| line.strip_prefix("Xcursor.size:"))?
+            .trim()
+            .parse()
+            .ok()
+            .filter(|size| *size > 0)
     }
     fn words(&self, w: Window, p: Atom) -> Vec<u32> {
         self.conn
@@ -826,10 +844,12 @@ impl Manager {
     fn frame_cursor(&mut self, scale: ScaleFactor) -> Result<Cursor> {
         use hextk::gdk_desktop::{GdkCursorThemeSearch, GdkCursorThemeSource};
         use hextk::x11::{MAX_X11_CURSOR_EDGE, X11CursorImage};
-        let logical = hexface_display::pointer::cursor_size(None);
-        let size = scale
-            .snap_edge(i64::from(logical))?
-            .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
+        // Match applications: use the device-pixel size the settings daemon publishes.
+        let size = match self.published_cursor_size() {
+            Some(size) => i64::from(size),
+            None => scale.snap_edge(i64::from(hexface_display::pointer::cursor_size(None)))?,
+        }
+        .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
         if let Some(&cursor) = self.frame_cursors.get(&size) {
             return Ok(cursor);
         }
@@ -1658,6 +1678,10 @@ impl Manager {
                 self.withdraw(e.window, false)?
             }
             Event::ConfigureNotify(e) if e.window == self.root => self.refresh()?,
+            // Xorg rewrites these whenever a client probes the outputs.
+            Event::RandrNotify(e)
+                if e.sub_code == Notify::OUTPUT_PROPERTY
+                    && [self.a.EDID, self.a.NON_DESKTOP].contains(&e.u.as_op().atom) => {}
             Event::RandrNotify(_) | Event::RandrScreenChangeNotify(_) => self.refresh()?,
             Event::PropertyNotify(e)
                 if self.docks.contains(&e.window)

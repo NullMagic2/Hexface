@@ -576,6 +576,8 @@ struct Tile {
     id: crate::fixed::FixedChildId,
     icon: Image,
     label: Label,
+    /// What the tile shows: item, pinned, label width, tooltips, icons.
+    shown: std::cell::Cell<Option<(usize, bool, usize, bool, bool)>>,
 }
 struct View {
     app: Weak<App>,
@@ -758,6 +760,7 @@ impl View {
                 id,
                 icon: image,
                 label,
+                shown: Default::default(),
             });
         }
         let empty = Label::new("No applications");
@@ -999,7 +1002,9 @@ impl View {
         self.empty.widget().set_visible(count == 0)?;
         for (i, tile) in self.tiles.iter().enumerate() {
             let b = tile.button.widget();
-            b.set_visible(i < count)?;
+            if b.is_visible() != (i < count) {
+                b.set_visible(i < count)?;
+            }
             if i >= count {
                 continue;
             }
@@ -1007,8 +1012,15 @@ impl View {
             if self.root.child_position(tile.id)? != (x, y) {
                 self.root.move_child(tile.id, x, y)?;
             }
-            let a = &self.items[ids[page * cap + i]];
+            let item = ids[page * cap + i];
+            let a = &self.items[item];
             let max = (width / 8 - 1) as usize;
+            // Typing refilters on every key; leave tiles that still show the same item alone.
+            let pinned = self.pinned.borrow().contains(&item);
+            let shown = Some((item, pinned, max, self.policy.tooltips, self.policy.icons));
+            if tile.shown.replace(shown) == shown {
+                continue;
+            }
             let short = a.name.strip_prefix("LibreOffice ").unwrap_or(&a.name);
             let short = match &a.action {
                 Action::Desktop(id) if id.to_lowercase().contains("thunderbird") => "Thunderbird",
@@ -1022,7 +1034,7 @@ impl View {
             }
             tile.label.set_text(text)?;
             settings_access::name(&b, &a.name)?;
-            let pin = if self.pinned.borrow().contains(&ids[page * cap + i]) {
+            let pin = if pinned {
                 "Unpin"
             } else {
                 "Pin"

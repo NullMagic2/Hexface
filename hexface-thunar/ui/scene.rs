@@ -16,8 +16,7 @@ pub(super) struct Control {
     pub toolbar: bool,
     pub tip: Option<String>,
     pub popup: bool,
-    pub menu_index: Option<usize>,
-    // Menu cursor and checked state are independent.
+    // Set for the menu rows that have a mark.
     pub checked: Option<bool>,
     pub graphic: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub tool: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
@@ -42,8 +41,7 @@ impl Control {
         text
     }
     pub(super) fn tinted(&self) -> bool {
-        self.toolbar
-            || self.name.starts_with("place-")
+        self.toolbar && self.kind != native::Kind::Heading
             || self.name.starts_with("sort-")
             || self.name == "status"
     }
@@ -64,7 +62,6 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         toolbar: false,
         tip: None,
         popup: false,
-        menu_index: None,
         checked: None,
         graphic: None,
         tool: None,
@@ -119,7 +116,7 @@ impl View {
         }
         if let Some(mut panel) =
             self.files
-                .panel(w, h, &self.settings, self.input.options, self.side)
+                .panel(w, h, &self.settings, self.input.options, self.side, &self.chrome.config)
         {
             if self.files.progress_window() {
                 let mut previews = std::mem::take(&mut self.previews);
@@ -133,16 +130,14 @@ impl View {
 
         let p = self.work.pane();
         let mut tabs = vec![];
-        for (i, (id, title)) in chrome::MENUS.iter().enumerate() {
+        for (i, (id, title)) in menus::MENUS.iter().enumerate() {
             tabs.push(button(
                 id,
                 self.settings
                     .lang
                     .tr(if i == 0 { self.files.title() } else { title }),
                 Cmd::Menu(Menu::Main(i)),
-                self.menu
-                    .as_ref()
-                    .is_some_and(|state| state.menu == Menu::Main(i)),
+                false,
             ));
         }
         let edge = if self.own_controls { 38.min(w / 7) } else { 0 };
@@ -186,7 +181,7 @@ impl View {
                     Cmd::WindowControl(action),
                     false,
                 );
-                c.tool = self.chrome.raster(icon, 22, 120);
+                c.tool = self.chrome.raster(icon, 22, self.scale);
                 c.tip = Some(tip.into());
                 c.kind = native::Kind::Tools;
                 c.toolbar = true;
@@ -259,7 +254,7 @@ impl View {
             let inset = 12.min(w.saturating_sub(128) / 12);
             let usable = w - 2 * inset;
             let button_width = if self.settings.compact { 34 } else { 48 };
-            let icon = if self.settings.compact { 22 } else { 28 };
+            let icon = if self.settings.compact { 16 } else { 24 };
             let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);
             let mut x = inset;
             let mut path_space = None;
@@ -336,11 +331,11 @@ impl View {
                     }
                     .into(),
                 );
-                // The native ToolButton measures its raster in logical units.
-                // The host scales it at paint time, just like the entry icon.
-                b.tool = self
-                    .chrome
-                    .icon(id, tool_width.saturating_sub(8).min(icon), 120);
+                b.tool = self.chrome.icon(
+                    id,
+                    tool_width.saturating_sub(8).min(icon),
+                    self.scale,
+                );
                 b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
@@ -503,6 +498,11 @@ impl View {
                 }
             }
         }
+        let mut rule = button("header-divider", "", Cmd::None, false);
+        rule.kind = native::Kind::Rule;
+        rule.bounds = [0, y + header, w, 1];
+        let mut top = rule.bounds[1] + rule.bounds[3];
+        out.push(rule);
         let l = &p.layout;
         let mut tools = vec![];
         if let Some(f) = self.column {
@@ -538,7 +538,6 @@ impl View {
             tools.push(button("thunar-5", "Previous", Cmd::Page(false), false));
             tools.push(button("thunar-6", "Next", Cmd::Page(true), false));
         }
-        let mut top = y + header;
         if let Some(query) = &p.query {
             let width = w.min(240) / 2;
             let label = format!("Results for “{query}”");
@@ -738,7 +737,6 @@ impl View {
             previews.attach(&mut out, self, self.scale);
             self.previews = previews;
         }
-        self.paint_menu(&mut out, w, h);
         self.finish_layout(out, w);
         if std::mem::take(&mut self.input.retarget) && self.is_dragging() {
             self.motion(self.drag_point);

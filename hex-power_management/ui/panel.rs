@@ -174,7 +174,7 @@ impl Power {
         self.contents(app, &root)?;
         let view = hex_toolkit::ScrolledWindow::new()?;
         view.set_child(Some(OwnedWidget::new(root.clone())))?;
-        window.set_child(Some(&OwnedWidget::new(view)))?;
+        window.set_child(Some(&OwnedWidget::new(view.clone())))?;
         window.set_default_size(340, 310)?;
         let weak = window.downgrade();
         window
@@ -188,13 +188,16 @@ impl Power {
                 }
                 true
             })?;
-        window.widget().show_all()?;
+        root.widget().show_all()?;
+        view.widget().show_all()?;
+        window.widget().realize()?;
         let native = window
             .widget()
             .get_window()
             .ok_or("Power controls unavailable")?;
         native.set_scale_factor(place.scale)?;
         let context = app.runtime.context();
+        context.wait_future(native.set_override_redirect(true), NATIVE_TIMEOUT)??;
         context.wait_future(
             native.set_type_hint(GdkWindowTypeHint::PopupMenu),
             NATIVE_TIMEOUT,
@@ -236,6 +239,7 @@ impl Power {
                 .set_physical_bounds(Some(rect)),
             NATIVE_TIMEOUT,
         )??;
+        window.widget().show()?;
         self.popup.replace(Some(Popup { window, root }));
         Ok(())
     }

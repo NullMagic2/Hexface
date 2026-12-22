@@ -72,7 +72,11 @@ for just the location field.
 
 ## Build
 
-All Hexface components link statically to the prebuilt amd64 HexTk archive from [`libhextk-dev 0.6.0-18`](https://github.com/NullMagic2/HexTk/releases).
+All Hexface components link statically to a prebuilt amd64 HexTk archive. Hexface 0.5.0-30 needs
+**HexTk 0.6.0-39** and its Wayland add-on **0.6.0-3**, both with the patches in [`patches/`](patches/README.md)
+applied. An SDK without them is not enough. The release's source archive contains the patched sources and a
+script that turns them into the two SDK packages. See the
+[build guide](hexface-thunar/packaging/README.md#build-from-source).
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
 in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)
@@ -110,7 +114,14 @@ in the theme accent. Super+Left/Right takes half the screen. Super+Up
 maximizes and Super+Down restores a placed window or minimizes a floating one.
 Super+Shift+Arrow keeps the other axis, so Super+Left followed by
 Super+Shift+Up takes the upper left quarter. Super+Home, Page Up, End and
-Page Down go directly to the four corners, respectively.
+Page Down go directly to the four corners, respectively. Double-click a title
+bar to maximize the window or restore it. The Wayland login has the same
+gestures and keys.
+
+X11 programs in the Wayland login draw at the screen's full resolution and take
+their size from the desktop's scale. The desktop enlarges the windows of programs
+that ignore that scale, such as xterm or those run by Wine, so they look softer.
+A window that fills the screen, such as a game, keeps every pixel.
 
 Run `./target/system/debug/hexface-display` to list X11 connectors and their
 scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
@@ -118,8 +129,8 @@ clear the live override. The `--apply FILE` option reads saved preferences.
 
 The [Wayland add-on](hextk-wayland/) has its own source workspace.
 Hexface builds against the separate system package
-[`libhextk-wayland-dev 0.6.0-2`](https://github.com/NullMagic2/Hexface/releases/tag/hextk-wayland-v0.6.0).
-Install it alongside the matching 0.6.0 base package before running
+`libhextk-wayland-dev 0.6.0-3`, patched as described above. The copy in this repository is older.
+Install the package alongside the matching 0.6.0 base package before running
 `./build.sh`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run
 
@@ -214,12 +225,39 @@ currently requires X11.
 
 ### Keyboard layouts
 
-On X11 the taskbar shows a layout switcher beside the clock when two or more
-XKB groups are configured. Click it to select a layout or open the on-screen
-keyboard. With one layout, use `hextk-desktop-session --keyway --keyboard`.
-The native settings window uses the separately installed Keyway package's
-`desktop-v1` interface. The dedicated Wayland session reads keyboard groups
-from Sway and uses a HexTk picker. Desktop-wide virtual typing is X11-only.
+The taskbar shows a layout switcher beside the clock when two or more layouts
+are configured: the active layout's flag and code, such as PT-BR, from the
+codes and flags the Keyway package installs. Click it for Keyway's menu: the
+layouts by name, the on-screen keyboard, the language and Keyway's settings.
+`hextk-desktop-session --keyway` opens the settings with a single layout too, and
+`hextk-desktop-session --keyway --keyboard` the on-screen keyboard.
+
+The settings have Keyway's three pages. **Layouts** adds, orders and removes up to
+four layouts and holds the options, **Shortcuts** sets the switching keys by
+pressing them, and **Alt codes** shows each layout's code pages. Changes are saved
+and applied at once. Shortcuts, Alt codes, flags, colours and language are kept in
+Keyway's own `~/.config/keyway/config.toml`. The layout list is Hexface's
+`keyboard-layout` settings channel, shared by the X11 and Wayland sessions; until
+one is chosen, both use the system's keyboard configuration. Names follow the
+language chosen in the menu, or the desktop's.
+
+The same menu and settings run in both sessions. Desktop-wide virtual typing is
+X11-only.
+
+### Screenshots and recordings
+
+Hexface includes Snappy, drawn with HexTk. **Print Screen** or the Snappy menu entry
+freezes the screen: drag to select, then capture a picture or record a video. Pictures
+can be copied, saved or read as text. **Print Screen** again stops a recording. An
+installed standalone Snappy opens this version inside Hexface, and both share
+`~/.config/snappy/preferences.ini`. A Print Screen shortcut set to another program
+is kept on X11. The Wayland session always opens Snappy.
+
+Recording uses `ffmpeg` on X11 and `gst-launch-1.0` with PipeWire on Wayland. Text
+recognition uses `tesseract`. Language packs are installed for the current user.
+
+Applications that share the screen ask through Hexface's own desktop portal, which
+offers screenshots and screen sharing in both sessions.
 
 ### Keyboard navigation
 
@@ -230,8 +268,8 @@ Release **Alt** to switch or press **Esc** to cancel. If the host desktop
 takes the shortcut, start the demo with `--xephyr`, focus its window and press **Ctrl+Shift** to
 capture input. Press **Ctrl+Shift** again to release it.
 
-The dedicated Wayland session switches immediately through tiled and floating
-windows in creation order on the focused workspace. When joining an existing
+The dedicated Wayland session switches immediately through the open windows
+in creation order on the focused workspace. When joining an existing
 Wayland session, Hexface leaves its compositor's shortcuts in place.
 
 In the X11 demo, press **Super+D** to show the desktop and **Super+T** to

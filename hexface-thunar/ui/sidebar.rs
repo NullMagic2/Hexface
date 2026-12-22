@@ -18,10 +18,12 @@ pub(super) enum Popup {
     Section(&'static str),
     Device(Box<Volume>),
     Place(PathBuf, Option<usize>, String),
+    Address(String),
+    Trash,
 }
 pub(super) struct Sidebar {
     previous: u8,
-    recent: bool,
+    pub recent: bool,
     history: Option<Task<bool>>,
     prefs: SidebarPrefs,
     pub cursor: Option<PathBuf>,
@@ -456,7 +458,15 @@ impl View {
             Cmd::File(Op::Bin) if c.name == "place-trash" && self.work.pane().trash().is_some() => {
                 Cmd::Menu(Menu::Trash(self.focus_side, None))
             }
-            Cmd::File(Op::Bin) if c.name == "place-trash" => Cmd::File(Op::Bin),
+            Cmd::File(Op::Bin) if c.name == "place-trash" => {
+                Cmd::Menu(Menu::Sidebar(Popup::Trash))
+            }
+            Cmd::Network(address, _) if c.name.starts_with("place-") => {
+                Cmd::Menu(Menu::Sidebar(Popup::Address(address.clone())))
+            }
+            Cmd::Sidebar(Command::Reconnect(address)) => {
+                Cmd::Menu(Menu::Sidebar(Popup::Address(address.clone())))
+            }
             _ => return None,
         })
     }
@@ -506,14 +516,26 @@ impl View {
                 .into_iter()
                 .map(|line| {
                     let visible = !self.sidebar.prefs.hidden.contains(&line.key);
-                    button(
+                    let mut row = button(
                         &format!("visibility-{}", line.main.name),
-                        &format!("{} {}", if visible { "✓" } else { " " }, line.main.label),
+                        &line.main.label,
                         Cmd::Sidebar(Command::Visibility(line.key)),
                         false,
-                    )
+                    );
+                    row.checked = Some(visible);
+                    row
                 })
                 .collect(),
+            Popup::Address(address) => vec![button(
+                "place-open",
+                "Open",
+                Cmd::Network(address.clone(), false),
+                false,
+            )],
+            Popup::Trash => vec![
+                button("place-open", "Open", Cmd::File(Op::Bin), false),
+                button("empty-trash", "Empty Trash…", Cmd::File(Op::EmptyTrash), false),
+            ],
             Popup::Place(path, mark, key) => {
                 let mut list = vec![
                     button("place-open", "Open", Cmd::Open(path.clone()), false),
@@ -550,6 +572,12 @@ impl View {
                     "place-hide",
                     "Hide shortcut",
                     Cmd::Sidebar(Command::Visibility(key.clone())),
+                    false,
+                ));
+                list.push(button(
+                    "place-info",
+                    "Properties",
+                    Cmd::Inspect(path.clone()),
                     false,
                 ));
                 list
@@ -652,7 +680,13 @@ impl View {
                 return true;
             }
             "Menu" | "F10" => {
-                self.handle(Cmd::Menu(Menu::Crumb(current)), 0);
+                let row = self.controls.iter().position(
+                    |c| matches!(&c.cmd, Cmd::Sidebar(Command::Tree(p)) if *p == current),
+                );
+                match row {
+                    Some(row) => self.context_at(row),
+                    None => self.handle(Cmd::Menu(Menu::Crumb(current)), 0),
+                }
                 return true;
             }
             _ => return false,
@@ -665,7 +699,7 @@ impl View {
     }
     pub(super) fn scroll(&mut self, point: [f64; 2], down: bool, horizontal: bool) {
         let [x, y, w, h] = self.sidebar.bounds.map(f64::from);
-        if self.menu.is_some() || self.files.showing() || self.editor.is_some() {
+        if self.files.showing() || self.editor.is_some() {
             return;
         }
         if point[0] >= x && point[0] < x + w && point[1] >= y && point[1] < y + h {

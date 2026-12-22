@@ -69,19 +69,20 @@ Each file has a centered image, a wrapped label and a single selection target.
 
 | Action | How to use it |
 | --- | --- |
-| Menus | F10 opens the menu bar. Alt+F, E, V, G, B or H opens File, Edit, View, Go, Bookmarks or Help. Use the arrows to navigate and Escape to return to the pane. |
-| Toolbar and status | View → Edit toolbar changes the buttons and their order. Reset restores Back, Forward, Up, Home, the address field and Search. View → Status bar controls totals, free space, metadata and zoom. Highlight a menu command to see a temporary hint. |
+| Menus | Select a title to open its menu and move to another title to change menus. F10 opens File. Alt with the underlined letter opens the other menus. Use the arrows and Enter to choose, and Escape to return to the pane. |
+| Context menus | Right-click a file, an empty area, a sidebar entry, a tab, the toolbar or the status bar. Shift+F10 does the same for keyboard focus. |
+| Toolbar and status | View → Edit toolbar shows, hides and moves the buttons. Reset restores Back, Forward, Up, Home, the address field and Search. View → Status bar controls totals, free space, metadata and zoom. Highlight a menu command to see a temporary hint. |
 | Tabs and windows | Open a tab with File → New tab or Ctrl+T. View → Always show tabs keeps the strip visible with one tab. Ctrl+Tab and Ctrl+Shift+Tab cycle tabs. Drag to reorder or right-click a tab to move it into a new window. Ctrl+N opens a window and Ctrl+W closes the active tab. |
 | Split view | F3 splits the window or closes the active pane. Each side has its own tabs. Tab switches sides and the underline follows focus. Drag the divider to resize, or drag a tab across it to move the tab. Escape cancels the drag. |
-| Location | Ctrl+L selects the current address. Type a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. Choose View → Breadcrumb location bar to keep folder buttons instead. |
+| Location | Ctrl+L selects the current address. Type a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. View → Location selector keeps folder buttons instead. |
 | Keyboard focus | F6 enters control navigation. Use Tab or Shift+Tab to move, Enter or Space to activate, and Escape to return to files. |
 | Sidebar | F9 hides or restores the sidebar. Ctrl+B toggles shortcuts and Ctrl+E toggles the folder tree. Select a section heading to collapse it or right-click it to choose which entries appear. |
-| Places | Ctrl+D bookmarks the current folder. Drag bookmarks into order or use the menu beside a bookmark to rename, move or remove it. |
+| Places | Ctrl+D bookmarks the current folder. The Bookmarks menu opens them. Drag bookmarks into order or right-click one to rename, move or remove it. |
 | Tree | Use arrows to move and expand branches. Pause over a folder during a drag to expand it. |
 | Trash | Choose Trash in Places to see original paths and deletion dates in the active pane. Use Back to return to the previous folder. |
-| First launch | New profiles start in Icons at 100% zoom. View → File views → Default for new folders selects a fixed view or the last view used. A saved folder choice takes precedence. |
+| First launch | New profiles start in Icons at 100% zoom. View → Default for new folders selects a fixed view or the last view used. A saved folder choice takes precedence. |
 | Zoom | Ctrl++ and Ctrl+− change the zoom from 75% to 175%. Ctrl+0 resets it to 100%. F12 toggles the preview pane. |
-| View settings | Choose View → File views or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. Name stays visible. Modified times use the local time zone. |
+| View settings | Choose a view in the View menu or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. View → Clear saved folder view returns a folder to the default. Name stays visible. Modified times use the local time zone. |
 | Selection | Ctrl+click toggles an item. Shift extends a range. View → Multiple selection lets you toggle items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
 | Search | Ctrl+F turns the address field into a search field for the current tab. Enter searches recursively by filename. Select a result to reveal it in its parent or press Escape to return to the folder. The search skips linked folders and stays on the starting filesystem. |
 
@@ -110,8 +111,7 @@ entries. See the
 
 ## Volumes and network folders
 
-Use the Places sidebar or File → Devices. On smaller displays use Next to
-reach the second menu page. A plus sign marks an unmounted drive. Select it
+Use the Places sidebar or File → Devices. A plus sign marks an unmounted drive. Select it
 to request a mount and open the folder when UDisks2 confirms success. The
 desktop authorization agent handles any permission request. Cancel closes
 the pending action. An operation already sent to UDisks2 may still finish.
@@ -120,7 +120,7 @@ Use the menu beside a drive to unmount, eject or power it off when supported.
 Finish file jobs first. Eject and power off unmount the listed volumes on
 that drive in sequence. If a step fails, check which volumes remain mounted
 before retrying. Removed locations return to Home. To copy files, select
-them and choose a writable device under File → Actions or use Copy selection
+them and choose a writable device under File → Send to or use Copy selection
 here on the device menu.
 
 Enter a network folder such as `smb://server/share/` or `davs://host/folder/`
@@ -179,7 +179,7 @@ order shown in settings.
 
 ## File actions
 
-The File menu acts on the selection in the active pane. These actions can
+The File and Edit menus act on the selection in the active pane. These actions can
 change real files. Use a temporary folder when experimenting.
 
 | Action | How to use it |
@@ -187,11 +187,11 @@ change real files. Use a temporary folder when experimenting.
 | Open | Ctrl+O opens selected items. Ctrl+Shift+O groups recommended and other applications. Command runs a program once with each path as a separate argument. Set default changes the association for that type. |
 | Preview | In Icons view, supported images load as they become visible. Oversized or unsupported files retain their icons. |
 | Properties | Alt+Enter shows metadata and counts folder contents. Closing the panel stops the count. Enter a numeric group ID or three octal permission digits, using a dash to preserve a class. Check recursion before applying. |
-| Create | Ctrl+Shift+N creates a folder. File also offers empty files, symbolic links and new files from a selected template. |
+| Create | Ctrl+Shift+N creates a folder. File → New document offers an empty file and the files of the Templates folder. Edit has Duplicate and Create link. |
 | Rename | F2 selects the stem. Edit the extension if needed. The dialog checks names as you type. Escape discards edits. |
 | Transfer | Choose Copy into or Move into. The destination starts at the opposite pane when split. Resolve conflicts separately or apply a choice to the current job. |
 | Jobs | Ctrl+J opens the shared Transfers window. Expand a job for details, pause, resume or cancel it. Closing a browser leaves pending decisions in Transfers. |
-| History | Ctrl+Z undoes and Ctrl+Y redoes reversible changes in this window. A changed path can block replay. |
+| History | Ctrl+Z undoes and Ctrl+Y redoes reversible changes in this window, moves to the Trash included. A changed path can block replay. |
 
 Right-click a file, a selection, empty space or a device for actions at that
 location. Shift+F10 opens the menu for keyboard focus. Properties separates
@@ -258,7 +258,7 @@ Wayland leaves placement to the compositor. Missing local folders fall back
 to a reachable parent. Offline network tabs offer a retry. Restoring a session
 never replays file operations.
 
-File → Preferences groups display, side pane, behavior, advanced options and
+Edit → Preferences groups display, side pane, behavior, advanced options and
 shortcuts. Edit Reload, Rename, Split view, Sidebar or Preview with F2–F5,
 F7–F9, F11 or F12. Confirm a shortcut swap or keep both previous bindings.
 Locked preferences show their policy state. F6 focuses the controls. Move with Tab, Shift+Tab
@@ -268,7 +268,7 @@ the layout and pointer targets.
 
 ## Bulk rename
 
-Select items in one directory and choose File → Bulk rename. You can also
+Select items in one directory and choose Edit → Bulk rename. You can also
 run `hexface-thunar --bulk-rename first.txt second.txt`. Reorder the list
 by dragging the original names. Click the proposed name to edit it. Changing
 the order recalculates the rule. To add another batch from the same folder,
@@ -290,7 +290,7 @@ overwrites items placed at those paths by another program.
 
 ## Actions and extensions
 
-Right-click the selection or choose File → Actions. Available choices depend
+Right-click the selection or choose File → All file actions. Available choices depend
 on file types, Send To entries and the installed mail handler. For a supported
 image, choose an output to update its first workspace through Xfconf.
 Properties shows image dimensions or launcher details when available.

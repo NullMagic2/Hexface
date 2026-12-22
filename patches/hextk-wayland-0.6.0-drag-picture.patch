@@ -1,0 +1,181 @@
+--- a/src/data_device.rs
++++ b/src/data_device.rs
+@@ -102,12 +102,23 @@
+     serial: u32,
+     dropped: bool,
+ }
++/// The picture that follows the pointer during a drag.
++pub struct DragIcon<'a> {
++    pub pixels: &'a [u32],
++    pub size: [u32; 2],
++    pub logical: [u32; 2],
++    /// Where the pointer holds the picture, in logical pixels.
++    pub hotspot: [i32; 2],
++}
++
+ struct Source {
+     seat: u32,
+     device: u32,
+     origin: Option<u32>,
+     mime: BTreeMap<String, Vec<u8>>,
+     drag: bool,
++    /// The drag picture's objects, destroyed in this order with the source.
++    icon: Vec<u32>,
+ }
+ struct PendingWrite {
+     source: u32,
+@@ -312,8 +323,11 @@
+     }
+ 
+     fn retire_source(&mut self, id: u32) -> io::Result<()> {
+-        if self.data.sources.remove(&id).is_some() {
++        if let Some(source) = self.data.sources.remove(&id) {
+             self.send(id, 1, &[])?;
++            for object in source.icon {
++                self.send(object, 0, &[])?;
++            }
+         }
+         self.data.writes.retain(|w| w.source != id);
+         Ok(())
+@@ -451,6 +465,7 @@
+                 origin: drag.then_some(receipt.surface),
+                 mime,
+                 drag,
++                icon: vec![],
+             },
+         );
+         Ok(id)
+@@ -477,6 +492,16 @@
+         receipt: &InputReceipt,
+         mime: BTreeMap<String, Vec<u8>>,
+     ) -> io::Result<u32> {
++        self.start_drag_with_icon(receipt, mime, None)
++    }
++
++    /// Start a drag whose picture the compositor moves with the pointer.
++    pub fn start_drag_with_icon(
++        &mut self,
++        receipt: &InputReceipt,
++        mime: BTreeMap<String, Vec<u8>>,
++        icon: Option<DragIcon>,
++    ) -> io::Result<u32> {
+         if !self.drag_input_current(receipt) {
+             return Err(bad("Native drag requires current seat input"));
+         }
+@@ -486,10 +511,44 @@
+             .get(&receipt.seat)
+             .ok_or_else(|| bad("Seat data device unavailable"))?;
+         let source = self.new_source(receipt, mime, true)?;
+-        self.send(device, 0, &[source, receipt.surface, 0, receipt.serial])?;
++        let surface = if icon.is_some() {
++            let id = self.id(BaseObject::Surface)?;
++            self.send(self.compositor, 0, &[id])?;
++            id
++        } else {
++            0
++        };
++        self.send(device, 0, &[source, receipt.surface, surface, receipt.serial])?;
++        if let Some(icon) = icon {
++            match self.show_drag_icon(source, surface, &icon) {
++                // A drag without its picture still works.
++                Err(error) if error.kind() == io::ErrorKind::WouldBlock => (),
++                shown => shown?,
++            }
++        }
+         self.consume_drag_input(receipt)?;
+         Ok(source)
+     }
++    fn show_drag_icon(&mut self, source: u32, surface: u32, icon: &DragIcon) -> io::Result<()> {
++        let mut objects = vec![surface];
++        if icon.size != icon.logical {
++            if let Some(manager) = self.viewport {
++                let viewport = self.id(BaseObject::Other)?;
++                self.send(manager, 1, &[viewport, surface])?;
++                self.send(viewport, 2, &icon.logical)?;
++                objects.insert(0, viewport);
++            }
++        }
++        if let Some(source) = self.data.sources.get_mut(&source) {
++            source.icon = objects;
++        }
++        let buffer = self.shm_buffer(icon.size, icon.pixels)?;
++        let [x, y] = icon.hotspot.map(|v| v.wrapping_neg() as u32);
++        self.send(surface, 1, &[buffer, x, y])?;
++        self.send(surface, 9, &[0, 0, icon.size[0], icon.size[1]])?;
++        self.send(surface, 6, &[])
++    }
++
+     pub fn accept_drag(&mut self, r: &DataReceipt, mime: &str, action: u32) -> io::Result<()> {
+         if !r.drag || !self.offer_current(r) || ![COPY, MOVE].contains(&action) {
+             return Err(bad("Native drag offer/action is retired"));
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -962,7 +962,29 @@
+         }
+         self.prepare_surface_color(ticket)?;
+         let g = &ticket.geometry;
+-        let count = u64::from(g.pixels[0]) * u64::from(g.pixels[1]);
++        let buffer = self.shm_buffer(g.pixels, pixels)?;
++        let viewport = self.surfaces[&ticket.surface].viewport;
++        if g.fractional {
++            self.send(ticket.surface, 8, &[1])?;
++            self.send(
++                viewport.ok_or_else(|| bad("Fractional buffer lacks viewport"))?,
++                2,
++                &g.logical,
++            )?;
++        } else {
++            self.send(ticket.surface, 8, &[g.scale_120 / SCALE_UNIT])?;
++            if let Some(v) = viewport {
++                self.send(v, 2, &[u32::MAX, u32::MAX])?;
++            }
++        }
++        self.send(ticket.surface, 7, &[g.transform])?;
++        self.send(ticket.surface, 1, &[buffer, 0, 0])?;
++        self.send(ticket.surface, 9, &[0, 0, g.pixels[0], g.pixels[1]])?;
++        self.send(ticket.surface, 6, &[])
++    }
++    /// Copy pixels into a new shared buffer, freed once the compositor releases it.
++    fn shm_buffer(&mut self, size: [u32; 2], pixels: &[u32]) -> io::Result<u32> {
++        let count = u64::from(size[0]) * u64::from(size[1]);
+         if pixels.len() as u64 != count {
+             return Err(bad("Buffer pixels differ from configured geometry"));
+         }
+@@ -1004,35 +1026,11 @@
+         self.send(
+             pool,
+             0,
+-            &[
+-                buffer,
+-                0,
+-                g.pixels[0],
+-                g.pixels[1],
+-                g.pixels[0] * 4,
+-                ARGB8888,
+-            ],
++            &[buffer, 0, size[0], size[1], size[0] * 4, ARGB8888],
+         )?;
+         self.send(pool, 1, &[])?;
+         self.buffers.insert(buffer, Buffer { _file: file, bytes });
+-        let viewport = self.surfaces[&ticket.surface].viewport;
+-        if g.fractional {
+-            self.send(ticket.surface, 8, &[1])?;
+-            self.send(
+-                viewport.ok_or_else(|| bad("Fractional buffer lacks viewport"))?,
+-                2,
+-                &g.logical,
+-            )?;
+-        } else {
+-            self.send(ticket.surface, 8, &[g.scale_120 / SCALE_UNIT])?;
+-            if let Some(v) = viewport {
+-                self.send(v, 2, &[u32::MAX, u32::MAX])?;
+-            }
+-        }
+-        self.send(ticket.surface, 7, &[g.transform])?;
+-        self.send(ticket.surface, 1, &[buffer, 0, 0])?;
+-        self.send(ticket.surface, 9, &[0, 0, g.pixels[0], g.pixels[1]])?;
+-        self.send(ticket.surface, 6, &[])
++        Ok(buffer)
+     }
+     pub fn retire_surface(&mut self, id: u32) -> io::Result<()> {
+         self.retire_input_surface(id)?;

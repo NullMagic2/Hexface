@@ -1,0 +1,3750 @@
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -2322,7 +2322,7 @@
+     draw_raster_child(&widget, &translated)
+ }
+ 
+-fn draw_raster_child(
++pub(crate) fn draw_raster_child(
+     widget: &WidgetState,
+     context: &crate::widget::WidgetDrawContext,
+ ) -> Result<(), ContainerDrawFailure> {
+@@ -2573,6 +2573,31 @@
+         })
+     }
+ 
++    /// The gadget request around a container's own content measurement; -1 when either fails.
++    pub(crate) fn measure_around(
++        widget: &WidgetState,
++        axis: WidgetLayoutAxis,
++        for_size: i32,
++        content: impl FnOnce(i32) -> WidgetAxisSize,
++    ) -> WidgetAxisSize {
++        let other = match axis {
++            WidgetLayoutAxis::Horizontal => WidgetLayoutAxis::Vertical,
++            WidgetLayoutAxis::Vertical => WidgetLayoutAxis::Horizontal,
++        };
++        Self::of(widget)
++            .and_then(|extents| {
++                let size = content(extents.content_constraint(other, for_size));
++                if size.minimum < 0 {
++                    return Ok(size);
++                }
++                extents.request(axis, size)
++            })
++            .unwrap_or(WidgetAxisSize {
++                minimum: -1,
++                natural: -1,
++            })
++    }
++
+     /// Outer baseline of a content baseline; -1 stays unset.
+     pub(crate) fn outer_baseline(&self, baseline: i32) -> i32 {
+         if baseline < 0 {
+--- a/src/css_paint.rs
++++ b/src/css_paint.rs
+@@ -857,7 +857,35 @@
+         width as u32,
+         height as u32,
+     )?;
+-    paint_css_box(style, context, bounds)
++    paint_css_box(style, context, bounds)?;
++    paint_inner_highlights(style, context, bounds)
++}
++
++/// Sharp inset shadows, which GTK's theme uses as light lines along the inside of an edge.
++fn paint_inner_highlights(
++    style: &CssComputedStyle,
++    context: &crate::widget::WidgetDrawContext,
++    bounds: PixelRect,
++) -> Result<(), StylePaintError> {
++    let [top, right, bottom, left] = style.border_widths.sides().map(|width| width.round() as i64);
++    let width = i64::from(bounds.width()) - left - right;
++    let height = i64::from(bounds.height()) - top - bottom;
++    for shadow in style.box_shadows.shadows() {
++        let line = shadow.vertical_offset.round() as i64;
++        let sharp = shadow.blur_radius == 0.0
++            && shadow.spread == 0.0
++            && shadow.horizontal_offset == 0.0;
++        if !shadow.inset || !sharp || line == 0 || line.abs() >= height || width <= 0 {
++            continue;
++        }
++        let y = bounds.y() + top + if line < 0 { height + line } else { 0 };
++        let strip = PixelRect::new(bounds.x() + left, y, width as u32, line.unsigned_abs() as u32)?;
++        let color = shadow.color.convert(RgbProfile::Srgb).color.to_pixel();
++        context
++            .fill(strip, color)
++            .map_err(|error| StylePaintError::Source(error.to_string()))?;
++    }
++    Ok(())
+ }
+ 
+ // ============================================================================
+--- a/src/fixed.rs
++++ b/src/fixed.rs
+@@ -139,6 +139,11 @@
+ }
+ 
+ impl WidgetClass for FixedWidgetClass {
++    // Without a scrolled canvas this only draws its children, like a box.
++    fn can_draw_directly(&self) -> bool {
++        self.canvas().is_none()
++    }
++
+     // GtkLayout requests nothing; its virtual extent is scrolled through adjustments.
+     fn get_preferred_width(&self, _: &WidgetState) -> WidgetAxisSize {
+         if self.canvas().is_some() {
+@@ -229,7 +234,10 @@
+         if let Some(owner) = self.owner() {
+             for widget in owner.child_widgets() {
+                 if widget.is_effectively_visible() {
+-                    if let Err(error) = widget.draw(&event.context) {
++                    // Each child draws inside its own clip, as in every other container.
++                    if let Err(error) = crate::container::draw_raster_child(&widget, &event.context)
++                    {
++                        let error = WidgetClassError::ContainerDraw(Box::new(error));
+                         owner.retain_class_error(error.into());
+                     }
+                 }
+--- a/src/gdk_desktop.rs
++++ b/src/gdk_desktop.rs
+@@ -4971,6 +4971,26 @@
+         Ok(())
+     }
+ 
++    // A settings manager announced itself. It may publish the scale only later, so its window
++    // has to be watched before the settings are read.
++    async fn watch_new_settings_manager(&self) -> Result<(), GdkNativeDesktopError> {
++        use crate::x11_worker::X11Operation as O;
++        let Some(watch) = self.0.output_watch.get() else {
++            return Ok(());
++        };
++        let removed = self
++            .0
++            .worker
++            .submit(O::UnwatchOutputs(watch))
++            .map_err(|error| GdkNativeDesktopError::Worker(error.error))?
++            .await;
++        // A root event mask changed meanwhile keeps the current watch.
++        match removed {
++            Ok(_) => self.watch_output_changes().await,
++            Err(_) => Ok(()),
++        }
++    }
++
+     // One screen's monitors as refresh_outputs reads them, before identities are matched.
+     async fn observe_screen_monitors(
+         &self,
+@@ -11006,6 +11026,9 @@
+             .get()
+             .is_some_and(|watch| watch.matches(&event))
+         {
++            if matches!(event.kind, K::ClientMessage { .. }) {
++                self.watch_new_settings_manager().await?;
++            }
+             let options = self.0.output_options.borrow().clone();
+             self.refresh_outputs(options).await?;
+         }
+--- a/src/gdk_window.rs
++++ b/src/gdk_window.rs
+@@ -2444,12 +2444,14 @@
+     }
+ 
+     async fn configure(&self, geometry: X11WindowGeometry) -> Result<X11Request, GdkWindowError> {
++        let mut vacated = None;
+         if self.0.window_type.get() == GdkNativeWindowType::Child {
+             if let Some((last, request)) = self.0.raster.last_configured.get() {
+                 if last == geometry {
+                     self.live()?;
+                     return Ok(request);
+                 }
++                vacated = Some(last);
+             }
+         }
+         let window = self.native_window();
+@@ -2461,6 +2463,19 @@
+                 if self.0.window_type.get() == GdkNativeWindowType::Child {
+                     self.0.raster.last_configured.set(Some((geometry, request)));
+                 }
++                // As GDK does, the parent repaints what the child covered.
++                if let (Some(last), Some(parent)) = (vacated, self.logical_parent_window()) {
++                    let area = PixelRect::new(
++                        i64::from(last.x),
++                        i64::from(last.y),
++                        u32::from(last.width),
++                        u32::from(last.height),
++                    )
++                    .map_err(|_| GdkWindowError::CoordinateRange)?;
++                    if !parent.is_destroyed() {
++                        parent.invalidate_local_region(&GdkWindowRegion::new([area]))?;
++                    }
++                }
+                 Ok(request)
+             }
+             _ => Err(GdkWindowError::WrongReply),
+@@ -4898,6 +4913,14 @@
+             .detach())
+     }
+ 
++    /// Whether this Wayland window has GTK's shadow; the next shape write applies it.
++    pub(crate) fn set_client_shadow(&self, shown: bool) {
++        #[cfg(target_os = "linux")]
++        self.0.display.0.worker.set_wayland_shadow(self.native_window().id(), shown);
++        #[cfg(not(target_os = "linux"))]
++        let _ = shown;
++    }
++
+     /// Clip a native child window's bounding shape to a rounded rectangle at physical device
+     /// resolution so transparent corners outside CSS `border-radius` reveal underlying siblings.
+     pub(crate) fn queue_rounded_bounding_shape(
+@@ -6047,6 +6070,8 @@
+     gpu: RefCell<Option<GpuWindowSlot>>,
+     gpu_preference: Cell<Option<crate::gpu::GpuPreference>>,
+     gpu_applied: Cell<Option<crate::gpu::GpuPreference>>,
++    /// The last GPU frame failed.
++    gpu_failed: Cell<bool>,
+     gpu_epoch: Cell<u64>,
+     background: RefCell<Option<GdkBackgroundPattern>>,
+     invalidate: RefCell<Option<Rc<dyn Fn(&mut GdkWindowRegion)>>>,
+@@ -6937,8 +6962,8 @@
+         };
+         if !rendered {
+             self.0.raster.full_damage.set(true);
+-            *slot = Some(GpuWindowSlot::Disabled);
+         }
++        self.settle_gpu_slot(&mut slot, rendered);
+         rendered
+     }
+ 
+@@ -6963,12 +6988,19 @@
+                 .is_ok(),
+             _ => return false,
+         };
+-        if !presented {
+-            *slot = Some(GpuWindowSlot::Disabled);
+-        }
++        self.settle_gpu_slot(&mut slot, presented);
+         presented
+     }
+ 
++    /// A surface that had the GPU cannot show CPU pixels on Wayland, so one lost presenter is
++    /// created again for the next frame. Only a second failure in a row turns the GPU off.
++    fn settle_gpu_slot(&self, slot: &mut Option<GpuWindowSlot>, worked: bool) {
++        let failed_before = self.0.raster.gpu_failed.replace(!worked);
++        if !worked {
++            *slot = failed_before.then_some(GpuWindowSlot::Disabled);
++        }
++    }
++
+     fn cached_physical_bounds(&self) -> Option<(i32, i32, i32, i32)> {
+         let (x, y) = self
+             .0
+@@ -7196,7 +7228,7 @@
+                     clip: dst_rect,
+                     src_w: cw as u32,
+                     src_h: ch as u32,
+-                    pixels,
++                    pixels: crate::gpu::QuadPixels::Owned(pixels),
+                 });
+             }
+         }
+@@ -7588,11 +7620,16 @@
+     }
+ 
+     // An exposure is answered from the retained pixels or, without a finished picture, rendered.
++    // A window under many others, such as the rows of a long menu, exposes more rectangles than
++    // the request queue holds. The next frame then renders the region.
+     fn answer_exposed(&self, region: &GdkWindowRegion) -> Result<(), GdkWindowError> {
+-        if self.resend_retained(region)? {
+-            return Ok(());
++        match self.resend_retained(region) {
++            Ok(true) => Ok(()),
++            Ok(false) | Err(GdkWindowError::Worker(X11WorkerError::Backpressure)) => {
++                self.render_exposed(region)
++            }
++            Err(error) => Err(error),
+         }
+-        self.render_exposed(region)
+     }
+ 
+     fn render_exposed(&self, region: &GdkWindowRegion) -> Result<(), GdkWindowError> {
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -13,7 +13,7 @@
+ #[cfg(target_os = "linux")]
+ mod vulkan_shaders;
+ 
+-pub use scene::{GpuDrawList, GpuDrawOp};
++pub use scene::{GpuDrawList, GpuDrawOp, QuadPixels};
+ 
+ use crate::surface::RgbaPixel;
+ use std::fmt;
+--- a/src/gpu/opengl.rs
++++ b/src/gpu/opengl.rs
+@@ -9,7 +9,7 @@
+ 
+ #![allow(unsafe_code)]
+ 
+-use super::scene::{GpuDrawList, GpuDrawOp};
++use super::scene::{GpuDrawList, GpuDrawOp, QuadPixels};
+ use super::{GpuBackendKind, GpuDeviceInfo, GpuError};
+ use crate::geometry::PixelRect;
+ use crate::surface::RgbaPixel;
+@@ -96,6 +96,9 @@
+ type PfnEglMakeCurrent =
+     unsafe extern "C" fn(EglDisplay, EglSurface, EglSurface, EglContext) -> EglBool;
+ type PfnEglSwapBuffers = unsafe extern "C" fn(EglDisplay, EglSurface) -> EglBool;
++type PfnEglSwapBuffersWithDamage =
++    unsafe extern "C" fn(EglDisplay, EglSurface, *const EglInt, EglInt) -> EglBool;
++type PfnEglQueryString = unsafe extern "C" fn(EglDisplay, EglInt) -> *const c_char;
+ type PfnEglSwapInterval = unsafe extern "C" fn(EglDisplay, EglInt) -> EglBool;
+ type PfnEglGetProcAddress = unsafe extern "C" fn(*const c_char) -> *const c_void;
+ 
+@@ -199,6 +202,7 @@
+     destroy_context: PfnEglDestroyContext,
+     make_current: PfnEglMakeCurrent,
+     swap_buffers: PfnEglSwapBuffers,
++    swap_with_damage: Option<PfnEglSwapBuffersWithDamage>,
+ }
+ 
+ unsafe fn load_gl_sym<T: Copy>(
+@@ -219,6 +223,26 @@
+     Ok(unsafe { std::mem::transmute_copy(&ptr) })
+ }
+ 
++/// How many windows use each EGL display. On Wayland all windows of a process share one, and
++/// terminating it would take away the surfaces of the others as well.
++fn display_users() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<usize, usize>> {
++    static USERS: std::sync::Mutex<std::collections::BTreeMap<usize, usize>> =
++        std::sync::Mutex::new(std::collections::BTreeMap::new());
++    USERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
++}
++
++/// Terminate `display` with its last window.
++unsafe fn release_display(terminate: PfnEglTerminate, display: *mut c_void) {
++    let mut users = display_users();
++    match users.get_mut(&(display as usize)) {
++        Some(count) if *count > 1 => *count -= 1,
++        _ => {
++            users.remove(&(display as usize));
++            unsafe { terminate(display) };
++        }
++    }
++}
++
+ fn is_software_renderer(name: &str) -> bool {
+     let lower = name.to_ascii_lowercase();
+     lower.contains("llvmpipe") || lower.contains("softpipe") || lower.contains("swrast")
+@@ -515,6 +539,18 @@
+     u_viewport: c_int,
+ }
+ 
++/// An image drawn in more than one frame. The first frame uploads only what it shows,
++/// so one-off pictures never occupy texture memory.
++struct CachedImage {
++    image: std::sync::Weak<crate::image::ImagePixels>,
++    texture: c_uint,
++    used: u64,
++}
++
++/// Frames a texture stays without being drawn.
++const IMAGE_LIFETIME: u64 = 600;
++const MAX_IMAGE_SIDE: u32 = 8192;
++
+ pub(super) struct OpenGlWindow {
+     _egl_lib: Library,
+     _gl_lib: Library,
+@@ -543,8 +579,14 @@
+     fbo_w: u32,
+     fbo_h: u32,
+     fbo_valid: bool,
++    /// Drawn into the FBO since the last swap; `None` while the window needs all of it.
++    unpresented: Option<PixelRect>,
++    presented: bool,
++    presented_cuts: Vec<PixelRect>,
++    images: Vec<CachedImage>,
++    frame: u64,
+     atlas: GlyphAtlas,
+-    scratch: Vec<u8>,
++    rows: Vec<RgbaPixel>,
+     glyph_verts: Vec<f32>,
+ }
+ 
+@@ -720,6 +762,7 @@
+                 destroy_context: *egl_lib.get(b"eglDestroyContext\0").map_err(|e| GpuError(e.to_string()))?,
+                 make_current: *egl_lib.get(b"eglMakeCurrent\0").map_err(|e| GpuError(e.to_string()))?,
+                 swap_buffers: *egl_lib.get(b"eglSwapBuffers\0").map_err(|e| GpuError(e.to_string()))?,
++                swap_with_damage: None,
+             }
+         };
+         let gl = unsafe {
+@@ -771,7 +814,7 @@
+ 
+         let cleanup_target = |terminate_egl: bool| unsafe {
+             if terminate_egl && !target.egl_display.is_null() {
+-                (egl.terminate)(target.egl_display);
++                release_display(egl.terminate, target.egl_display);
+             }
+             if let Some(destroy) = target.wl_egl_destroy {
+                 if !target.wl_egl_window.is_null() {
+@@ -793,6 +836,7 @@
+             cleanup_target(false);
+             return Err(GpuError("eglInitialize failed".into()));
+         }
++        *display_users().entry(egl_display as usize).or_insert(0) += 1;
+         let _ = unsafe { bind_api(EGL_OPENGL_ES_API) };
+         let cfg_attrs = [
+             EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+@@ -866,8 +910,13 @@
+             fbo_w: 0,
+             fbo_h: 0,
+             fbo_valid: false,
++            unpresented: None,
++            presented: false,
++            presented_cuts: Vec::new(),
++            images: Vec::new(),
++            frame: 0,
+             atlas: GlyphAtlas::new(0),
+-            scratch: Vec::new(),
++            rows: Vec::new(),
+             glyph_verts: Vec::with_capacity(4096),
+         };
+ 
+@@ -875,6 +924,46 @@
+         Ok((win, info))
+     }
+ 
++    /// The variant that tells the display server which part of the window changed.
++    unsafe fn find_swap_with_damage(&self) -> Option<PfnEglSwapBuffersWithDamage> {
++        const EGL_EXTENSIONS: EglInt = 0x3055;
++        unsafe {
++            let query: PfnEglQueryString = *self._egl_lib.get(b"eglQueryString\0").ok()?;
++            let get_proc: PfnEglGetProcAddress = *self._egl_lib.get(b"eglGetProcAddress\0").ok()?;
++            let names = query(self.egl_display, EGL_EXTENSIONS);
++            if names.is_null() {
++                return None;
++            }
++            let names = CStr::from_ptr(names).to_string_lossy();
++            for (extension, symbol) in [
++                ("EGL_KHR_swap_buffers_with_damage", c"eglSwapBuffersWithDamageKHR"),
++                ("EGL_EXT_swap_buffers_with_damage", c"eglSwapBuffersWithDamageEXT"),
++            ] {
++                let address = get_proc(symbol.as_ptr());
++                if names.split(' ').any(|name| name == extension) && !address.is_null() {
++                    return Some(std::mem::transmute::<*const c_void, PfnEglSwapBuffersWithDamage>(address));
++                }
++            }
++        }
++        None
++    }
++
++    /// Present the whole back buffer; only `changed` differs from the previous frame.
++    unsafe fn swap(&self, changed: Option<PixelRect>, height: u32) -> EglBool {
++        unsafe {
++            if let (Some(swap), Some(r)) = (self.egl.swap_with_damage, changed) {
++                let rect = [
++                    r.x() as EglInt,
++                    (i64::from(height) - r.bottom()) as EglInt,
++                    r.width() as EglInt,
++                    r.height() as EglInt,
++                ];
++                return swap(self.egl_display, self.surface, rect.as_ptr(), 1);
++            }
++            (self.egl.swap_buffers)(self.egl_display, self.surface)
++        }
++    }
++
+     fn init_gl(
+         &mut self,
+         swap_interval: PfnEglSwapInterval,
+@@ -887,6 +976,7 @@
+                 return Err(GpuError("eglMakeCurrent failed".into()));
+             }
+             let _ = swap_interval(self.egl_display, 0);
++            self.egl.swap_with_damage = self.find_swap_with_damage();
+             let renderer_ptr = (self.gl.get_string)(GL_RENDERER);
+             let name = if renderer_ptr.is_null() {
+                 "OpenGL ES".to_owned()
+@@ -938,13 +1028,9 @@
+             self.img_texture = texs[1];
+             self.fbo_tex = texs[2];
+             let atlas_tex = texs[3];
++            (self.gl.active_texture)(GL_TEXTURE0);
+             for tex in texs {
+-                (self.gl.active_texture)(GL_TEXTURE0);
+-                (self.gl.bind_texture)(GL_TEXTURE_2D, tex);
+-                (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+-                (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+-                (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+-                (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++                self.bind_new_texture(tex);
+             }
+             self.atlas = GlyphAtlas::new(atlas_tex);
+             self.atlas.reset(&self.gl);
+@@ -1008,6 +1094,7 @@
+         self.fbo_w = width;
+         self.fbo_h = height;
+         self.fbo_valid = false;
++        self.presented = false;
+         Ok(())
+     }
+ 
+@@ -1030,6 +1117,12 @@
+             }
+             let result = (|| -> Result<(), GpuError> {
+                 self.ensure_fbo(w, h)?;
++                self.frame += 1;
++                self.retire_images();
++                if let Some(clip) = list.clip.intersection(PixelRect::new(0, 0, w, h).expect("window bounds")) {
++                    self.unpresented = Some(self.unpresented
++                        .map_or(clip, |old| super::scene::damage_bounds(old, clip)));
++                }
+                 (self.gl.bind_framebuffer)(GL_FRAMEBUFFER, self.fbo);
+                 (self.gl.viewport)(0, 0, w as c_int, h as c_int);
+                 (self.gl.enable)(GL_SCISSOR_TEST);
+@@ -1145,7 +1238,7 @@
+                             src_h,
+                             pixels,
+                         } => {
+-                            if *src_w > 0 && *src_h > 0 && !pixels.is_empty() {
++                            if *src_w > 0 && *src_h > 0 && pixels.covers(*src_w, *src_h) {
+                                 if let Some(sc) = clip.intersection(list.clip) {
+                                     set_scissor_top_down(&self.gl, sc, h);
+                                     self.draw_image_quad(wf, hf, *rect, *src_w, *src_h, pixels);
+@@ -1186,7 +1279,11 @@
+                     }
+                     (self.gl.disable)(GL_SCISSOR_TEST);
+                 }
+-                let ok = (self.egl.swap_buffers)(self.egl_display, self.surface);
++                let changed = self.unpresented.take()
++                    .filter(|_| self.presented && self.presented_cuts == cuts);
++                let ok = self.swap(changed, h);
++                self.presented = true;
++                self.presented_cuts = cuts.to_vec();
+                 if ok == EGL_FALSE {
+                     return Err(GpuError("eglSwapBuffers failed".into()));
+                 }
+@@ -1289,12 +1386,34 @@
+         rect: PixelRect,
+         src_w: u32,
+         src_h: u32,
+-        pixels: &[RgbaPixel],
++        pixels: &QuadPixels,
+     ) {
+-        self.scratch.clear();
+-        self.scratch.reserve(pixels.len() * 4);
+-        for px in pixels {
+-            self.scratch.extend_from_slice(&[px.red, px.green, px.blue, px.alpha]);
++        let (mut rect, mut size) = (rect, (src_w, src_h));
++        let mut texture = self.img_texture;
++        let mut upload = ptr::null();
++        match pixels {
++            QuadPixels::Owned(pixels) => upload = pixels.as_ptr(),
++            QuadPixels::Shared { image, x, y } => match unsafe { self.cached_image(image) } {
++                Some(cached) => {
++                    // The scissor keeps the visible part.
++                    let d = image.dimensions();
++                    texture = cached;
++                    size = (d.width(), d.height());
++                    rect = PixelRect::new(
++                        rect.x() - i64::from(*x), rect.y() - i64::from(*y), size.0, size.1,
++                    ).expect("image bounds");
++                }
++                None if (*x, *y, src_w, src_h)
++                    == (0, 0, image.dimensions().width(), image.dimensions().height()) =>
++                {
++                    upload = image.surface().pixels().as_ptr();
++                }
++                None => {
++                    self.rows.clear();
++                    self.rows.extend(pixels.rows(src_w, src_h).flatten());
++                    upload = self.rows.as_ptr();
++                }
++            },
+         }
+         let x0 = rect.x() as f32 / wf * 2.0 - 1.0;
+         let x1 = rect.right() as f32 / wf * 2.0 - 1.0;
+@@ -1308,22 +1427,83 @@
+         ];
+         unsafe {
+             (self.gl.active_texture)(GL_TEXTURE0);
+-            (self.gl.bind_texture)(GL_TEXTURE_2D, self.img_texture);
++            (self.gl.bind_texture)(GL_TEXTURE_2D, texture);
++            if !upload.is_null() {
++                self.upload_image(size, upload);
++            }
++            self.draw_textured_strip(&verts);
++        }
++    }
++
++    unsafe fn bind_new_texture(&self, texture: c_uint) {
++        unsafe {
++            (self.gl.bind_texture)(GL_TEXTURE_2D, texture);
++            (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++            (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++            (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++            (self.gl.tex_parameter_i)(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        }
++    }
++
++    unsafe fn upload_image(&self, (width, height): (u32, u32), pixels: *const RgbaPixel) {
++        unsafe {
+             (self.gl.tex_image_2d)(
+                 GL_TEXTURE_2D,
+                 0,
+                 GL_RGBA as c_int,
+-                src_w as c_int,
+-                src_h as c_int,
++                width as c_int,
++                height as c_int,
+                 0,
+                 GL_RGBA,
+                 GL_UNSIGNED_BYTE,
+-                self.scratch.as_ptr().cast(),
++                pixels.cast(),
+             );
+-            self.draw_textured_strip(&verts);
+         }
+     }
+ 
++    /// The texture of an image drawn before, uploading it on its second frame.
++    unsafe fn cached_image(&mut self, image: &std::sync::Arc<crate::image::ImagePixels>) -> Option<c_uint> {
++        let d = image.dimensions();
++        if d.width().max(d.height()) > MAX_IMAGE_SIDE {
++            return None;
++        }
++        let frame = self.frame;
++        let Some(cached) = self.images.iter_mut()
++            .find(|c| c.image.as_ptr() == std::sync::Arc::as_ptr(image))
++        else {
++            self.images.push(CachedImage {
++                image: std::sync::Arc::downgrade(image), texture: 0, used: frame,
++            });
++            return None;
++        };
++        if cached.texture == 0 && cached.used == frame {
++            return None;
++        }
++        cached.used = frame;
++        if cached.texture != 0 {
++            return Some(cached.texture);
++        }
++        unsafe {
++            (self.gl.gen_textures)(1, &mut cached.texture);
++            let texture = cached.texture;
++            (self.gl.active_texture)(GL_TEXTURE0);
++            self.bind_new_texture(texture);
++            self.upload_image((d.width(), d.height()), image.surface().pixels().as_ptr());
++            Some(texture)
++        }
++    }
++
++    unsafe fn retire_images(&mut self) {
++        let (gl, frame) = (&self.gl, self.frame);
++        self.images.retain(|c| {
++            let keep = c.image.strong_count() > 0 && frame - c.used < IMAGE_LIFETIME;
++            if !keep && c.texture != 0 {
++                unsafe { (gl.delete_textures)(1, &c.texture) };
++            }
++            keep
++        });
++    }
++
+     unsafe fn draw_textured_strip(&self, verts: &[f32; 16]) {
+         let stride = (4 * std::mem::size_of::<f32>()) as c_int;
+         let base = verts.as_ptr();
+@@ -1353,15 +1533,11 @@
+         height: u32,
+         alpha: bool,
+     ) -> Result<(), GpuError> {
+-        self.scratch.clear();
+-        self.scratch.reserve(pixels.len() * 4);
+-        for px in pixels {
+-            let p = if alpha || px.alpha == 255 {
+-                *px
+-            } else {
+-                px.source_over(RgbaPixel::BLACK)
+-            };
+-            self.scratch.extend_from_slice(&[p.red, p.green, p.blue, p.alpha]);
++        self.rows.clear();
++        let mut source = pixels.as_ptr();
++        if !alpha && !RgbaPixel::all_opaque(pixels) {
++            self.rows.extend(pixels.iter().map(|p| p.source_over(RgbaPixel::BLACK)));
++            source = self.rows.as_ptr();
+         }
+ 
+         unsafe {
+@@ -1385,7 +1561,7 @@
+                     0,
+                     GL_RGBA,
+                     GL_UNSIGNED_BYTE,
+-                    self.scratch.as_ptr().cast(),
++                    source.cast(),
+                 );
+                 self.tex_w = width;
+                 self.tex_h = height;
+@@ -1399,11 +1575,12 @@
+                     height as c_int,
+                     GL_RGBA,
+                     GL_UNSIGNED_BYTE,
+-                    self.scratch.as_ptr().cast(),
++                    source.cast(),
+                 );
+             }
+             self.draw_textured_strip(&FULLSCREEN_CPU_VERTS);
+             self.fbo_valid = false;
++            self.presented = false;
+             let ok = (self.egl.swap_buffers)(self.egl_display, self.surface);
+             (self.egl.make_current)(self.egl_display, ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
+             if ok == EGL_FALSE {
+@@ -1475,7 +1652,7 @@
+                 if !self.context.is_null() && !self.surface.is_null() {
+                     if (self.egl.make_current)(self.egl_display, self.surface, self.surface, self.context) != EGL_FALSE {
+                         let texs = [self.texture, self.img_texture, self.fbo_tex, self.atlas.texture];
+-                        for tex in texs {
++                        for tex in texs.into_iter().chain(self.images.iter().map(|c| c.texture)) {
+                             if tex != 0 {
+                                 (self.gl.delete_textures)(1, &tex);
+                             }
+@@ -1502,7 +1679,7 @@
+                         destroy(self.wl_egl_window);
+                     }
+                 }
+-                (self.egl.terminate)(self.egl_display);
++                release_display(self.egl.terminate, self.egl_display);
+             }
+             if let Some(close) = self.x_close_display {
+                 if !self.x_display.is_null() {
+--- a/src/gpu/scene.rs
++++ b/src/gpu/scene.rs
+@@ -41,10 +41,41 @@
+         clip: PixelRect,
+         src_w: u32,
+         src_h: u32,
+-        pixels: Vec<RgbaPixel>,
++        pixels: QuadPixels,
+     },
+ }
+ 
++/// Pixels of an image quad.
++#[derive(Clone, Debug)]
++pub enum QuadPixels {
++    Owned(Vec<RgbaPixel>),
++    /// A part of an unchanged image, from `x`, `y`. The renderer may keep the image.
++    Shared { image: std::sync::Arc<crate::image::ImagePixels>, x: u32, y: u32 },
++}
++
++impl QuadPixels {
++    pub(crate) fn rows(&self, width: u32, height: u32) -> impl Iterator<Item = &[RgbaPixel]> {
++        let (pixels, stride, first) = match self {
++            Self::Owned(pixels) => (pixels.as_slice(), width as usize, 0),
++            Self::Shared { image, x, y } => {
++                let stride = image.dimensions().width() as usize;
++                (image.surface().pixels(), stride, *y as usize * stride + *x as usize)
++            }
++        };
++        (0..height as usize).map(move |row| &pixels[first + row * stride..][..width as usize])
++    }
++
++    pub(crate) fn covers(&self, width: u32, height: u32) -> bool {
++        match self {
++            Self::Owned(pixels) => pixels.len() >= width as usize * height as usize,
++            Self::Shared { image, x, y } => {
++                let d = image.dimensions();
++                x + width <= d.width() && y + height <= d.height()
++            }
++        }
++    }
++}
++
+ /// Per-frame GPU 2D command list for a single native window paint pass.
+ #[derive(Clone, Debug)]
+ pub struct GpuDrawList {
+@@ -924,7 +955,7 @@
+                     *src_w <= 16 && *src_h <= 16,
+                     "icon buttons must draw directly on GPU (16x16 icon only, not {src_w}x{src_h} CPU fallback)"
+                 );
+-                assert!(pixels.iter().any(|p| p.alpha > 0));
++                assert!(pixels.rows(*src_w, *src_h).flatten().any(|p| p.alpha > 0));
+             }
+         }
+         // image_status (~43 glyphs) + "Send" (4 glyphs) + "Cancel" (6 glyphs) = >= 50 GPU glyphs
+--- a/src/gpu/vulkan.rs
++++ b/src/gpu/vulkan.rs
+@@ -158,7 +158,10 @@
+     device_id: u32,
+     device_type: u32,
+     device_name: [c_char; 256],
+-    _rest: [u8; 824 - 276],
++    _cache_uuid: [u8; 20],
++    _max_image_1d: u32,
++    max_image_2d: u32,
++    _rest: [u8; 824 - 304],
+ }
+ const _: () = assert!(size_of::<VkPhysicalDevicePropertiesRaw>() == 824);
+ 
+@@ -1361,6 +1364,13 @@
+         Ok(())
+     }
+ 
++    /// The longest side the device allows for a two-dimensional image.
++    pub(super) fn max_image_side(&self) -> u32 {
++        let mut props: VkPhysicalDevicePropertiesRaw = unsafe { zeroed() };
++        unsafe { (self.fns.get_physical_device_properties)(self.physical, &mut props) };
++        props.max_image_2d
++    }
++
+     pub(super) fn wait_previous_frame(&self) {
+         unsafe {
+             let _ = (self.fns.wait_for_fences)(self.device, 1, &self.in_flight, 1, u64::MAX);
+--- a/src/gpu/vulkan_2d.rs
++++ b/src/gpu/vulkan_2d.rs
+@@ -662,7 +662,7 @@
+     }
+ }
+ 
+-#[derive(Clone, Copy)]
++#[derive(Clone, Copy, Debug, PartialEq)]
+ struct AtlasSlot {
+     x: u32,
+     y: u32,
+@@ -670,6 +670,32 @@
+     h: u32,
+ }
+ 
++/// Places pictures in rows, one pixel apart, and returns the size that holds them.
++/// A picture that does not fit within `limit` gets no place.
++fn pack_images(sizes: &[(u32, u32)], start: (u32, u32), limit: u32) -> (Vec<Option<AtlasSlot>>, (u32, u32)) {
++    let fits = |side: u32| side > 0 && side <= limit.saturating_sub(2);
++    let widest = sizes.iter().filter(|(w, h)| fits(*w) && fits(*h)).map(|(w, _)| w + 2).max();
++    let width = start.0.max(widest.unwrap_or(0));
++    let (mut x, mut y, mut row, mut height) = (1, 1, 0, start.1);
++    let slots = sizes.iter().map(|&(w, h)| {
++        if !fits(w) || !fits(h) {
++            return None;
++        }
++        if x + w + 1 > width {
++            (x, y, row) = (1, y + row + 1, 0);
++        }
++        if y + h + 1 > limit {
++            return None;
++        }
++        let slot = AtlasSlot { x, y, w, h };
++        x += w + 1;
++        row = row.max(h);
++        height = height.max(y + h + 1);
++        Some(slot)
++    }).collect();
++    (slots, (width, height))
++}
++
+ pub(super) struct Vulkan2dState {
+     fns: Vk2dFns,
+     sampler: VkSampler,
+@@ -690,6 +716,7 @@
+     img_image: VkImage,
+     img_mem: VkDeviceMemory,
+     img_view: VkImageView,
++    img_size: (u32, u32),
+     img_initialized: bool,
+     rgba_view: VkImageView,
+     rgba_fb: VkFramebuffer,
+@@ -1164,6 +1191,7 @@
+             img_image,
+             img_mem,
+             img_view,
++            img_size: (IMAGE_ATLAS_DIM, IMAGE_ATLAS_DIM),
+             img_initialized: false,
+             rgba_view: 0,
+             rgba_fb: 0,
+@@ -1215,6 +1243,39 @@
+         }
+     }
+ 
++    /// Replaces the picture atlas with a larger one. No frame may be in flight.
++    fn grow_images(&mut self, win: &VulkanWindow, size: (u32, u32)) -> Result<(), GpuError> {
++        let (image, mem, view) =
++            create_atlas_image(win, &self.fns, size.0, size.1, VK_FORMAT_R8G8B8A8_UNORM)?;
++        let info = VkDescriptorImageInfo {
++            sampler: self.sampler,
++            image_view: view,
++            image_layout: VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
++        };
++        let write = VkWriteDescriptorSet {
++            s_type: VK_STYPE_WRITE_DESCRIPTOR_SET,
++            p_next: ptr::null(),
++            dst_set: self.desc_set,
++            dst_binding: 1,
++            dst_array_element: 0,
++            descriptor_count: 1,
++            descriptor_type: VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
++            p_image_info: &info,
++            p_buffer_info: ptr::null(),
++            p_texel_buffer_view: ptr::null(),
++        };
++        unsafe {
++            (self.fns.update_desc_sets)(win.device, 1, &write, 0, ptr::null());
++            (self.fns.destroy_image_view)(win.device, self.img_view, ptr::null());
++            (win.fns.destroy_image)(win.device, self.img_image, ptr::null());
++            (win.fns.free_memory)(win.device, self.img_mem, ptr::null());
++        }
++        (self.img_image, self.img_mem, self.img_view) = (image, mem, view);
++        self.img_size = size;
++        self.img_initialized = false;
++        Ok(())
++    }
++
+     pub(super) fn release_framebuffer(&mut self, device: VkDevice) {
+         unsafe {
+             if self.rgba_fb != 0 {
+@@ -1294,7 +1355,7 @@
+             let mut glyph_copies: Vec<(usize, AtlasSlot, &[u8])> = Vec::new();
+             let mut img_copies: Vec<(usize, AtlasSlot, usize)> = Vec::new();
+             let mut op_slots: Vec<Option<AtlasSlot>> = vec![None; list.ops.len()];
+-            let (mut img_cx, mut img_cy, mut img_rh) = (1u32, 1u32, 0u32);
++            let mut images: Vec<(usize, (u32, u32))> = Vec::new();
+ 
+             for (idx, op) in list.ops.iter().enumerate() {
+                 match op {
+@@ -1353,35 +1414,9 @@
+                         pixels,
+                         ..
+                     } => {
+-                        if *src_w == 0
+-                            || *src_h == 0
+-                            || *src_w + 2 > IMAGE_ATLAS_DIM
+-                            || *src_h + 2 > IMAGE_ATLAS_DIM
+-                            || pixels.len() < (*src_w as usize) * (*src_h as usize)
+-                        {
+-                            continue;
+-                        }
+-                        if img_cx + *src_w + 1 > IMAGE_ATLAS_DIM {
+-                            img_cx = 1;
+-                            img_cy += img_rh + 1;
+-                            img_rh = 0;
++                        if pixels.covers(*src_w, *src_h) {
++                            images.push((idx, (*src_w, *src_h)));
+                         }
+-                        if img_cy + *src_h + 1 > IMAGE_ATLAS_DIM {
+-                            continue;
+-                        }
+-                        let slot = AtlasSlot {
+-                            x: img_cx,
+-                            y: img_cy,
+-                            w: *src_w,
+-                            h: *src_h,
+-                        };
+-                        img_cx += *src_w + 1;
+-                        img_rh = img_rh.max(*src_h);
+-                        staging_bytes = (staging_bytes + 3) & !3;
+-                        let off = staging_bytes;
+-                        staging_bytes += (*src_w as usize) * (*src_h as usize) * 4;
+-                        img_copies.push((off, slot, idx));
+-                        op_slots[idx] = Some(slot);
+                     }
+                     _ => {}
+                 }
+@@ -1389,6 +1424,18 @@
+ 
+             // Wait for any previous frame BEFORE writing staging buffer!
+             win.wait_previous_frame();
++            let sizes: Vec<_> = images.iter().map(|(_, size)| *size).collect();
++            let (slots, size) = pack_images(&sizes, state.img_size, win.max_image_side());
++            if size != state.img_size {
++                state.grow_images(win, size)?;
++            }
++            for ((idx, (w, h)), slot) in images.into_iter().zip(slots) {
++                let Some(slot) = slot else { continue };
++                staging_bytes = (staging_bytes + 3) & !3;
++                img_copies.push((staging_bytes, slot, idx));
++                staging_bytes += w as usize * h as usize * 4;
++                op_slots[idx] = Some(slot);
++            }
+             if staging_bytes > 0 {
+                 win.ensure_staging(staging_bytes as VkDeviceSize)?;
+                 unsafe {
+@@ -1412,7 +1459,7 @@
+                                 win.staging_ptr.add(*off).cast::<u32>(),
+                                 count,
+                             );
+-                            for (word, px) in dst.iter_mut().zip(pixels[..count].iter()) {
++                            for (word, px) in dst.iter_mut().zip(pixels.rows(*src_w, *src_h).flatten()) {
+                                 *word = u32::from_ne_bytes([px.red, px.green, px.blue, px.alpha]);
+                             }
+                         }
+@@ -1616,7 +1663,7 @@
+                 },
+             };
+             let inv_glyph = 1.0 / GLYPH_ATLAS_DIM as f32;
+-            let inv_img = 1.0 / IMAGE_ATLAS_DIM as f32;
++            let inv_img = [state.img_size.0, state.img_size.1].map(|side| 1.0 / side as f32);
+             let rgba_f = |c: crate::surface::RgbaPixel| {
+                 [
+                     f32::from(c.red) / 255.0,
+@@ -1736,10 +1783,10 @@
+                                     fill: [1.0; 4],
+                                     border: [0.0; 4],
+                                     uv: [
+-                                        slot.x as f32 * inv_img,
+-                                        slot.y as f32 * inv_img,
+-                                        (slot.x + slot.w) as f32 * inv_img,
+-                                        (slot.y + slot.h) as f32 * inv_img,
++                                        slot.x as f32 * inv_img[0],
++                                        slot.y as f32 * inv_img[1],
++                                        (slot.x + slot.w) as f32 * inv_img[0],
++                                        (slot.y + slot.h) as f32 * inv_img[1],
+                                     ],
+                                     params: [wf, hf, 0.0, 2.0],
+                                 },
+@@ -1795,3 +1842,22 @@
+         res
+     }
+ }
++
++#[test]
++fn image_atlas_grows_for_pictures_larger_than_its_first_size() {
++    let first = (IMAGE_ATLAS_DIM, IMAGE_ATLAS_DIM);
++    let (slots, size) = pack_images(&[(48, 48), (100, 20)], first, 16384);
++    assert!(slots.iter().all(Option::is_some));
++    assert_eq!(size, first);
++
++    // Two full-screen pictures of a 4K monitor.
++    let (slots, size) = pack_images(&[(3840, 2160), (3840, 2160)], first, 16384);
++    assert_eq!(slots[0], Some(AtlasSlot { x: 1, y: 1, w: 3840, h: 2160 }));
++    assert_eq!(slots[1], Some(AtlasSlot { x: 1, y: 2162, w: 3840, h: 2160 }));
++    assert_eq!(size, (3842, 4323));
++
++    // The device limit is never exceeded, and an empty picture has no place.
++    let (slots, size) = pack_images(&[(3840, 2160), (5000, 10), (0, 4), (3840, 2160)], first, 4096);
++    assert!(slots[0].is_some() && slots[1..].iter().all(Option::is_none));
++    assert_eq!(size, (3842, 2162));
++}
+--- a/src/header_bar.rs
++++ b/src/header_bar.rs
+@@ -8,6 +8,7 @@
+ //! independent translation.
+ 
+ use crate::box_layout::BoxOrientation;
++use crate::container::CssBoxExtents;
+ use crate::geometry::{GeometryError, PixelRect};
+ use crate::identity::OwnerId;
+ use crate::layout::{LayoutError, MAX_PIXEL_COUNT, RequestedSize, distribute_natural_allocation};
+@@ -802,6 +803,8 @@
+             label.set_line_wrap(false)?;
+             label.set_single_line_mode(true)?;
+             label.set_ellipsize(TextEllipsizeMode::End)?;
++            let class = if index % TITLE_LABEL_COUNT == 0 { "title" } else { "subtitle" };
++            add_style_class(&label.widget(), class)?;
+             if index % TITLE_LABEL_COUNT == 0 {
+                 label.set_width_chars(HEADER_BAR_MIN_TITLE_CHARACTERS as i32)?;
+             }
+@@ -2244,7 +2247,7 @@
+                     WindowControlRequest::Close => ("close", "window-close-symbolic", "Close"),
+                 };
+                 let button = Button::new_empty();
+-                let image = named_menu_image(icon)?;
++                let image = title_button_image(icon)?;
+                 image.set_use_fallback(true).map_err(provider_error)?;
+                 image.widget().set_visible(true)?;
+                 button.set_image(Some(&image))?;
+@@ -2337,9 +2340,25 @@
+         self.0.borrow().upgrade().map(|inner| HeaderBar { inner })
+     }
+ 
+-    // Measurement failures fall back to an empty request, as class callbacks cannot fail.
+     fn measure(&self, axis: WidgetLayoutAxis, constraint: i32) -> WidgetAxisSize {
+-        let result = self.owner().and_then(|owner| {
++        let Some(owner) = self.owner() else {
++            return WidgetAxisSize {
++                minimum: 0,
++                natural: 0,
++            };
++        };
++        CssBoxExtents::measure_around(&owner.widget(), axis, constraint, |constraint| {
++            Self::measure_children(&owner, axis, constraint)
++        })
++    }
++
++    // Measurement failures fall back to an empty request, as class callbacks cannot fail.
++    fn measure_children(
++        owner: &HeaderBar,
++        axis: WidgetLayoutAxis,
++        constraint: i32,
++    ) -> WidgetAxisSize {
++        let result = (|| {
+             let mut capture = owner.capture_layout();
+             // The public Widget request wrapper applies this owner's adjustment.
+             capture.owner_layout = WidgetLayoutProperties::default();
+@@ -2347,7 +2366,7 @@
+             capture
+                 .measure(axis, constraint, header_bar_widget_request)
+                 .ok()
+-        });
++        })();
+         result.unwrap_or(WidgetAxisSize {
+             minimum: 0,
+             natural: 0,
+@@ -2356,6 +2375,22 @@
+ }
+ 
+ impl crate::widget::WidgetClass for HeaderBarWidgetClass {
++    fn draw_checked(
++        &self,
++        draw: &crate::widget::WidgetDraw,
++    ) -> Result<bool, crate::widget::WidgetClassError> {
++        crate::container::draw_css_box(&draw.widget, &draw.context, draw.widget.allocation())?;
++        crate::container::draw_container_children(draw)
++    }
++
++    fn map<'a>(&'a self, widget: &'a WidgetState) -> crate::widget::WidgetNativeClassFuture<'a> {
++        Box::pin(widget.map_container_default())
++    }
++
++    fn unmap<'a>(&'a self, widget: &'a WidgetState) -> crate::widget::WidgetNativeClassFuture<'a> {
++        Box::pin(widget.unmap_container_default())
++    }
++
+     fn get_request_mode(&self, _widget: &WidgetState) -> WidgetRequestMode {
+         WidgetRequestMode::WidthForHeight
+     }
+@@ -2383,7 +2418,7 @@
+             .owner()
+             .ok_or(crate::widget::WidgetClassError::InvalidRequest)?;
+         owner
+-            .allocate_widget_children(allocation)
++            .allocate_widget_children(CssBoxExtents::of(widget)?.content_box(allocation))
+             .map_err(|_| crate::widget::WidgetClassError::InvalidRequest)
+     }
+ 
+@@ -2432,6 +2467,13 @@
+         .map_err(provider_error)
+ }
+ 
++// The buttons keep GTK's own drawings whatever icon theme the desktop uses.
++fn title_button_image(name: &str) -> Result<crate::image::Image, HeaderBarError> {
++    let theme = Rc::new(crate::icon_theme::IconTheme::new());
++    crate::image::Image::new_from_icon_name(Some(name), crate::icon_set::IconSize::MENU, theme)
++        .map_err(provider_error)
++}
++
+ fn named_menu_image(name: &str) -> Result<crate::image::Image, HeaderBarError> {
+     crate::image::Image::new_from_named_resource(name, crate::icon_set::IconSize::MENU, None)
+         .map_err(provider_error)
+--- a/src/image.rs
++++ b/src/image.rs
+@@ -853,6 +853,11 @@
+                 let destination = target
+                     .pixel(x as u32, y as u32)
+                     .ok_or(SurfaceError::OutOfBounds)?;
++                // An empty pixel, as in a fresh group, takes the source unchanged.
++                if destination.alpha == 0 && profile == target_profile {
++                    target.set_pixel(x as u32, y as u32, source)?;
++                    continue;
++                }
+                 let result = ProfiledColor::from_pixel(source, profile).source_over(
+                     ProfiledColor::from_pixel(destination, target_profile),
+                     target_profile,
+--- a/src/list_box.rs
++++ b/src/list_box.rs
+@@ -12,6 +12,7 @@
+ use crate::accessibility::AccessibleRole;
+ use crate::adjustment::Adjustment;
+ use crate::box_layout::BoxOrientation;
++use crate::container::CssBoxExtents;
+ use crate::event_controller::{
+     ControllerError, EventController, EventControllerClass, EventControllerKey,
+     EventControllerMotion, PropagationPhase,
+@@ -2587,7 +2588,16 @@
+     }
+ 
+     fn measure(&self, axis: WidgetLayoutAxis, for_size: i32) -> WidgetAxisSize {
+-        let Some(child) = self.row().and_then(|row| row.child()) else {
++        let Some(row) = self.row() else {
++            return EMPTY_SIZE;
++        };
++        CssBoxExtents::measure_around(&row.widget(), axis, for_size, |for_size| {
++            Self::measure_child(&row, axis, for_size)
++        })
++    }
++
++    fn measure_child(row: &ListBoxRow, axis: WidgetLayoutAxis, for_size: i32) -> WidgetAxisSize {
++        let Some(child) = row.child() else {
+             return EMPTY_SIZE;
+         };
+         let state = child.widget_state();
+@@ -2656,11 +2666,12 @@
+         Box::pin(widget.unmap_container_default())
+     }
+ 
+-    // GtkBin's draw propagates to the child clipped to its clip area, then the drop highlight.
++    // The row's CSS box, then its child clipped to its clip area, then the drop highlight.
+     fn draw_checked(&self, draw: &crate::widget::WidgetDraw) -> Result<bool, WidgetClassError> {
+         let Some(row) = self.row() else {
+             return Ok(false);
+         };
++        crate::container::draw_css_box(&draw.widget, &draw.context, draw.widget.allocation())?;
+         crate::container::draw_container_children(draw)?;
+         if !row
+             .widget()
+@@ -2709,7 +2720,7 @@
+         let state = child.widget_state();
+         if state.is_visible() {
+             state.size_allocate_with_baseline(
+-                allocation,
++                CssBoxExtents::of(widget)?.content_box(allocation),
+                 crate::widget_layout::NO_WIDGET_BASELINE,
+             )?;
+         }
+@@ -2747,9 +2758,15 @@
+         let Some(list) = self.list() else {
+             return EMPTY_SIZE;
+         };
++        CssBoxExtents::measure_around(&list.widget(), axis, for_size, |for_size| {
++            Self::measure_rows(&list, axis, for_size)
++        })
++    }
++
++    fn measure_rows(list: &ListBox, axis: WidgetLayoutAxis, for_size: i32) -> WidgetAxisSize {
+         let vertical = axis == WidgetLayoutAxis::Vertical;
+         let for_size = if vertical && for_size < 0 {
+-            let width = self.measure(WidgetLayoutAxis::Horizontal, -1);
++            let width = Self::measure_rows(list, WidgetLayoutAxis::Horizontal, -1);
+             if width.minimum < 0 {
+                 return width;
+             }
+@@ -2909,11 +2926,12 @@
+         })
+     }
+ 
+-    // GtkContainer's draw: each drawable row in the window being painted, clipped to its clip.
++    // The list's CSS box, then each drawable row in the window being painted.
+     fn draw_checked(&self, draw: &crate::widget::WidgetDraw) -> Result<bool, WidgetClassError> {
+         if self.list().is_none() {
+             return Ok(false);
+         }
++        crate::container::draw_css_box(&draw.widget, &draw.context, draw.widget.allocation())?;
+         crate::container::draw_container_children(draw)
+     }
+ 
+@@ -2949,8 +2967,14 @@
+             list.configure_native()
+                 .map_err(|error| WidgetClassError::Native(Box::new(error)))?;
+         }
++        // Rows are placed in the list's own window, inside its CSS box.
++        let content = CssBoxExtents::of(widget)?.content_box(GdkRectangle {
++            x: 0,
++            y: 0,
++            ..allocation
++        });
+         let request = |state: &WidgetState| -> Result<i32, WidgetClassError> {
+-            let size = state.preferred_axis(WidgetLayoutAxis::Vertical, allocation.width)?;
++            let size = state.preferred_axis(WidgetLayoutAxis::Vertical, content.width)?;
+             if size.minimum < 0 {
+                 return Err(WidgetClassError::InvalidRequest);
+             }
+@@ -2959,9 +2983,9 @@
+         let allocate = |state: &WidgetState, y: i32, height: i32| {
+             state.size_allocate_with_baseline(
+                 GdkRectangle {
+-                    x: 0,
++                    x: content.x,
+                     y,
+-                    width: allocation.width,
++                    width: content.width,
+                     height,
+                 },
+                 crate::widget_layout::NO_WIDGET_BASELINE,
+@@ -2990,10 +3014,10 @@
+                 (entry.row.clone(), header)
+             })
+             .collect();
+-        let mut y = 0_i32;
++        let mut y = content.y;
+         if let Some(state) = placeholder.filter(WidgetState::is_child_visible) {
+             let minimum = request(&state)?;
+-            allocate(&state, y, allocation.height)?;
++            allocate(&state, y, content.height)?;
+             y = advance(y, minimum)?;
+         }
+         for (row, header) in rows {
+--- a/src/menu.rs
++++ b/src/menu.rs
+@@ -3967,6 +3967,8 @@
+     cycle_emissions: RefCell<Vec<Rc<Cell<bool>>>>,
+     take_focus_handlers: RefCell<Vec<HandlerId>>,
+     ordinary_grab: RefCell<Option<MenuOrdinaryGrab>>,
++    /// The seat that a menu bar grabbed for its open menus, GTK's have_xgrab.
++    seat_grab: RefCell<Option<crate::gdk_device::GdkSeat>>,
+     ignore_enter: Cell<bool>,
+     keyboard_mode: Cell<bool>,
+     in_unselectable_item: Cell<bool>,
+@@ -4080,6 +4082,7 @@
+                 cycle_emissions: RefCell::new(Vec::new()),
+                 take_focus_handlers: RefCell::new(Vec::new()),
+                 ordinary_grab: RefCell::new(None),
++                seat_grab: RefCell::new(None),
+                 ignore_enter: Cell::new(false),
+                 keyboard_mode: Cell::new(false),
+                 in_unselectable_item: Cell::new(false),
+@@ -4662,12 +4665,44 @@
+             self.0.pointer.set(pointer);
+             self.deselect_inner()?;
+             self.remove_ordinary_grab()?;
++            self.release_seat();
+             self.set_keyboard_mode(false);
+             self.update_mnemonics()?;
+         }
+         Ok(())
+     }
+ 
++    // The bar keeps one grab while the user moves between its menus. A press outside the
++    // application then reaches the bar, and changing menus causes no crossing events.
++    async fn grab_seat(&self, input: &MenuPopupInput) -> Result<(), MenuError> {
++        let seat = input
++            .device
++            .as_ref()
++            .and_then(crate::gdk_device::GdkDevice::get_seat);
++        let Some((window, seat)) = self.widget().get_window().zip(seat) else {
++            return Ok(());
++        };
++        if self.0.seat_grab.borrow().is_some() {
++            return Ok(());
++        }
++        menu_grab_on_window(&seat, &window).await?;
++        self.0.seat_grab.replace(Some(seat));
++        if !self.is_active() {
++            self.release_seat();
++        }
++        Ok(())
++    }
++
++    fn release_seat(&self) {
++        let Some(seat) = self.0.seat_grab.take() else {
++            return;
++        };
++        for device in [seat.get_pointer(), seat.get_keyboard()].into_iter().flatten() {
++            // A lost connection has already ended the grab.
++            let _ = device.ungrab(0);
++        }
++    }
++
+     fn activate_shell(&self) -> Result<(), MenuError> {
+         if !self.is_active() {
+             self.bump();
+@@ -7395,6 +7430,10 @@
+         while let Some(parent) = ancestor {
+             if parent.widget().get_mapped() {
+                 self.retire_grab_transfer();
++                if parent.as_menu().is_none() {
++                    // Without the grab the menu still works inside the application.
++                    let _ = parent.grab_seat(input).await;
++                }
+                 return Ok(None);
+             }
+             ancestor = parent.get_parent_shell();
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -2115,11 +2115,15 @@
+ menubar { background-color: #f6f6f7; color: #2e3436; border-bottom: 1px solid #dcdee2; padding: 0 6px; }
+ menubar > menuitem { border-radius: 6px; padding: 5px 10px; margin: 0 1px; }
+ menubar > menuitem:hover, menubar > menuitem:selected { background-color: #d8e5f8; color: #1e2226; }
+-.titlebar.default-decoration { background-color: #f3f4f6; color: #202329; border-bottom: 1px solid #d5d7dc; padding: 4px 8px; min-height: 32px; }
+-.titlebar.default-decoration .title { color: #202329; font-weight: bold; }
+-.titlebar.default-decoration button.titlebutton { background-color: #e4e6eb; color: #202329; border: 0; border-radius: 12px; min-width: 24px; min-height: 24px; padding: 0; }
+-.titlebar.default-decoration button.titlebutton:hover { background-color: #d3d7df; }
+-.titlebar.default-decoration button.titlebutton.close:hover { background-color: #e05252; color: #ffffff; }
++headerbar, .titlebar { padding: 0 6px; min-height: 46px; border: 0; border-bottom: 1px solid #bfb8b1; color: #2e3436; background-color: #dfdcd8; background-image: linear-gradient(to top, #dad6d2, #e1dedb); box-shadow: inset 0 1px rgba(255, 255, 255, 0.8); }
++headerbar:backdrop, .titlebar:backdrop { border-bottom-color: #d5d0cc; color: #929595; background-color: #f6f5f4; background-image: none; }
++headerbar .title { padding: 0 12px; font-weight: bold; }
++headerbar.default-decoration { min-height: 28px; padding: 4px; }
++button.titlebutton { border: 1px solid transparent; border-radius: 9999px; padding: 6px; margin: 0 2px; min-width: 0; min-height: 0; color: #2e3436; background-color: transparent; background-image: none; box-shadow: none; }
++button.titlebutton:backdrop { color: #929595; }
++button.titlebutton:hover { border-color: #cdc7c2; background-color: #f6f5f4; }
++button.titlebutton:active { border-color: #cdc7c2; background-color: #d6d1cd; }
++headerbar.default-decoration button.titlebutton { min-width: 26px; min-height: 26px; padding: 0; margin: 0; }
+ "#;
+ 
+ const BUILTIN_GTK4_DARK_CSS: &str = r#"
+@@ -2156,11 +2160,15 @@
+ menubar { background-color: #23262c; color: #eceff4; border-bottom: 1px solid #383d46; padding: 0 6px; }
+ menubar > menuitem { border-radius: 6px; padding: 5px 10px; margin: 0 1px; }
+ menubar > menuitem:hover, menubar > menuitem:selected { background-color: #294360; color: #ffffff; }
+-.titlebar.default-decoration { background-color: #2c3038; color: #eceff4; border-bottom: 1px solid #3c424d; padding: 4px 8px; min-height: 32px; }
+-.titlebar.default-decoration .title { color: #eceff4; font-weight: bold; }
+-.titlebar.default-decoration button.titlebutton { background-color: #3a3f4a; color: #eceff4; border: 0; border-radius: 12px; min-width: 24px; min-height: 24px; padding: 0; }
+-.titlebar.default-decoration button.titlebutton:hover { background-color: #4c5361; }
+-.titlebar.default-decoration button.titlebutton.close:hover { background-color: #d94b4b; color: #ffffff; }
++headerbar, .titlebar { padding: 0 6px; min-height: 46px; border: 0; border-bottom: 1px solid #070707; color: #eeeeec; background-color: #2b2b2b; background-image: linear-gradient(to top, #262626, #2b2b2b); box-shadow: inset 0 1px rgba(255, 255, 255, 0.07); }
++headerbar:backdrop, .titlebar:backdrop { border-bottom-color: #202020; color: #919190; background-color: #353535; background-image: none; }
++headerbar .title { padding: 0 12px; font-weight: bold; }
++headerbar.default-decoration { min-height: 28px; padding: 4px; }
++button.titlebutton { border: 1px solid transparent; border-radius: 9999px; padding: 6px; margin: 0 2px; min-width: 0; min-height: 0; color: #eeeeec; background-color: transparent; background-image: none; box-shadow: none; }
++button.titlebutton:backdrop { color: #919190; }
++button.titlebutton:hover { border-color: #1b1b1b; background-color: #353535; }
++button.titlebutton:active { border-color: #1b1b1b; background-color: #1e1e1e; }
++headerbar.default-decoration button.titlebutton { min-width: 26px; min-height: 26px; padding: 0; margin: 0; }
+ "#;
+ 
+ impl StyleBindingInner {
+--- a/src/style_context.rs
++++ b/src/style_context.rs
+@@ -2967,11 +2967,15 @@
+     scrollbar:hover slider { background-color: #687789; }
+     check { border-radius: 4px; }
+     progressbar trough, progressbar progress { border-radius: 50px; }
+-    .titlebar.default-decoration { background-color: #f3f4f6; color: #202329; border-bottom: 1px solid #d5d7dc; padding: 4px 8px; min-height: 32px; }
+-    .titlebar.default-decoration .title { color: #202329; font-weight: bold; }
+-    .titlebar.default-decoration button.titlebutton { background-color: #e4e6eb; color: #202329; border: 0; border-radius: 12px; min-width: 24px; min-height: 24px; padding: 0; }
+-    .titlebar.default-decoration button.titlebutton:hover { background-color: #d3d7df; }
+-    .titlebar.default-decoration button.titlebutton.close:hover { background-color: #e05252; color: #ffffff; }
++    headerbar, .titlebar { padding: 0 6px; min-height: 46px; border: 0; border-bottom: 1px solid #bfb8b1; color: #2e3436; background-color: #dfdcd8; background-image: linear-gradient(to top, #dad6d2, #e1dedb); box-shadow: inset 0 1px rgba(255, 255, 255, 0.8); }
++    headerbar:backdrop, .titlebar:backdrop { border-bottom-color: #d5d0cc; color: #929595; background-color: #f6f5f4; background-image: none; }
++    headerbar .title { padding: 0 12px; font-weight: bold; }
++    headerbar.default-decoration { min-height: 28px; padding: 4px; }
++    button.titlebutton { border: 1px solid transparent; border-radius: 9999px; padding: 6px; margin: 0 2px; min-width: 0; min-height: 0; color: #2e3436; background-color: transparent; background-image: none; box-shadow: none; }
++    button.titlebutton:backdrop { color: #929595; }
++    button.titlebutton:hover { border-color: #cdc7c2; background-color: #f6f5f4; }
++    button.titlebutton:active { border-color: #cdc7c2; background-color: #d6d1cd; }
++    headerbar.default-decoration button.titlebutton { min-width: 26px; min-height: 26px; padding: 0; margin: 0; }
+ ";
+ 
+ struct StyleEnvironmentInner {
+--- a/src/surface.rs
++++ b/src/surface.rs
+@@ -11,8 +11,9 @@
+ use std::error::Error;
+ use std::fmt;
+ 
+-/// Maximum pixels owned by one CPU surface, corresponding to 64 MiB of RGBA.
+-pub const MAX_SURFACE_PIXELS: u64 = 16_777_216;
++/// Maximum pixels owned by one CPU surface, corresponding to 128 MiB of RGBA. A window over a
++/// whole 4K screen that a compositor shows at 125 % is drawn at 200 % and needs 81 MiB.
++pub const MAX_SURFACE_PIXELS: u64 = 33_554_432;
+ /// Maximum value of an eight-bit color or alpha channel.
+ pub const MAX_COLOR_CHANNEL: u32 = u8::MAX as u32;
+ /// Number of eight-bit channels in a stored RGBA pixel.
+@@ -25,6 +26,8 @@
+ 
+ /// Straight RGBA in an unspecified encoding; compositing performs no gamma correction.
+ /// Rust layout supplies no external framebuffer ABI.
++// Byte order is part of the layout: rows go to GPU textures as they are.
++#[repr(C)]
+ #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+ pub struct RgbaPixel {
+     pub red: u8,
+@@ -415,6 +418,11 @@
+         })
+     }
+ 
++    pub(crate) fn into_pixels(self) -> Vec<RgbaPixel> {
++        self.pixels();
++        self.pixels.into_inner().unwrap()
++    }
++
+     fn pixels_mut(&mut self) -> &mut [RgbaPixel] {
+         if self.pixels.get_mut().is_none() {
+             self.pixels();
+--- a/src/wayland/ffi.rs
++++ b/src/wayland/ffi.rs
+@@ -598,6 +598,9 @@
+     pub wl_shm_pool_interface: *const WlInterface,
+     pub wl_buffer_interface: *const WlInterface,
+     pub wl_surface_interface: *const WlInterface,
++    pub wl_region_interface: *const WlInterface,
++    pub wl_subcompositor_interface: *const WlInterface,
++    pub wl_subsurface_interface: *const WlInterface,
+     pub wl_seat_interface: *const WlInterface,
+     pub wl_pointer_interface: *const WlInterface,
+     pub wl_keyboard_interface: *const WlInterface,
+@@ -681,6 +684,9 @@
+             let wl_shm_pool_interface = iface(b"wl_shm_pool_interface\0")?;
+             let wl_buffer_interface = iface(b"wl_buffer_interface\0")?;
+             let wl_surface_interface = iface(b"wl_surface_interface\0")?;
++            let wl_region_interface = iface(b"wl_region_interface\0")?;
++            let wl_subcompositor_interface = iface(b"wl_subcompositor_interface\0")?;
++            let wl_subsurface_interface = iface(b"wl_subsurface_interface\0")?;
+             let wl_seat_interface = iface(b"wl_seat_interface\0")?;
+             let wl_pointer_interface = iface(b"wl_pointer_interface\0")?;
+             let wl_keyboard_interface = iface(b"wl_keyboard_interface\0")?;
+@@ -713,6 +719,9 @@
+                 wl_shm_pool_interface,
+                 wl_buffer_interface,
+                 wl_surface_interface,
++                wl_region_interface,
++                wl_subcompositor_interface,
++                wl_subsurface_interface,
+                 wl_seat_interface,
+                 wl_pointer_interface,
+                 wl_keyboard_interface,
+@@ -952,3 +961,43 @@
+     event_count: 2,
+     events: ZWLR_LAYER_SURFACE_EVENTS.as_ptr(),
+ };
++
++// ---------------------------------------------------------------------------
++// xdg-output-unstable-v1: place and size of an output in the logical desktop
++// ---------------------------------------------------------------------------
++
++static ZXDG_OUTPUT_GET_TYPES: TypeList<2> = TypeList([&ZXDG_OUTPUT_V1_INTERFACE, ptr::null()]);
++
++static ZXDG_OUTPUT_MANAGER_REQUESTS: [WlMessage; 2] = [
++    WlMessage { name: c"destroy".as_ptr(), signature: c"".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++    WlMessage { name: c"get_xdg_output".as_ptr(), signature: c"no".as_ptr(), types: ZXDG_OUTPUT_GET_TYPES.0.as_ptr() },
++];
++
++pub(super) static ZXDG_OUTPUT_MANAGER_V1_INTERFACE: WlInterface = WlInterface {
++    name: c"zxdg_output_manager_v1".as_ptr(),
++    version: 3,
++    method_count: 2,
++    methods: ZXDG_OUTPUT_MANAGER_REQUESTS.as_ptr(),
++    event_count: 0,
++    events: ptr::null(),
++};
++
++static ZXDG_OUTPUT_REQUESTS: [WlMessage; 1] =
++    [WlMessage { name: c"destroy".as_ptr(), signature: c"".as_ptr(), types: NULL_TYPES.0.as_ptr() }];
++
++static ZXDG_OUTPUT_EVENTS: [WlMessage; 5] = [
++    WlMessage { name: c"logical_position".as_ptr(), signature: c"ii".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++    WlMessage { name: c"logical_size".as_ptr(), signature: c"ii".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++    WlMessage { name: c"done".as_ptr(), signature: c"".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++    WlMessage { name: c"name".as_ptr(), signature: c"2s".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++    WlMessage { name: c"description".as_ptr(), signature: c"2s".as_ptr(), types: NULL_TYPES.0.as_ptr() },
++];
++
++pub(super) static ZXDG_OUTPUT_V1_INTERFACE: WlInterface = WlInterface {
++    name: c"zxdg_output_v1".as_ptr(),
++    version: 3,
++    method_count: 1,
++    methods: ZXDG_OUTPUT_REQUESTS.as_ptr(),
++    event_count: 5,
++    events: ZXDG_OUTPUT_EVENTS.as_ptr(),
++};
+--- a/src/wayland/mod.rs
++++ b/src/wayland/mod.rs
+@@ -8,6 +8,7 @@
+ #![allow(unsafe_code)]
+ 
+ mod ffi;
++mod shadow;
+ mod shm;
+ 
+ use crate::accelerator::{
+@@ -56,7 +57,7 @@
+     XDG_WM_BASE_INTERFACE, XKB_KEYMAP_FORMAT_TEXT_V1, XKB_STATE_MODS_EFFECTIVE, XkbLib,
+     ZXDG_DECORATION_MANAGER_V1_INTERFACE, ZXDG_TOPLEVEL_DECORATION_V1_INTERFACE,
+     ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE, ZWLR_LAYER_SHELL_LAYER_TOP,
+-    ZWLR_LAYER_SHELL_V1_INTERFACE, ZWLR_LAYER_SURFACE_ANCHOR_BOTTOM, ZWLR_LAYER_SURFACE_ANCHOR_LEFT,
++    ZXDG_OUTPUT_MANAGER_V1_INTERFACE, ZXDG_OUTPUT_V1_INTERFACE, ZWLR_LAYER_SHELL_V1_INTERFACE, ZWLR_LAYER_SURFACE_ANCHOR_BOTTOM, ZWLR_LAYER_SURFACE_ANCHOR_LEFT,
+     ZWLR_LAYER_SURFACE_ANCHOR_RIGHT, ZWLR_LAYER_SURFACE_ANCHOR_TOP, ZWLR_LAYER_SURFACE_V1_INTERFACE,
+     close, fcntl, mmap, munmap, pipe2, poll, read,
+     wl_fixed_to_f64, write,
+@@ -87,6 +88,8 @@
+ struct WaylandSurfaceRegistryInner {
+     handles: HashMap<u32, WaylandSurfaceHandles>,
+     gpu_bound: HashSet<u32>,
++    /// Windows that show GTK's client-side shadow.
++    shadowed: HashSet<u32>,
+     server_decorations: bool,
+     frame_depth: usize,
+ }
+@@ -137,6 +140,7 @@
+         if let Ok(mut guard) = self.inner.lock() {
+             guard.handles.remove(&id);
+             guard.gpu_bound.remove(&id);
++            guard.shadowed.remove(&id);
+         }
+     }
+ 
+@@ -157,6 +161,20 @@
+             .unwrap_or(false)
+     }
+ 
++    pub fn set_shadow(&self, id: u32, shown: bool) {
++        if let Ok(mut guard) = self.inner.lock() {
++            if shown {
++                guard.shadowed.insert(id);
++            } else {
++                guard.shadowed.remove(&id);
++            }
++        }
++    }
++
++    fn has_shadow(&self, id: u32) -> bool {
++        self.inner.lock().is_ok_and(|guard| guard.shadowed.contains(&id))
++    }
++
+     pub fn set_server_decorations(&self, supported: bool) {
+         if let Ok(mut guard) = self.inner.lock() {
+             guard.server_decorations = supported;
+@@ -293,6 +311,7 @@
+ struct WlOutputInfo {
+     global_name: u32,
+     proxy: *mut WlProxy,
++    logical_proxy: *mut WlProxy,
+     x: i32,
+     y: i32,
+     width: i32,
+@@ -301,6 +320,8 @@
+     height_mm: i32,
+     refresh_mhz: i32,
+     scale: i32,
++    /// Place and size in the logical desktop; no size until the compositor tells.
++    logical: [i32; 4],
+     subpixel: u8,
+     make: Option<String>,
+     model: Option<String>,
+@@ -324,12 +345,16 @@
+     /// Panel window a popup belongs to; its position is relative to that panel.
+     layer_parent: Option<u32>,
+     configured: bool,
++    /// Configures sent before the compositor saw our unmap are void; acknowledging one is a
++    /// protocol error that closes the whole connection.
++    unmapping: bool,
+     pending_w: i32,
+     pending_h: i32,
+     activated: bool,
+     maximized: bool,
+     fullscreen: bool,
+     shm: ShmSurface,
++    shadow: Option<shadow::Shadow>,
+     scale: i32,
+     title: CString,
+     app_id: CString,
+@@ -460,6 +485,7 @@
+     display: *mut WlDisplay,
+     registry: *mut WlProxy,
+     compositor: *mut WlProxy,
++    subcompositor: *mut WlProxy,
+     shm: *mut WlProxy,
+     seat: *mut WlProxy,
+     pointer: *mut WlProxy,
+@@ -515,6 +541,8 @@
+     /// Window holding a keyboard grab (an open menu); keys go to it.
+     keyboard_grab_win: Option<u32>,
+     pointer_grab_win: Option<u32>,
++    /// Surface of the last button press, until a key is pressed.
++    last_press_win: Option<u32>,
+     active_cursor_id: Option<u32>,
+     axis_accum_v: f64,
+     axis_accum_h: f64,
+@@ -528,6 +556,9 @@
+     surfaces: WaylandSurfaceRegistry,
+     clipboard: WaylandClipboardBridge,
+     output_watch: Option<X11OutputWatch>,
++    /// Bounds and scale of the outputs the toolkit was last told about.
++    announced_outputs: Vec<([i32; 4], i32)>,
++    xdg_output_mgr: *mut WlProxy,
+ }
+ 
+ impl WaylandState {
+@@ -584,8 +615,12 @@
+ 
+     fn screen_dimensions(&self) -> (u16, u16, u16, u16) {
+         if let Some(out) = self.outputs.first() {
+-            let w = out.width.clamp(640, i32::from(u16::MAX)) as u16;
+-            let h = out.height.clamp(480, i32::from(u16::MAX)) as u16;
++            let far = |side: usize| {
++                let bounds = self.outputs.iter().map(|out| self.output_bounds(out));
++                bounds.map(|b| b[side] + b[side + 2]).max().unwrap_or(0)
++            };
++            let w = far(0).clamp(640, i32::from(u16::MAX)) as u16;
++            let h = far(1).clamp(480, i32::from(u16::MAX)) as u16;
+             let wm = out.width_mm.clamp(100, i32::from(u16::MAX)) as u16;
+             let hm = out.height_mm.clamp(100, i32::from(u16::MAX)) as u16;
+             (w, h, wm, hm)
+@@ -594,11 +629,126 @@
+         }
+     }
+ 
+-    fn primary_scale(&self) -> i32 {
+-        self.outputs
+-            .first()
+-            .map(|o| o.scale.max(1))
+-            .unwrap_or(1)
++    fn watch_logical_output(&mut self, output: *mut WlProxy) {
++        if self.xdg_output_mgr.is_null() {
++            return;
++        }
++        let mut args = [WlArgument::new_id(), WlArgument::obj(output.cast())];
++        let logical = unsafe {
++            self.wl
++                .create(self.xdg_output_mgr, 1, &ZXDG_OUTPUT_V1_INTERFACE, &mut args)
++        };
++        let Some(out) = self.outputs.iter_mut().find(|out| out.proxy == output) else {
++            return;
++        };
++        out.logical_proxy = logical;
++        if !logical.is_null() {
++            let state: *mut Self = self;
++            unsafe {
++                (self.wl.proxy_add_dispatcher)(
++                    logical,
++                    xdg_output_dispatcher,
++                    state.cast(),
++                    ptr::null_mut(),
++                );
++            }
++        }
++    }
++
++    /// Announces new output sizes and scales. Windows keep their logical size: the scale is
++    /// changed here, before the compositor's own configure is read, so that a new size is never
++    /// combined with the old scale.
++    fn outputs_changed(&mut self) {
++        let scale = self.common_scale();
++        let now: Vec<_> = self
++            .outputs
++            .iter()
++            .map(|out| (self.output_bounds(out), scale))
++            .collect();
++        if std::mem::replace(&mut self.announced_outputs, now.clone()) == now {
++            return;
++        }
++        let (width, height, ..) = self.screen_dimensions();
++        if let Some(root) = self.windows.get_mut(&ROOT_WINDOW_ID) {
++            root.geometry.width = width;
++            root.geometry.height = height;
++        }
++        if let Some(watch) = self.output_watch {
++            self.push_event(watch.screen_change());
++        }
++        let ids: Vec<u32> = self.windows.keys().copied().collect();
++        for id in ids {
++            self.rescale_surface(id, scale);
++        }
++    }
++
++    fn rescale_surface(&mut self, win_id: u32, scale: i32) {
++        let Some(entry) = self.windows.get_mut(&win_id) else {
++            return;
++        };
++        let Some(role) = entry.role.as_mut().filter(|role| role.scale != scale) else {
++            return;
++        };
++        let previous = std::mem::replace(&mut role.scale, scale).max(1);
++        let configured = role.configured;
++        if configured {
++            let edge = |edge: u16| {
++                let edge = i32::from(edge) / previous * scale;
++                edge.clamp(1, i32::from(u16::MAX)) as u16
++            };
++            entry.geometry.width = edge(entry.geometry.width);
++            entry.geometry.height = edge(entry.geometry.height);
++        }
++        self.apply_surface_scale_and_geometry(win_id, configured);
++        self.sync_shadow(win_id);
++        if self.pointer_surface_win == Some(win_id) {
++            let cursor = self.active_cursor_id.take();
++            self.apply_wayland_cursor(cursor);
++        }
++        if configured {
++            self.announce_geometry(win_id, true);
++        }
++    }
++
++    /// Tells the toolkit the size and place of a window, and whether all of it needs drawing.
++    fn announce_geometry(&mut self, win_id: u32, expose: bool) {
++        let Some(entry) = self.windows.get(&win_id) else {
++            return;
++        };
++        let (geometry, override_redirect) = (entry.geometry, entry.override_redirect);
++        self.push_event(X11EventKind::Configure {
++            event_window: win_id,
++            window: win_id,
++            above_sibling: 0,
++            geometry,
++            border_width: 0,
++            override_redirect,
++        });
++        if expose {
++            self.push_event(X11EventKind::Expose {
++                window: win_id,
++                x: 0,
++                y: 0,
++                width: geometry.width,
++                height: geometry.height,
++                remaining: 0,
++            });
++        }
++    }
++
++    /// The scale of all windows. The compositor shrinks them on outputs with a smaller one.
++    fn common_scale(&self) -> i32 {
++        let scales = self.outputs.iter().map(|o| o.scale.max(1));
++        scales.max().unwrap_or(1)
++    }
++
++    /// The part of the desktop an output shows, in the pixels windows are drawn with. That is
++    /// more than the screen has when the compositor scales by a fraction.
++    fn output_bounds(&self, out: &WlOutputInfo) -> [i32; 4] {
++        match out.logical {
++            [_, _, 0, _] | [_, _, _, 0] => [out.x, out.y, out.width.max(1), out.height.max(1)],
++            logical => logical.map(|edge| edge.saturating_mul(self.common_scale())),
++        }
+     }
+ 
+     fn intern_atom_bytes(&mut self, bytes: &[u8]) -> u32 {
+@@ -824,7 +974,7 @@
+             .and_then(|id| self.windows.get(&id))
+             .and_then(|w| w.role.as_ref())
+             .map(|r| r.scale.max(1))
+-            .unwrap_or_else(|| self.primary_scale());
++            .unwrap_or_else(|| self.common_scale());
+ 
+         let scale = if unsafe { (self.wl.proxy_get_version)(self.cursor_surface) } >= 3 {
+             scale
+@@ -1020,7 +1170,7 @@
+                 "Wayland compositor lacks wl_compositor or xdg_wm_base",
+             ));
+         }
+-        let scale = self.primary_scale();
++        let scale = self.common_scale();
+         let wl_surface = unsafe {
+             let mut args = [WlArgument::new_id()];
+             self.wl
+@@ -1222,12 +1372,14 @@
+                 grabbed: false,
+                 layer_parent: popup_panel,
+                 configured: false,
++                unmapping: false,
+                 pending_w: 0,
+                 pending_h: 0,
+                 activated: false,
+                 maximized: false,
+                 fullscreen: false,
+                 shm: ShmSurface::default(),
++                shadow: None,
+                 scale,
+                 title: CString::default(),
+                 app_id: CString::default(),
+@@ -1259,9 +1411,12 @@
+         let (x, y) = (i32::from(geometry.x), i32::from(geometry.y));
+         self.outputs
+             .iter()
+-            .find(|o| x >= o.x && y >= o.y && x < o.x + o.width.max(1) && y < o.y + o.height.max(1))
++            .find(|out| {
++                let [ox, oy, w, h] = self.output_bounds(out);
++                x >= ox && y >= oy && x < ox + w && y < oy + h
++            })
+             .or(self.outputs.first())
+-            .map(|o| (o.proxy, [o.x, o.y, o.width.max(1), o.height.max(1)]))
++            .map(|out| (out.proxy, self.output_bounds(out)))
+     }
+ 
+     /// Give a dock window a layer-shell panel role on the output under its geometry.
+@@ -1278,7 +1433,7 @@
+         let exclusive = entry.role.as_ref().map_or(0, |r| r.exclusive);
+         let output = self.output_for(geometry).map_or(ptr::null_mut(), |o| o.0);
+         self.destroy_surface_role(win_id);
+-        let scale = self.primary_scale();
++        let scale = self.common_scale();
+         let wl_surface = unsafe {
+             let mut args = [WlArgument::new_id()];
+             self.wl.create(self.compositor, 0, self.wl.wl_surface_interface, &mut args)
+@@ -1321,12 +1476,14 @@
+                 grabbed: false,
+                 layer_parent: None,
+                 configured: false,
++                unmapping: false,
+                 pending_w: 0,
+                 pending_h: 0,
+                 activated: false,
+                 maximized: false,
+                 fullscreen: false,
+                 shm: ShmSurface::default(),
++                shadow: None,
+                 scale,
+                 title: CString::default(),
+                 app_id: CString::default(),
+@@ -1359,7 +1516,7 @@
+             .outputs
+             .iter()
+             .find(|o| o.proxy == role.layer_output)
+-            .map(|o| [o.x, o.y, o.width.max(1), o.height.max(1)])
++            .map(|out| self.output_bounds(out))
+             .or_else(|| self.output_for(g).map(|o| o.1))
+             .unwrap_or([0, 0, i32::from(g.width), i32::from(g.height)]);
+         let (x, y, w, h) = (i32::from(g.x) - ox, i32::from(g.y) - oy, i32::from(g.width), i32::from(g.height));
+@@ -1467,6 +1624,61 @@
+         }
+     }
+ 
++    /// States a window asks for before it is shown: X11 reads them from the property, the
++    /// compositor needs requests ahead of the first commit.
++    fn request_states(&mut self, win_id: u32, atoms: &[u8]) {
++        let [full, tall] = [&b"_NET_WM_STATE_FULLSCREEN"[..], b"_NET_WM_STATE_MAXIMIZED_VERT"]
++            .map(|name| self.intern_atom_bytes(name).to_le_bytes())
++            .map(|atom| atoms.chunks_exact(4).any(|given| given == atom));
++        let Some(role) = self.windows.get(&win_id).and_then(|entry| entry.role.as_ref()) else {
++            return;
++        };
++        if role.xdg_toplevel.is_null() {
++            return;
++        }
++        if tall {
++            unsafe { self.wl.call(role.xdg_toplevel, 9, &mut []) };
++        }
++        if full {
++            let mut output = [WlArgument::obj(ptr::null_mut())];
++            unsafe { self.wl.call(role.xdg_toplevel, 11, &mut output) };
++        }
++    }
++
++    /// Shows, updates or removes the shadow of a window with its own title bar.
++    fn sync_shadow(&mut self, win_id: u32) {
++        let globals = shadow::Globals {
++            compositor: self.compositor,
++            subcompositor: self.subcompositor,
++            shm: self.shm,
++        };
++        let shown = self.surfaces.has_shadow(win_id);
++        let Some(entry) = self.windows.get_mut(&win_id) else {
++            return;
++        };
++        let geometry = entry.geometry;
++        let Some(role) = entry.role.as_mut() else {
++            return;
++        };
++        let shown = shown
++            && !role.xdg_toplevel.is_null()
++            && !globals.subcompositor.is_null()
++            && !globals.shm.is_null()
++            && !role.maximized
++            && !role.fullscreen;
++        if !shown {
++            if let Some(shadow) = role.shadow.take() {
++                shadow.destroy(&self.wl);
++            }
++            return;
++        }
++        let scale = role.scale.max(1);
++        let size = [geometry.width, geometry.height].map(|edge| (i32::from(edge) / scale).max(1));
++        role.shadow
++            .get_or_insert_with(|| shadow::Shadow::new(&self.wl, &globals, role.wl_surface))
++            .draw(&self.wl, &globals, (size[0], size[1], scale, role.activated));
++    }
++
+     fn synthesize_property_reply(
+         &mut self,
+         win_id: u32,
+@@ -1540,6 +1752,65 @@
+         }
+     }
+ 
++    /// Tell a grabbing menu about a press outside it, which X11 reports through the grab.
++    fn press_outside(&mut self, win_id: u32) {
++        let (time_ms, mods) = (self.last_time_ms, self.current_modifiers());
++        for kind in [X11InputKind::ButtonPress, X11InputKind::ButtonRelease] {
++            self.push_event(X11EventKind::Input(X11InputEvent {
++                kind, detail: 1, time_ms, root: ROOT_WINDOW_ID, window: win_id, child: 0,
++                root_x: -1, root_y: -1, x: -1, y: -1, state: mods, same_screen: true,
++            }));
++        }
++    }
++
++    fn popup_dismissed(&mut self, win_id: u32) {
++        // A grabbing menu learns that on X11 from a press outside it; send the same.
++        if self.windows.get(&win_id).and_then(|e| e.role.as_ref()).is_some_and(|r| r.grabbed) {
++            self.press_outside(win_id);
++        }
++        if let Some(entry) = self.windows.get_mut(&win_id) {
++            entry.mapped = false;
++        }
++        if self.pointer_grab_win == Some(win_id) {
++            self.pointer_grab_win = None;
++        }
++        self.push_event(X11EventKind::Unmap {
++            event_window: win_id,
++            window: win_id,
++            from_configure: false,
++        });
++    }
++
++    /// Close the popups of a window that is about to hide, the topmost first. A compositor
++    /// that hides a panel while a popup holds the keyboard never gives it back to a window.
++    fn close_popups(&mut self, parent: u32) {
++        while let Some(popup) = self.windows.iter()
++            .find(|&(&id, ref e)| id != parent && e.role.as_ref().is_some_and(|r| !r.xdg_popup.is_null()
++                && (r.layer_parent == Some(parent) || e.transient_for == Some(parent))))
++            .map(|(&id, _)| id)
++        {
++            self.close_popups(popup);
++            self.popup_dismissed(popup);
++            self.destroy_surface_role(popup);
++        }
++    }
++
++    /// The compositor keeps a menu open when the press lands on the panel it belongs to.
++    /// Opening another menu from there closes it.
++    fn dismiss_other_menus(&mut self, win_id: u32) {
++        let panel = self.windows.get(&win_id).and_then(|e| e.role.as_ref()?.layer_parent);
++        if panel.is_none() || self.last_press_win != panel {
++            return;
++        }
++        let others: Vec<u32> = self.windows.iter()
++            .filter(|&(&id, e)| id != win_id
++                && e.role.as_ref().is_some_and(|r| r.grabbed && r.layer_parent == panel))
++            .map(|(&id, _)| id).collect();
++        for id in others {
++            self.popup_dismissed(id);
++        }
++    }
++
+     /// A panel has no keyboard focus. While one of its menus holds a keyboard grab the
+     /// panel takes the keyboard, and keys go to the menu as they do on X11.
+     fn grab_keyboard(&mut self, win_id: u32) {
+@@ -1548,39 +1819,66 @@
+         }
+         self.release_keyboard_grab();
+         self.keyboard_grab_win = Some(win_id);
+-        self.set_panel_keyboard(win_id, 1);
++        let panel = self.windows.get(&win_id).and_then(|e| e.role.as_ref()?.layer_parent);
++        self.settle_panel_keyboard(panel);
+         // X11 gives the grabbing window focus.
+         self.push_event(X11EventKind::Focus { window: win_id, focused: true, detail: 3, mode: 0 });
+     }
+ 
+     fn release_keyboard_grab(&mut self) {
+         if let Some(win_id) = self.keyboard_grab_win.take() {
+-            self.set_panel_keyboard(win_id, 0);
++            let panel = self.windows.get(&win_id).and_then(|e| e.role.as_ref()?.layer_parent);
++            self.settle_panel_keyboard(panel);
+             self.push_event(X11EventKind::Focus { window: win_id, focused: false, detail: 3, mode: 0 });
+         }
+     }
+ 
+-    fn set_panel_keyboard(&self, popup: u32, interactivity: u32) {
+-        let Some(panel) = self.windows.get(&popup).and_then(|e| e.role.as_ref()?.layer_parent) else { return };
+-        let Some(role) = self.windows.get(&panel).and_then(|e| e.role.as_ref()) else { return };
++    /// Give the panel the keyboard while one of its menus holds a grab, and return it after
++    /// the last one closed. The compositor ignores focus changes while any popup grab lives,
++    /// so a return sent earlier would be lost and leave every application without keys.
++    fn settle_panel_keyboard(&mut self, panel: Option<u32>) {
++        let Some(role) = panel.and_then(|id| self.windows.get(&id)?.role.as_ref()) else { return };
+         if role.layer_surface.is_null() {
+             return;
+         }
++        let holds = |id: u32| self.windows.get(&id).and_then(|e| e.role.as_ref())
++            .is_some_and(|r| r.layer_parent == panel);
++        let interactivity = u32::from(self.keyboard_grab_win.is_some_and(holds));
++        if interactivity == 0
++            && self.windows.values().filter_map(|e| e.role.as_ref())
++                .any(|r| r.grabbed && r.layer_parent == panel)
++        {
++            return;
++        }
+         unsafe {
+             let mut a = [WlArgument::uint(interactivity)];
+             self.wl.call(role.layer_surface, 4, &mut a);
+             self.wl.call(role.wl_surface, 6, &mut []);
+         }
++        // Tell the panel now: a compositor with no window to focus sends no leave.
++        if interactivity == 0
++            && let Some(panel) = panel
++        {
++            self.update_keyboard_focus(panel, false);
++        }
++    }
++
++    fn unmapping(&self, win_id: Option<&u32>) -> bool {
++        win_id.and_then(|id| self.windows.get(id)?.role.as_ref()).is_some_and(|r| r.unmapping)
+     }
+ 
+     fn destroy_surface_role(&mut self, win_id: u32) {
+         if self.keyboard_grab_win == Some(win_id) {
+             self.release_keyboard_grab();
+         }
++        let panel = self.windows.get(&win_id).and_then(|e| e.role.as_ref()?.layer_parent);
+         self.surfaces.remove(win_id);
+         if let Some(entry) = self.windows.get_mut(&win_id) {
+             if let Some(mut role) = entry.role.take() {
+                 role.shm.destroy_slots(&self.wl);
++                if let Some(shadow) = role.shadow.take() {
++                    shadow.destroy(&self.wl);
++                }
+                 self.surface_to_win.remove(&(role.wl_surface as usize));
+                 self.xdg_surface_to_win.remove(&(role.xdg_surface as usize));
+                 if !role.xdg_toplevel.is_null() {
+@@ -1615,6 +1913,7 @@
+                 }
+             }
+         }
++        self.settle_panel_keyboard(panel);
+         if self.pointer_surface_win == Some(win_id) {
+             self.pointer_surface_win = None;
+             self.pointer_hover_win = None;
+@@ -1837,7 +2136,7 @@
+             manager: None,
+             final_manager: None,
+             serial: None,
+-            window_scale: ScaleFactor::new(self.primary_scale().max(1) as u32, 1).ok(),
++            window_scale: ScaleFactor::new(self.common_scale().max(1) as u32, 1).ok(),
+             stable_owner: true,
+             bytes: Arc::from([]),
+             error: None,
+@@ -1883,11 +2182,10 @@
+             });
+         } else {
+             for (idx, out) in self.outputs.iter().enumerate() {
+-                let w = out.width.max(1) as u32;
+-                let h = out.height.max(1) as u32;
+-                let bounds = PixelRect::new(i64::from(out.x), i64::from(out.y), w, h)
++                let [x, y, w, h] = self.output_bounds(out);
++                let bounds = PixelRect::new(i64::from(x), i64::from(y), w as u32, h as u32)
+                     .unwrap_or_else(|_| PixelRect::new(0, 0, 1920, 1080).unwrap());
+-                let scale = ScaleFactor::new(out.scale.max(1) as u32, 1).unwrap_or_default();
++                let scale = ScaleFactor::new(self.common_scale() as u32, 1).unwrap_or_default();
+                 let id = X11OutputId::from_parts(self.owner, ROOT_WINDOW_ID, out.global_name);
+                 let name = out
+                     .name
+@@ -1908,7 +2206,7 @@
+                     rotation: 1,
+                     current_transform: [65_536, 0, 0, 0, 65_536, 0, 0, 0, 65_536],
+                     scale,
+-                    scale_source: if out.scale > 1 {
++                    scale_source: if self.common_scale() > 1 {
+                         X11OutputScaleSource::DesktopDefault
+                     } else {
+                         X11OutputScaleSource::DefaultPolicy
+@@ -2021,6 +2319,13 @@
+                     )
+                 };
+             }
++            "wl_subcompositor" if state.subcompositor.is_null() => {
++                state.subcompositor = unsafe {
++                    state
++                        .wl
++                        .bind(registry, name, state.wl.wl_subcompositor_interface, version.min(1))
++                };
++            }
+             "wl_shm" if state.shm.is_null() => {
+                 state.shm = unsafe {
+                     state
+@@ -2072,6 +2377,18 @@
+                     )
+                 };
+             }
++            "zxdg_output_manager_v1" if state.xdg_output_mgr.is_null() => {
++                state.xdg_output_mgr = unsafe {
++                    state.wl.bind(
++                        registry,
++                        name,
++                        &ZXDG_OUTPUT_MANAGER_V1_INTERFACE,
++                        version.min(3),
++                    )
++                };
++                let outputs: Vec<_> = state.outputs.iter().map(|out| out.proxy).collect();
++                outputs.into_iter().for_each(|output| state.watch_logical_output(output));
++            }
+             "zwlr_layer_shell_v1" if state.layer_shell.is_null() => {
+                 state.layer_shell = unsafe {
+                     state
+@@ -2099,6 +2416,7 @@
+                     state.outputs.push(WlOutputInfo {
+                         global_name: name,
+                         proxy,
++                        logical_proxy: ptr::null_mut(),
+                         x: 0,
+                         y: 0,
+                         width: 1920,
+@@ -2107,6 +2425,7 @@
+                         height_mm: 286,
+                         refresh_mhz: 60_000,
+                         scale: 1,
++                        logical: [0; 4],
+                         subpixel: 0,
+                         make: None,
+                         model: None,
+@@ -2120,6 +2439,7 @@
+                             ptr::null_mut(),
+                         );
+                     }
++                    state.watch_logical_output(proxy);
+                 }
+             }
+             _ => {}
+@@ -2184,6 +2504,7 @@
+                 out.refresh_mhz = unsafe { (*args.add(3)).i };
+             }
+         }
++        2 => state.outputs_changed(),
+         3 => {
+             // scale(factor)
+             out.scale = unsafe { (*args.add(0)).i }.max(1);
+@@ -2200,6 +2521,34 @@
+     0
+ }
+ 
++unsafe extern "C" fn xdg_output_dispatcher(
++    implementation: *const c_void,
++    target: *mut c_void,
++    opcode: u32,
++    _msg: *const WlMessage,
++    args: *mut WlArgument,
++) -> c_int {
++    if implementation.is_null() {
++        return 0;
++    }
++    let state = unsafe { &mut *(implementation as *mut WaylandState) };
++    let known = |out: &&mut WlOutputInfo| out.logical_proxy == target.cast();
++    let Some(out) = state.outputs.iter_mut().find(known) else {
++        return 0;
++    };
++    // logical_position(x, y), logical_size(width, height), done()
++    match opcode {
++        0 | 1 => {
++            let at = opcode as usize * 2;
++            out.logical[at] = unsafe { (*args.add(0)).i };
++            out.logical[at + 1] = unsafe { (*args.add(1)).i };
++        }
++        2 => state.outputs_changed(),
++        _ => {}
++    }
++    0
++}
++
+ unsafe extern "C" fn wl_surface_dispatcher(
+     implementation: *const c_void,
+     target: *mut c_void,
+@@ -2217,24 +2566,7 @@
+     if opcode == 2 {
+         // preferred_buffer_scale(factor)
+         let factor = unsafe { (*args.add(0)).i }.max(1);
+-        let mut changed = false;
+-        let mut configured = false;
+-        if let Some(entry) = state.windows.get_mut(&win_id) {
+-            if let Some(role) = entry.role.as_mut() {
+-                if role.scale != factor {
+-                    role.scale = factor;
+-                    changed = true;
+-                    configured = role.configured;
+-                }
+-            }
+-        }
+-        if changed {
+-            state.apply_surface_scale_and_geometry(win_id, configured);
+-            if state.pointer_surface_win == Some(win_id) {
+-                let cursor = state.active_cursor_id.take();
+-                state.apply_wayland_cursor(cursor);
+-            }
+-        }
++        state.rescale_surface(win_id, factor);
+     }
+     0
+ }
+@@ -2251,6 +2583,9 @@
+     }
+     let state = unsafe { &mut *(implementation as *mut WaylandState) };
+     let serial = unsafe { (*args.add(0)).u };
++    if state.unmapping(state.xdg_surface_to_win.get(&(target as usize))) {
++        return 0;
++    }
+     // Always acknowledge configure promptly (required by xdg-shell protocol!).
+     unsafe {
+         let mut ack = [WlArgument::uint(serial)];
+@@ -2275,6 +2610,9 @@
+     }
+     let state = unsafe { &mut *(implementation as *mut WaylandState) };
+     let (serial, width, height) = unsafe { ((*args.add(0)).u, (*args.add(1)).u, (*args.add(2)).u) };
++    if state.unmapping(state.layer_surface_to_win.get(&(target as usize))) {
++        return 0;
++    }
+     unsafe {
+         let mut ack = [WlArgument::uint(serial)];
+         state.wl.call(target.cast(), 6, &mut ack);
+@@ -2292,7 +2630,7 @@
+ 
+ /// Apply a compositor configure (xdg or layer surface) and tell the toolkit.
+ fn surface_configured(state: &mut WaylandState, win_id: u32) {
+-    let (geom, override_redirect, expose_dims) = {
++    let (override_redirect, resized) = {
+         let Some(entry) = state.windows.get_mut(&win_id) else {
+             return;
+         };
+@@ -2313,36 +2651,16 @@
+         entry.geometry.height = nh;
+         let first = !role.configured;
+         role.configured = true;
+-        (
+-            entry.geometry,
+-            entry.override_redirect,
+-            (first || previous != (nw, nh)).then_some((nw, nh)),
+-        )
++        (entry.override_redirect, first || previous != (nw, nh))
+     };
+     // A focus-only xdg configure has already been acknowledged. Sending
+     // a synthetic resize here invalidates the live backing surface on Alt-Tab.
+-    if expose_dims.is_none() && !override_redirect {
++    if !resized && !override_redirect {
+         return;
+     }
+     state.apply_surface_scale_and_geometry(win_id, true);
+-    state.push_event(X11EventKind::Configure {
+-        event_window: win_id,
+-        window: win_id,
+-        above_sibling: 0,
+-        geometry: geom,
+-        border_width: 0,
+-        override_redirect,
+-    });
+-    if let Some((w, h)) = expose_dims {
+-        state.push_event(X11EventKind::Expose {
+-            window: win_id,
+-            x: 0,
+-            y: 0,
+-            width: w,
+-            height: h,
+-            remaining: 0,
+-        });
+-    }
++    state.sync_shadow(win_id);
++    state.announce_geometry(win_id, resized);
+ }
+ 
+ unsafe extern "C" fn xdg_toplevel_dispatcher(
+@@ -2402,6 +2720,7 @@
+                 }
+             }
+             if wm_state_changed {
++                state.sync_shadow(win_id);
+                 let atom = state.intern_atom_bytes(b"_NET_WM_STATE");
+                 let time_ms = state.last_time_ms;
+                 state.push_event(X11EventKind::PropertyChanged {
+@@ -2466,28 +2785,7 @@
+         }
+         1 => {
+             // popup_done() -> compositor dismissed the popup (outside click / Escape).
+-            // A grabbing menu learns that on X11 from a press outside it; send the same.
+-            let grabbed = state.windows.get(&win_id).and_then(|e| e.role.as_ref()).is_some_and(|r| r.grabbed);
+-            if grabbed {
+-                let (time_ms, mods) = (state.last_time_ms, state.current_modifiers());
+-                for kind in [X11InputKind::ButtonPress, X11InputKind::ButtonRelease] {
+-                    state.push_event(X11EventKind::Input(X11InputEvent {
+-                        kind, detail: 1, time_ms, root: ROOT_WINDOW_ID, window: win_id, child: 0,
+-                        root_x: -1, root_y: -1, x: -1, y: -1, state: mods, same_screen: true,
+-                    }));
+-                }
+-            }
+-            if let Some(entry) = state.windows.get_mut(&win_id) {
+-                entry.mapped = false;
+-            }
+-            if state.pointer_grab_win == Some(win_id) {
+-                state.pointer_grab_win = None;
+-            }
+-            state.push_event(X11EventKind::Unmap {
+-                event_window: win_id,
+-                window: win_id,
+-                from_configure: false,
+-            });
++            state.popup_dismissed(win_id);
+         }
+         _ => {}
+     }
+@@ -2673,12 +2971,14 @@
+             };
+             if pressed {
+                 state.pointer_buttons_mask |= bit;
++                state.last_press_win = state.pointer_surface_win;
+                 if let Some(id) = state.pointer_surface_win {
+                     state.pointer_presses.insert(x_btn, (id, time_ms, serial));
+                 }
+             } else {
++                // The press stays known: a click may end before the program asks to move its window,
++                // and GDK sends that request too.
+                 state.pointer_buttons_mask &= !bit;
+-                state.pointer_presses.remove(&x_btn);
+             }
+             if let Some(surface_win) = state.pointer_surface_win {
+                 let scale = state
+@@ -2871,6 +3171,7 @@
+             let pressed = unsafe { (*args.add(3)).u } == WL_KEYBOARD_KEY_STATE_PRESSED;
+             state.last_input_serial = serial;
+             state.last_time_ms = time_ms;
++            state.last_press_win = None;
+             let x11_keycode = (evdev_key.saturating_add(8)).min(255) as u8;
+             if let Some(focus_win) = state.keyboard_grab_win.or(state.keyboard_focus_win).or(state.pointer_surface_win) {
+                 let mods = state.current_modifiers();
+@@ -3174,6 +3475,9 @@
+             if !s.keyboard.is_null() {
+                 s.wl.call_destroy(s.keyboard, 0);
+             }
++            if !s.subcompositor.is_null() {
++                s.wl.call_destroy(s.subcompositor, 0);
++            }
+             if !s.decoration_mgr.is_null() {
+                 s.wl.call_destroy(s.decoration_mgr, 0);
+             }
+@@ -3222,6 +3526,7 @@
+             display,
+             registry: ptr::null_mut(),
+             compositor: ptr::null_mut(),
++            subcompositor: ptr::null_mut(),
+             shm: ptr::null_mut(),
+             seat: ptr::null_mut(),
+             pointer: ptr::null_mut(),
+@@ -3269,6 +3574,7 @@
+             keyboard_focus_win: None,
+             keyboard_grab_win: None,
+             pointer_grab_win: None,
++            last_press_win: None,
+             active_cursor_id: None,
+             axis_accum_v: 0.0,
+             axis_accum_h: 0.0,
+@@ -3278,6 +3584,8 @@
+             surfaces,
+             clipboard,
+             output_watch: None,
++            announced_outputs: Vec::new(),
++            xdg_output_mgr: ptr::null_mut(),
+         });
+         state.seed_predefined_atoms();
+ 
+@@ -3431,6 +3739,9 @@
+             if let Some(role) = &mut entry.role {
+                 if entry.mapped && role.configured && !state.surfaces.is_gpu_bound(id) {
+                     let _ = role.shm.retry_pending(&state.wl, state.shm, role.wl_surface, role.scale);
++                    if let Some(shadow) = role.shadow.as_mut() {
++                        shadow.retry(&state.wl, state.shm);
++                    }
+                 }
+             }
+         }
+@@ -3660,6 +3971,11 @@
+                     let state_ptr: *mut WaylandState = &mut *self.state;
+                     self.state.make_layer_role(window.id(), state_ptr);
+                 }
++                if let Replace { name, data, .. } = &operation
++                    && name.as_bytes() == b"_NET_WM_STATE"
++                {
++                    self.state.request_states(window.id(), data.encoded());
++                }
+                 let parent = match operation {
+                     Replace { name, data, .. } if name.as_bytes() == b"WM_TRANSIENT_FOR" => {
+                         Some(data.encoded().try_into().ok().map(u32::from_le_bytes))
+@@ -3799,6 +4115,7 @@
+                         .and_then(|e| e.role.as_ref())
+                         .is_some_and(|r| r.layer_parent.is_some() && !r.configured && !r.grabbed)
+                 {
++                    self.state.dismiss_other_menus(id);
+                     self.state.grab_keyboard(id);
+                     let (seat, serial) = (self.state.seat, self.state.last_input_serial);
+                     if let Some(role) = self.state.windows.get_mut(&id)
+@@ -3836,6 +4153,7 @@
+                 }
+                 if !needs_commit.is_null() {
+                     self.state.apply_surface_scale_and_geometry(id, was_configured);
++                    self.state.sync_shadow(id);
+                     unsafe {
+                         // Initial empty commit triggers compositor's xdg_surface.configure!
+                         self.state.wl.call(needs_commit, 6, &mut []);
+@@ -3887,6 +4205,7 @@
+                 }
+                 if sync_surface {
+                     self.state.apply_surface_scale_and_geometry(id, set_geom);
++                    self.state.sync_shadow(id);
+                     self.state.commit_layer(id);
+                 }
+                 Ok(R::Configured(self.state.next_request(12)))
+@@ -4351,7 +4670,9 @@
+                     .ok_or(X11Error::Invalid("unknown Wayland ancestor"))?;
+                 let win_w = u32::from(entry.geometry.width).max(1);
+                 let win_h = u32::from(entry.geometry.height).max(1);
+-                let alpha = entry.alpha || entry.override_redirect;
++                // A window with a shadow has round corners, which need a transparent buffer.
++                let alpha =
++                    entry.alpha || entry.override_redirect || s.surfaces.has_shadow(anc_id);
+                 let role = entry
+                     .role
+                     .as_mut()
+@@ -4714,6 +5035,10 @@
+                     });
+                 Ok(N::Property(reply))
+             }
++            X11NativeDesktopOperation::ShapeSet { window, .. } => {
++                self.state.sync_shadow(window.id());
++                Ok(N::Done)
++            }
+             X11NativeDesktopOperation::Version(_) => Ok(N::Version(None)),
+             X11NativeDesktopOperation::StoreClipboard { .. } => Ok(N::ClipboardStore(false)),
+             _ => Ok(N::Done),
+@@ -4736,16 +5061,20 @@
+                 Ok(C::Done)
+             }
+             X11CoreWindowOperation::Unmap => {
++                self.state.close_popups(id);
+                 // A dismissed xdg_popup cannot be mapped again.
+                 if self.state.windows.get(&id).and_then(|e| e.role.as_ref())
+                     .is_some_and(|role| !role.xdg_popup.is_null())
+                 {
+                     self.state.destroy_surface_role(id);
+                 }
++                let mut detached = false;
+                 if let Some(entry) = self.state.windows.get_mut(&id) {
+                     entry.mapped = false;
+-                    if let Some(role) = entry.role.as_ref() {
++                    if let Some(role) = entry.role.as_mut() {
+                         if !role.wl_surface.is_null() {
++                            detached = true;
++                            role.unmapping = true;
+                             unsafe {
+                                 // Detach buffer + commit hides the Wayland surface.
+                                 let mut a = [
+@@ -4759,6 +5088,13 @@
+                         }
+                     }
+                 }
++                if detached {
++                    // Everything read before this returns predates the unmap.
++                    unsafe { (self.state.wl.display_roundtrip)(self.state.display) };
++                    if let Some(role) = self.state.windows.get_mut(&id).and_then(|e| e.role.as_mut()) {
++                        role.unmapping = false;
++                    }
++                }
+                 Ok(C::Sent(self.state.next_request(10)))
+             }
+             X11CoreWindowOperation::Move { x, y } => {
+@@ -4781,6 +5117,7 @@
+                 }
+                 if sync_surface {
+                     self.state.apply_surface_scale_and_geometry(id, set_geom);
++                    self.state.sync_shadow(id);
+                 }
+                 Ok(C::Sent(self.state.next_request(12)))
+             }
+@@ -4803,6 +5140,22 @@
+                 }
+                 Ok(C::Sent(self.state.next_request(7)))
+             }
++            X11CoreWindowOperation::Stack { sibling, mode } => {
++                let above = matches!(mode, crate::x11::X11StackMode::Above);
++                let parent = self.state.windows.get(&id).map(|e| e.parent);
++                if let Some(p) = parent.and_then(|p| self.state.windows.get_mut(&p)) {
++                    if p.children.contains(&id) {
++                        p.children.retain(|&c| c != id);
++                        // The topmost child is the last one.
++                        let edge = if above { p.children.len() } else { 0 };
++                        let at = sibling
++                            .and_then(|s| p.children.iter().position(|&c| c == s.id()))
++                            .map_or(edge, |i| i + usize::from(above));
++                        p.children.insert(at, id);
++                    }
++                }
++                Ok(C::Sent(self.state.next_request(12)))
++            }
+             X11CoreWindowOperation::Geometry => {
+                 let geom = self
+                     .state
+--- a/src/wayland/shadow.rs
++++ b/src/wayland/shadow.rs
+@@ -0,0 +1,180 @@
++//! GTK's window shadow and border on Wayland: four click-through subsurfaces around a window
++//! that draws its own title bar. The compositor clips nothing and counts none of it as window.
++
++#![allow(unsafe_code)]
++
++use super::ffi::{WaylandClientLib, WlArgument, WlProxy};
++use super::shm::ShmSurface;
++use crate::surface::RgbaPixel;
++
++/// Logical reach of the shadow, and the corner radius it follows at the top.
++const REACH: i32 = 16;
++const RADIUS: i32 = 8;
++/// GTK's decoration rules: offset, spread, blur and opacity, then the opacity of the border.
++const ACTIVE: [f64; 5] = [3.0, 1.0, 9.0, 0.5, 0.23];
++const BACKDROP: [f64; 5] = [2.0, 2.0, 6.0, 0.2, 0.18];
++
++struct Side {
++    surface: *mut WlProxy,
++    subsurface: *mut WlProxy,
++    shm: ShmSurface,
++}
++
++/// The logical window size, buffer scale and focus that the shadow was drawn for.
++type Drawn = (i32, i32, i32, bool);
++
++pub(super) struct Shadow {
++    sides: Vec<Side>,
++    drawn: Option<Drawn>,
++}
++
++pub(super) struct Globals {
++    pub compositor: *mut WlProxy,
++    pub subcompositor: *mut WlProxy,
++    pub shm: *mut WlProxy,
++}
++
++impl Shadow {
++    pub(super) fn new(wl: &WaylandClientLib, globals: &Globals, parent: *mut WlProxy) -> Self {
++        let sides = (0..4).filter_map(|_| side(wl, globals, parent)).collect();
++        Self { sides, drawn: None }
++    }
++
++    /// Follows the window. The change shows together with the window's next frame.
++    pub(super) fn draw(&mut self, wl: &WaylandClientLib, globals: &Globals, next: Drawn) {
++        if self.drawn == Some(next) {
++            return;
++        }
++        self.drawn = Some(next);
++        let (width, height, scale, active) = next;
++        for (side, [x, y, w, h]) in self.sides.iter_mut().zip(strips(width, height)) {
++            let pixels = pixels([x, y, w, h], [width, height], scale, active);
++            let size = [w, h].map(|edge| (edge * scale) as u32);
++            unsafe { wl.call(side.subsurface, 1, &mut [WlArgument::int(x), WlArgument::int(y)]) };
++            let _ = side.shm.present_rect(
++                wl, globals.shm, side.surface, size[0], size[1], scale, true, false, false,
++                &pixels, size[0], size[1], 0, 0,
++            );
++        }
++    }
++
++    pub(super) fn retry(&mut self, wl: &WaylandClientLib, shm: *mut WlProxy) {
++        let scale = self.drawn.map_or(1, |drawn| drawn.2);
++        for side in &mut self.sides {
++            let _ = side.shm.retry_pending(wl, shm, side.surface, scale);
++        }
++    }
++
++    pub(super) fn destroy(mut self, wl: &WaylandClientLib) {
++        for side in &mut self.sides {
++            side.shm.destroy_slots(wl);
++            unsafe {
++                wl.call_destroy(side.subsurface, 0);
++                wl.call_destroy(side.surface, 0);
++            }
++        }
++    }
++}
++
++fn side(wl: &WaylandClientLib, globals: &Globals, parent: *mut WlProxy) -> Option<Side> {
++    unsafe {
++        let mut args = [WlArgument::new_id()];
++        let surface = wl.create(globals.compositor, 0, wl.wl_surface_interface, &mut args);
++        if surface.is_null() {
++            return None;
++        }
++        let mut args = [
++            WlArgument::new_id(),
++            WlArgument::obj(surface.cast()),
++            WlArgument::obj(parent.cast()),
++        ];
++        let subsurface =
++            wl.create(globals.subcompositor, 1, wl.wl_subsurface_interface, &mut args);
++        if subsurface.is_null() {
++            wl.call_destroy(surface, 0);
++            return None;
++        }
++        wl.call(subsurface, 3, &mut [WlArgument::obj(parent.cast())]);
++        // An empty input region lets clicks through to what is below.
++        let mut args = [WlArgument::new_id()];
++        let region = wl.create(globals.compositor, 1, wl.wl_region_interface, &mut args);
++        if !region.is_null() {
++            wl.call(surface, 5, &mut [WlArgument::obj(region.cast())]);
++            wl.call_destroy(region, 0);
++        }
++        Some(Side { surface, subsurface, shm: ShmSurface::default() })
++    }
++}
++
++/// Top, bottom, left and right in logical window coordinates. The top one also reaches below
++/// the window's rounded corners.
++fn strips(width: i32, height: i32) -> [[i32; 4]; 4] {
++    let full = width + 2 * REACH;
++    let middle = (height - RADIUS).max(1);
++    [
++        [-REACH, -REACH, full, REACH + RADIUS],
++        [-REACH, height, full, REACH],
++        [-REACH, RADIUS, REACH, middle],
++        [width, RADIUS, REACH, middle],
++    ]
++}
++
++fn pixels([x, y, w, h]: [i32; 4], window: [i32; 2], scale: i32, active: bool) -> Vec<RgbaPixel> {
++    let [offset, spread, blur, shade, border] = if active { ACTIVE } else { BACKDROP };
++    let [width, height] = window.map(f64::from);
++    let at = |start: i32, count: i32| {
++        (0..count * scale)
++            .map(move |step| f64::from(start) + (f64::from(step) + 0.5) / f64::from(scale))
++    };
++    let along = |start, count, from: f64, to: f64| -> Vec<f64> {
++        at(start, count).map(|point| edge(point - from, blur) - edge(point - to, blur)).collect()
++    };
++    let across = along(x, w, -spread, width + spread);
++    let down = along(y, h, offset - spread, height + offset + spread);
++    let mut result = Vec::with_capacity(across.len() * down.len());
++    for (py, down) in at(y, h).zip(&down) {
++        for (px, across) in at(x, w).zip(&across) {
++            let line = ((1.0 - distance([px, py], [width, height])) * f64::from(scale) + 0.5)
++                .clamp(0.0, 1.0);
++            let alpha = 1.0 - (1.0 - shade * across * down) * (1.0 - border * line);
++            result.push(RgbaPixel::new(0, 0, 0, (alpha * 255.0).round() as u8));
++        }
++    }
++    result
++}
++
++/// How much of a blurred edge has passed at this distance behind it; the logistic curve is
++/// within one percent of the Gaussian that CSS asks for, whose deviation is half the blur.
++fn edge(distance: f64, blur: f64) -> f64 {
++    1.0 / (1.0 + (-1.702 * distance / (blur / 2.0)).exp())
++}
++
++/// Distance outside the window, whose top corners are round.
++fn distance([x, y]: [f64; 2], [width, height]: [f64; 2]) -> f64 {
++    let radius = f64::from(RADIUS);
++    let side = (radius - x).max(x - (width - radius));
++    if y < radius && side > 0.0 {
++        return side.hypot(radius - y) - radius;
++    }
++    (-x).max(x - width).max(-y).max(y - height)
++}
++
++#[test]
++fn shadow_fades_outward_and_has_a_border() {
++    let window = [100, 60];
++    let strips = strips(window[0], window[1]);
++    let left = pixels(strips[2], window, 1, true);
++    let row = &left[20 * REACH as usize..21 * REACH as usize];
++    assert!(row.windows(2).all(|pair| pair[0].alpha <= pair[1].alpha));
++    assert!(row[0].alpha <= 1);
++    // The border pixel is clearly darker than the shadow beside it.
++    assert!(row[15].alpha > row[14].alpha + 25);
++    let below = pixels(strips[1], window, 1, true);
++    let above = pixels(strips[0], window, 1, true);
++    let width = strips[0][2] as usize;
++    // The shadow falls downward.
++    assert!(below[4 * width + width / 2].alpha > above[11 * width + width / 2].alpha);
++    // The backdrop shadow is lighter.
++    let backdrop = pixels(strips[2], window, 1, false);
++    assert!(backdrop[20 * 16 + 12].alpha < row[12].alpha);
++}
+--- a/src/wayland/shm.rs
++++ b/src/wayland/shm.rs
+@@ -256,7 +256,7 @@
+             // Keep the overlapping part of the last frame until Expose repaints it.
+             let fill = if alpha { RgbaPixel::TRANSPARENT } else { RgbaPixel::BLACK };
+             let mut next = vec![fill; w as usize * h as usize];
+-            if self.alpha == alpha && self.width != 0 {
++            if self.width != 0 {
+                 let overlap = w.min(self.width) as usize;
+                 for (old, new) in self.backing.chunks_exact(self.width as usize)
+                     .zip(next.chunks_exact_mut(w as usize))
+--- a/src/widget/button.rs
++++ b/src/widget/button.rs
+@@ -1798,13 +1798,6 @@
+     }
+ 
+     fn window_is_focused_for_input(&self) -> bool {
+-        if self
+-            .widget()
+-            .get_state_flags()
+-            .contains(WidgetStateFlags::BACKDROP)
+-        {
+-            return false;
+-        }
+         self.widget()
+             .containing_window()
+             .ok()
+@@ -3304,12 +3297,14 @@
+                 [insets.left, insets.top, insets.right, insets.bottom].map(i64::from)
+             }
+             None => [
+-                style.padding.left,
+-                style.padding.top,
+-                style.padding.right,
+-                style.padding.bottom,
++                (style.padding.left, style.margin.left),
++                (style.padding.top, style.margin.top),
++                (style.padding.right, style.margin.right),
++                (style.padding.bottom, style.margin.bottom),
+             ]
+-            .map(|padding| i64::from(padding) + i64::from(style.border_width)),
++            .map(|(padding, margin)| {
++                i64::from(padding) + i64::from(margin) + i64::from(style.border_width)
++            }),
+         };
+         let mut insets = [0; 4];
+         for (target, value) in insets.iter_mut().zip(edges) {
+@@ -3857,13 +3852,17 @@
+     }
+ }
+ 
+-fn set_state_flag(widget: &WidgetState, flag: WidgetStateFlags, enabled: bool) {
+-    let flags = widget.inner.frame.flags.get().0;
+-    widget.inner.frame.flags.set(WidgetStateFlags(if enabled {
+-        flags | flag.0
++// Through the widget, as GTK does, so that the CSS state and its style follow the flag.
++fn set_state_flag(
++    widget: &WidgetState,
++    flag: WidgetStateFlags,
++    enabled: bool,
++) -> Result<(), WidgetError> {
++    if enabled {
++        widget.set_state_flags(flag, false)
+     } else {
+-        flags & !flag.0
+-    }));
++        widget.unset_state_flags(flag)
++    }
+ }
+ 
+ impl ToggleButton {
+@@ -4025,7 +4024,7 @@
+     ) -> Result<Option<PropertyChange<bool>>, WidgetError> {
+         self.widget().ensure_live()?;
+         let previous = self.inner.active.replace(active);
+-        set_state_flag(self.widget(), WidgetStateFlags::CHECKED, active);
++        set_state_flag(self.widget(), WidgetStateFlags::CHECKED, active)?;
+         Ok((previous != active).then_some(PropertyChange {
+             previous,
+             current: active,
+@@ -4123,7 +4122,7 @@
+         if self.inner.inconsistent.replace(value) == value {
+             return Ok(());
+         }
+-        set_state_flag(self.widget(), WidgetStateFlags::INCONSISTENT, value);
++        set_state_flag(self.widget(), WidgetStateFlags::INCONSISTENT, value)?;
+         self.widget().queue_draw()?;
+         self.notify_toggle_property("inconsistent", value);
+         Ok(())
+--- a/src/widget/frame.rs
++++ b/src/widget/frame.rs
+@@ -1792,6 +1792,36 @@
+                     .any(|edge| edge.fract() != 0.0))
+     }
+ 
++    /// Queue an image that needs no scaling, color conversion or fading by reference.
++    fn push_shared_image(
++        &self,
++        list: &RefCell<crate::gpu::GpuDrawList>,
++        pixels: &std::sync::Arc<crate::image::ImagePixels>,
++        image: PixelRect,
++        area: PixelRect,
++        opacity: f64,
++    ) -> bool {
++        let d = pixels.dimensions();
++        if opacity != 1.0
++            || pixels.profile() != self.output_profile
++            || (d.width(), d.height()) != (image.width(), image.height())
++        {
++            return false;
++        }
++        list.borrow_mut().push(crate::gpu::GpuDrawOp::ImageQuad {
++            rect: area,
++            clip: area,
++            src_w: area.width(),
++            src_h: area.height(),
++            pixels: crate::gpu::QuadPixels::Shared {
++                image: pixels.clone(),
++                x: (area.x() - image.x()) as u32,
++                y: (area.y() - image.y()) as u32,
++            },
++        });
++        true
++    }
++
+     pub(crate) fn paint_image(
+         &self,
+         image: &crate::image::ImageSnapshot,
+@@ -1827,6 +1857,9 @@
+                 .intersection(physical_clip)
+                 .and_then(|area| area.intersection(dimensions.bounds()))
+             {
++                if self.push_shared_image(gpu_list, pixels, physical_image, area, opacity) {
++                    return Ok(geometry);
++                }
+                 let dims = crate::geometry::PixelDimensions::new(area.width(), area.height())?;
+                 let mut local =
+                     crate::surface::CpuSurface::new(dims, crate::surface::RgbaPixel::TRANSPARENT)?;
+@@ -1844,7 +1877,7 @@
+                     clip: area,
+                     src_w: area.width(),
+                     src_h: area.height(),
+-                    pixels: local.pixels().to_vec(),
++                    pixels: crate::gpu::QuadPixels::Owned(local.into_pixels()),
+                 });
+             }
+             return Ok(geometry);
+@@ -1894,6 +1927,11 @@
+         }
+         if let Some(gpu_list) = &self.gpu_list {
+             if let Some(area) = physical_image.intersection(physical_clip) {
++                if let Some(pixels) = image.storage.pixels()
++                    && self.push_shared_image(gpu_list, pixels, physical_image, area, 1.0)
++                {
++                    return Ok(());
++                }
+                 let dims = crate::geometry::PixelDimensions::new(area.width(), area.height())?;
+                 let mut local =
+                     crate::surface::CpuSurface::new(dims, crate::surface::RgbaPixel::TRANSPARENT)?;
+@@ -1911,7 +1949,7 @@
+                     clip: area,
+                     src_w: area.width(),
+                     src_h: area.height(),
+-                    pixels: local.pixels().to_vec(),
++                    pixels: crate::gpu::QuadPixels::Owned(local.into_pixels()),
+                 });
+             }
+             return Ok(());
+@@ -2049,7 +2087,7 @@
+                     clip: bounds,
+                     src_w: bounds.width(),
+                     src_h: bounds.height(),
+-                    pixels: local_surf.pixels().to_vec(),
++                    pixels: crate::gpu::QuadPixels::Owned(local_surf.into_pixels()),
+                 });
+             }
+             return Ok((visited, gamut_clipped));
+@@ -2404,7 +2442,7 @@
+                 clip: physical_clip,
+                 src_w: physical_clip.width(),
+                 src_h: physical_clip.height(),
+-                pixels: local.pixels().to_vec(),
++                pixels: crate::gpu::QuadPixels::Owned(local.into_pixels()),
+             });
+             return Ok(());
+         }
+@@ -2647,10 +2685,9 @@
+     ) -> Result<usize, WidgetError> {
+         let opacity = self.checked_opacity()?;
+         // A translated native child has a sample clip even when every
+-        // boundary falls on a pixel edge. On GPU (or for opaque CPU fills),
+-        // all samples inside an integer-aligned rectangle are identical.
+-        let aligned = !self.has_fractional_clip()
+-            && (self.gpu_list.is_some() || (color.alpha == u8::MAX && opacity == 1.0));
++        // boundary falls on a pixel edge. All samples inside an
++        // integer-aligned rectangle are identical.
++        let aligned = !self.has_fractional_clip();
+         if self.basis.is_some() || (self.sample_clip.is_some() && !aligned) {
+             let source =
+                 crate::color::ProfiledColor::from_pixel(color, crate::color::RgbProfile::Srgb);
+@@ -2825,7 +2862,7 @@
+     transform: VectorTransform,
+     profile: crate::color::RgbProfile,
+     window: Option<crate::X11Window>,
+-    pixels: crate::surface::CpuSurface,
++    pixels: std::sync::Arc<crate::image::ImagePixels>,
+     handled: bool,
+ }
+ 
+@@ -3202,16 +3239,56 @@
+                 ..context.clone()
+             });
+         }
+-        // The group covers only the visible device area: its context shifts device pixels there.
+-        let area = clipped.unwrap_or(dimensions.bounds());
+-        let blit = |pixels: &crate::surface::CpuSurface,
++        // A retained group holds the whole widget, so a frame that repaints only part of it
++        // does not leave a layer the next frame has to replace.
++        let whole = revision.zip(clipped).and_then(|(_, visible)| {
++            let own = self.clip();
++            let clip = PixelRect::new(
++                own.x.into(),
++                own.y.into(),
++                own.width.try_into().ok()?,
++                own.height.try_into().ok()?,
++            )
++            .ok()?;
++            let context = WidgetDrawContext {
++                clip,
++                device_clip: None,
++                sample_clip: None,
++                ..context.clone()
++            };
++            let area = context
++                .device_clip_rectangle(clip)
++                .ok()?
++                .intersection(dimensions.bounds())?;
++            (area.intersection(visible) == Some(visible)).then_some((context, area))
++        });
++        // Any other group covers only the visible device area: its context shifts pixels there.
++        let (context, area) = match &whole {
++            Some((context, area)) => (context, *area),
++            None => (context, clipped.unwrap_or(dimensions.bounds())),
++        };
++        let blit = |image: &std::sync::Arc<crate::image::ImagePixels>,
+                     bounds: PixelRect|
+          -> Result<(), WidgetClassError> {
+             if let Some(clip) = clipped {
+                 let opacity = self.drawing_effective_opacity(context.native_frame.is_some())?
+                     * context.opacity.clamp(0.0, 1.0);
+                 let source = clip.translated(-bounds.x(), -bounds.y()).map_err(drawing)?;
+-                if let Some(gpu_list) = &context.gpu_list {
++                let pixels = image.surface();
++                if let Some(gpu_list) = context.gpu_list.as_ref().filter(|_| opacity == 1.0) {
++                    // The renderer keeps the picture of a retained layer across frames.
++                    gpu_list.borrow_mut().push(crate::gpu::GpuDrawOp::ImageQuad {
++                        rect: clip,
++                        clip,
++                        src_w: clip.width(),
++                        src_h: clip.height(),
++                        pixels: crate::gpu::QuadPixels::Shared {
++                            image: image.clone(),
++                            x: source.x() as u32,
++                            y: source.y() as u32,
++                        },
++                    });
++                } else if let Some(gpu_list) = &context.gpu_list {
+                     let mut out = Vec::with_capacity(clip.width() as usize * clip.height() as usize);
+                     for row in 0..source.height() {
+                         let y = source.y() as u32 + row;
+@@ -3231,7 +3308,7 @@
+                         clip,
+                         src_w: clip.width(),
+                         src_h: clip.height(),
+-                        pixels: out,
++                        pixels: crate::gpu::QuadPixels::Owned(out),
+                     });
+                 } else {
+                     context
+@@ -3286,17 +3363,22 @@
+             gpu_list: None,
+             ..context.clone()
+         })?;
+-        blit(&group.borrow(), area)?;
++        let pixels = Rc::try_unwrap(group)
++            .map_or_else(|group| group.borrow().clone(), RefCell::into_inner);
++        let pixels = std::sync::Arc::new(crate::image::ImagePixels::new(
++            pixels,
++            context.output_profile,
++        ));
++        blit(&pixels, area)?;
+         if let Some((transform, window)) = key
+             && frame.retain_revision.get() == revision
+-            && let Ok(pixels) = Rc::try_unwrap(group)
+         {
+             frame.retained.replace(Some(Box::new(RetainedLayer {
+                 area,
+                 transform,
+                 profile: context.output_profile,
+                 window,
+-                pixels: pixels.into_inner(),
++                pixels,
+                 handled,
+             })));
+         }
+@@ -3761,7 +3843,11 @@
+             GdkFramePhase::Update => self.dispatch_frame_ticks(clock, &tree),
+             GdkFramePhase::Layout => {
+                 let _styles = WidgetFrameStyleScope::enter(&tree);
++                if tree.iter().all(|widget| widget.inner.styling.pending_update.get().is_none()) {
++                    return self.dispatch_frame_layout(&tree);
++                }
+                 self.validate_frame_styles(&tree)?;
++                // A style handler may have changed the tree.
+                 let current = self.capture_frame_tree()?;
+                 self.dispatch_frame_layout(&current)
+             }
+--- a/src/widget/label.rs
++++ b/src/widget/label.rs
+@@ -622,6 +622,54 @@
+         shaping: &crate::text_run::TextShapingConfig,
+         missing_glyphs: crate::text_run::MissingGlyphPolicy,
+     ) -> Result<Self, LabelRenderError> {
++        type Measured = (
++            std::sync::Weak<crate::font::Font>,
++            u64,
++            crate::text_run::TextShapingConfig,
++            crate::text_run::MissingGlyphPolicy,
++            LabelWidthMetrics,
++        );
++        const LIMIT: usize = 16;
++        // Every label of a font needs the same samples, at each measurement.
++        thread_local!(static MEASURED: std::cell::RefCell<Vec<Measured>> =
++            const { std::cell::RefCell::new(Vec::new()) });
++        let known = MEASURED.with_borrow(|measured| {
++            measured
++                .iter()
++                .find(|(of, size, config, policy, _)| {
++                    of.as_ptr() == Arc::as_ptr(&font)
++                        && *size == font_size.to_bits()
++                        && *policy == missing_glyphs
++                        && config == shaping
++                })
++                .map(|measured| measured.4)
++        });
++        if let Some(metrics) = known {
++            return Ok(metrics);
++        }
++        let metrics = Self::measure_font(&font, font_size, shaping, missing_glyphs)?;
++        MEASURED.with_borrow_mut(|measured| {
++            measured.retain(|(font, ..)| font.strong_count() > 0);
++            if measured.len() == LIMIT {
++                measured.remove(0);
++            }
++            measured.push((
++                Arc::downgrade(&font),
++                font_size.to_bits(),
++                shaping.clone(),
++                missing_glyphs,
++                metrics,
++            ));
++        });
++        Ok(metrics)
++    }
++
++    fn measure_font(
++        font: &Arc<crate::font::Font>,
++        font_size: f64,
++        shaping: &crate::text_run::TextShapingConfig,
++        missing_glyphs: crate::text_run::MissingGlyphPolicy,
++    ) -> Result<Self, LabelRenderError> {
+         let measure = |text: &str| -> Result<f64, LabelRenderError> {
+             let origin = crate::vector_path::PathPoint::new(0.0, 0.0)
+                 .map_err(stage("width metric origin"))?;
+--- a/src/widget_paint.rs
++++ b/src/widget_paint.rs
+@@ -4789,9 +4789,6 @@
+                 }
+             }
+         }
+-        // The whole partitioned paint must stay within one scene's job and edge admission; a
+-        // refusal publishes nothing (the paint is consumed by this once-only operation).
+-        admit_fill_work(&fills)?;
+         self.linear_samples = linear_samples;
+         self.fills = fills;
+         self.clips = Some(clips);
+@@ -5769,17 +5766,6 @@
+ }
+ 
+ // Append fills sharing one intrinsic clip; earlier unclipped fills get explicit None entries.
+-fn admit_fill_work(fills: &[VectorFill]) -> Result<(), WidgetPaintError> {
+-    if fills.len() > crate::vector_render::MAX_VECTOR_FILL_JOBS {
+-        return Err(WidgetPaintError::WorkLimit(VectorRenderError::JobLimit));
+-    }
+-    let edges: usize = fills.iter().map(|fill| fill.path.fill_edge_count()).sum();
+-    if edges > crate::vector_render::MAX_VECTOR_GPU_EDGES {
+-        return Err(WidgetPaintError::WorkLimit(VectorRenderError::EdgeLimit));
+-    }
+-    Ok(())
+-}
+-
+ fn push_clipped(
+     fills: &mut Vec<VectorFill>,
+     clips: &mut Option<Vec<Option<VectorClipRect>>>,
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -65,6 +65,8 @@
+ const WINDOW_MENU_BAR_ACCEL_SETTING: &str = "gtk-menu-bar-accel";
+ const WINDOW_MENU_BAR_ACCEL_DEFAULT: &str = "F10";
+ const WINDOW_CSD_STYLE_CLASS: &str = "csd";
++/// The decoration node of GTK's theme rounds the top corners of a window by this much.
++const CSD_CORNER_RADIUS: f64 = 8.0;
+ const WINDOW_SOLID_CSD_STYLE_CLASS: &str = "solid-csd";
+ const WINDOW_TITLEBAR_STYLE_CLASS: &str = "titlebar";
+ 
+@@ -2368,6 +2370,11 @@
+                 .transient_for()
+                 .is_none_or(|parent| parent.is_focused_for_input());
+         }
++        // A panel never takes focus, except on loan for its menu on Wayland.
++        // Losing that loan must not leave its buttons ignoring the pointer.
++        if !self.accept_focus() {
++            return true;
++        }
+         if self
+             .widget()
+             .get_state_flags()
+@@ -9447,13 +9454,10 @@
+                 return Ok(false);
+             }
+ 
+-            // The built-in bar and its label are windowless. The native event can
++            // A header bar and its label are windowless. The native event can
+             // therefore target the toplevel itself. Exclude the controls box even
+             // when a disabled button lets a press reach the window.
+             if target.shares_state_with(&owner.widget()) {
+-                if !titlebar.get_style_context().is_ok_and(|ctx| ctx.has_class("default-decoration")) {
+-                    return Ok(false);
+-                }
+                 for item in titlebar.direct_children().map_err(WindowTitlebarActionError::Widget)? {
+                     let widget = item.widget_state();
+                     if !widget.get_mapped() || widget.get_style_context().is_ok_and(|ctx| ctx.has_class("title")) {
+@@ -10784,24 +10788,29 @@
+         self.requested_size()
+     }
+ 
+-    /// The created window's physical geometry: requested size at a position set before
++    /// The created window's physical geometry: requested size, at a position (root scale) set before
+     /// realization (gtk_window_move or parse_geometry), else the root origin.
+     fn initial_native_geometry(
+         &self,
+         scale: crate::scaling::ScaleFactor,
++        root: crate::scaling::ScaleFactor,
+         (width, height): (i32, i32),
+     ) -> Result<crate::x11::X11WindowGeometry, crate::widget::WidgetNativeError> {
+         let invalid = || crate::widget::WidgetNativeError::Window(WindowError::InvalidBounds);
+-        let physical = |logical: i32| scale.snap_edge(i64::from(logical)).map_err(|_| invalid());
+         let edge = |logical: i32| {
+-            physical(logical)?
++            scale
++                .snap_edge(i64::from(logical))
++                .map_err(|_| invalid())?
+                 .try_into()
+                 .ok()
+                 .filter(|extent: &u16| *extent > 0)
+                 .ok_or_else(invalid)
+         };
+         let coordinate = |logical: i32| -> Result<i16, crate::widget::WidgetNativeError> {
+-            physical(logical)?.try_into().map_err(|_| invalid())
++            root.snap_edge(i64::from(logical))
++                .map_err(|_| invalid())?
++                .try_into()
++                .map_err(|_| invalid())
+         };
+         let (x, y) = self.inner.initial_position.get().unwrap_or((0, 0));
+         Ok(crate::x11::X11WindowGeometry {
+@@ -10925,190 +10934,39 @@
+         if bounds.width <= 0 || bounds.height <= 0 {
+             return;
+         }
+-        if !self.inner.rounded_corners.get() && !self.is_dialog_window() {
+-            return;
+-        }
+-        let radius = if self.get_decorated() && !self.is_maximized() && !self.is_fullscreen() {
+-            12.0
++        // GTK's decoration rules round the top; a message dialog is round everywhere.
++        let titled = self.snapshot().titlebar.is_some();
++        let radii = if titled && self.widget().style_path_type().name() == "GtkMessageDialog" {
++            [CSD_CORNER_RADIUS; 4]
++        } else if titled {
++            [CSD_CORNER_RADIUS, CSD_CORNER_RADIUS, 0.0, 0.0]
++        } else if self.inner.rounded_corners.get() || self.is_dialog_window() {
++            [12.0; 4]
+         } else {
+-            0.0
++            return;
+         };
++        let plain = !self.get_decorated() || self.is_maximized() || self.is_fullscreen();
++        native.set_client_shadow(titled && !plain);
+         let _ = native.queue_rounded_bounding_shape(
+             bounds.width as u32,
+             bounds.height as u32,
+-            [radius; 4],
++            if plain { [0.0; 4] } else { radii },
+         );
+     }
+ 
+-    fn title_icon(&self) -> Option<Arc<crate::image::ImagePixels>> {
+-        let theme = self.environment().icon_theme();
+-        let name = match self.widget().style_path_type().name() {
+-            "GtkFileChooserDialog" => "folder",
+-            "GtkMessageDialog" => "dialog-information",
+-            "GtkColorChooserDialog" => "applications-graphics",
+-            "GtkFontChooserDialog" => "preferences-desktop-font",
+-            "GtkPrintUnixDialog" => "printer",
+-            _ => "application-x-executable",
+-        };
+-        let pixels = self
+-            .get_icon()
+-            .or_else(|| {
+-                self.get_icon_name()
+-                    .and_then(|name| theme.load_icon(&name, 20, Default::default()).ok())
+-            })
+-            .or_else(|| theme.load_icon(name, 20, Default::default()).ok())
+-            .or_else(|| self.transient_for()?.get_icon())?;
+-        crate::image::scale_icon_pixels(pixels, 20, 20).ok()
+-    }
+-
++    /// gtk_window_enable_csd's default title bar: a header bar with the title and the buttons.
+     fn install_default_csd_titlebar(&self) -> Result<(), WindowError> {
+-        let bar =
+-            crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Horizontal, 6);
+-        let bar_widget = bar.widget();
+-        let _ = bar_widget.set_size_request(-1, 34);
+-        // A translucent bevel follows the application's light or dark background.
+-        bar_widget.connect_draw(|draw| {
+-            use crate::surface::RgbaPixel;
+-            let a = draw.widget.allocation();
+-            let (x, y) = (i64::from(a.x), i64::from(a.y));
+-            for (offset, color) in [
+-                (0, RgbaPixel::new(255, 255, 255, 160)),
+-                (1, RgbaPixel::new(255, 255, 255, 55)),
+-                (a.height - 3, RgbaPixel::new(0, 0, 0, 8)),
+-                (a.height - 2, RgbaPixel::new(0, 0, 0, 16)),
+-                (a.height - 1, RgbaPixel::new(0, 0, 0, 56)),
+-            ] {
+-                if let Ok(line) = PixelRect::new(x, y + i64::from(offset), a.width.max(0) as u32, 1)
+-                {
+-                    let _ = draw.context.fill(line, color);
+-                }
+-            }
+-            false
+-        })?;
+-        if let Some(pixels) = self.title_icon() {
+-            let icon = crate::image::Image::new_from_pixels(pixels);
+-            let _ = icon.widget().set_margin_start(9);
+-            icon.widget().set_visible(true)?;
+-            let _ = bar.pack_start(OwnedWidget::new(icon), false, false, 0);
+-        }
+-        if let Ok(style) = bar_widget.get_style_context() {
++        let lost = |_| WindowError::Widget(WidgetError::HierarchyUnavailable);
++        let bar = crate::header_bar::HeaderBar::new().map_err(lost)?;
++        bar.set_has_subtitle(false).map_err(lost)?;
++        bar.set_title(self.snapshot().title.as_deref()).map_err(lost)?;
++        bar.set_show_close_button(true);
++        let widget = bar.widget();
++        if let Ok(style) = widget.get_style_context() {
+             let _ = style.add_class("default-decoration");
+         }
+-        let initial_title = self
+-            .snapshot()
+-            .title
+-            .as_deref()
+-            .unwrap_or("")
+-            .to_owned();
+-        let title_label = crate::widget::Label::new(initial_title);
+-        let title_widget = title_label.widget();
+-        let _ = title_widget.set_alignment(
+-            crate::widget_layout::WidgetLayoutAxis::Horizontal,
+-            crate::widget_layout::WidgetAlignment::Center,
+-        );
+-        let _ = title_widget.set_alignment(
+-            crate::widget_layout::WidgetLayoutAxis::Vertical,
+-            crate::widget_layout::WidgetAlignment::Center,
+-        );
+-        if let Ok(style) = title_widget.get_style_context() {
+-            let _ = style.add_class("title");
+-        }
+-        let _ = title_widget.set_visible(true);
+-        let _ = bar.pack_start(OwnedWidget::new(title_label.clone()), true, true, 0);
+-
+-        let weak_label = title_label.downgrade();
+-        let _ = self.connect_changed(move |change| {
+-            if change.kind == WindowChangeKind::Title {
+-                if let Some(label) = weak_label.upgrade() {
+-                    let text = change.after.title.as_deref().unwrap_or("");
+-                    let _ = label.set_text(text);
+-                }
+-            }
+-        });
+-
+-        let make_button = |glyph: &str, extra_class: &str| -> crate::widget::Button {
+-            let btn = crate::widget::Button::new_with_label(glyph);
+-            let w = btn.widget();
+-            let _ = w.set_can_focus(false);
+-            let _ = w.set_size_request(24, 24);
+-            let _ = w.set_alignment(
+-                crate::widget_layout::WidgetLayoutAxis::Vertical,
+-                crate::widget_layout::WidgetAlignment::Center,
+-            );
+-            if let Ok(style) = w.get_style_context() {
+-                let _ = style.add_class("titlebutton");
+-                let _ = style.add_class(extra_class);
+-            }
+-            let _ = w.set_visible(true);
+-            btn
+-        };
+-
+-        let controls = crate::widget_box::WidgetBox::new(
+-            crate::box_layout::BoxOrientation::Horizontal,
+-            6,
+-        );
+-        let _ = controls.widget().set_margin_end(6);
+-        let _ = controls.widget().set_visible(true);
+-
+-        // Minimize button
+-        let min_btn = make_button("−", "minimize");
+-        let weak_win = self.downgrade();
+-        let _ = min_btn.connect_clicked(move |_| {
+-            let Some(win) = weak_win.upgrade() else {
+-                return;
+-            };
+-            let Some(adapter) = win.native_adapter() else {
+-                return;
+-            };
+-            let Some(ctx) = win.window_work_context() else {
+-                return;
+-            };
+-            ctx.spawn_local(async move {
+-                let _ = adapter.iconify().await;
+-            });
+-        });
+-        let _ = controls.pack_start(OwnedWidget::new(min_btn), false, false, 0);
+-
+-        // Maximize / Restore button (resizable windows only)
+-        if self.resizable() {
+-            let max_btn = make_button("□", "maximize");
+-            let weak_win = self.downgrade();
+-            let _ = max_btn.connect_clicked(move |_| {
+-                let Some(win) = weak_win.upgrade() else {
+-                    return;
+-                };
+-                let Some(adapter) = win.native_adapter() else {
+-                    return;
+-                };
+-                let Some(ctx) = win.window_work_context() else {
+-                    return;
+-                };
+-                ctx.spawn_local(async move {
+-                    if adapter.is_maximized().await.unwrap_or(false) {
+-                        let _ = adapter.unmaximize().await;
+-                    } else {
+-                        let _ = adapter.maximize().await;
+-                    }
+-                });
+-            });
+-            let _ = controls.pack_start(OwnedWidget::new(max_btn), false, false, 0);
+-        }
+-
+-        // Close button
+-        if self.deletable() {
+-            let close_btn = make_button("×", "close");
+-            let weak_win = self.downgrade();
+-            let _ = close_btn.connect_clicked(move |_| {
+-                if let Some(win) = weak_win.upgrade() {
+-                    let _ = win.close_attached();
+-                }
+-            });
+-            let _ = controls.pack_start(OwnedWidget::new(close_btn), false, false, 0);
+-        }
+-
+-        let _ = bar.pack_end(OwnedWidget::new(controls), false, false, 0);
+-        let _ = bar_widget.set_visible(true);
+-        let _ = self.set_titlebar(Some(&OwnedWidget::new(bar)))?;
++        widget.set_visible(true)?;
++        self.set_titlebar(Some(&OwnedWidget::new(bar)))?;
+         Ok(())
+     }
+ 
+@@ -11132,7 +10990,13 @@
+             .find(|display| display.identity() == screen.get_display())
+             .ok_or(E::StaleOperation)?;
+         let windows = crate::gdk_window::GdkWindowDisplay::from_native(&display)?;
+-        let scale = screen.get_root_scale_factor();
++        // The scale of the monitor the window opens on: native sizes read before its first
++        // map must already be in that scale.
++        let (x, y) = self.inner.initial_position.get().unwrap_or((0, 0));
++        let scale = screen
++            .get_monitor_at_point(f64::from(x), f64::from(y))
++            .and_then(|index| screen.get_monitor_scale_factor(index))
++            .unwrap_or_else(|| screen.get_root_scale_factor());
+         // gtk_window_realize: allocate the tree, measured on its screen, at the configure request
+         // and create the window at that size; a failed allocation stays queued for layout.
+         self.widget().adopt_native_screen(&screen)?;
+@@ -11156,7 +11020,8 @@
+         }
+         let request = self.requested_size();
+         let _ = self.allocate_configure_request(request);
+-        let geometry = self.initial_native_geometry(scale, request)?;
++        let geometry =
++            self.initial_native_geometry(scale, screen.get_root_scale_factor(), request)?;
+         self.enable_requested_csd(&screen)
+             .map_err(|_| E::StaleOperation)?;
+         let events = self.toplevel_realize_events();
+--- a/src/x11/outputs.rs
++++ b/src/x11/outputs.rs
+@@ -148,6 +148,17 @@
+ 
+ const ICC_NAME: &[u8] = b"_ICC_PROFILE";
+ const SCALE_NAME: &[u8] = b"_HEX_TOOLKIT_SCALE";
++/// Root properties an output refresh reads. Others, like the active window,
++/// change all the time and say nothing about the monitors.
++const ROOT_NAMES: [&[u8]; 7] = [
++    b"RESOURCE_MANAGER",
++    ICC_NAME,
++    b"_NET_WORKAREA",
++    b"_NET_CURRENT_DESKTOP",
++    b"_NET_SUPPORTED",
++    b"_NET_SUPPORTING_WM_CHECK",
++    b"_HEXTK_OUTPUT_WORKAREAS",
++];
+ 
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub struct X11OutputId {
+@@ -591,6 +602,7 @@
+     first_event: u8,
+     desktop_manager: Option<X11PeerWindow>,
+     desktop_property: Option<u32>,
++    root_properties: [u32; ROOT_NAMES.len()],
+ }
+ 
+ #[derive(Clone, Copy, Debug)]
+@@ -612,8 +624,20 @@
+             first_event,
+             desktop_manager: None,
+             desktop_property: None,
++            root_properties: [0; ROOT_NAMES.len()],
+         }
+     }
++    /// The event a display without RandR sends itself when its outputs changed.
++    #[cfg(target_os = "linux")]
++    pub(crate) fn screen_change(self) -> X11EventKind {
++        let mut bytes = [0; crate::x11::SERVER_PACKET_BYTES];
++        bytes[SCREEN_CHANGE_ROOT..SCREEN_CHANGE_ROOT + 4].copy_from_slice(&self.root.to_ne_bytes());
++        X11EventKind::Opaque {
++            event_type: self.first_event,
++            bytes,
++        }
++    }
++
+     pub fn desktop_manager(self) -> Option<X11PeerWindow> {
+         self.desktop_manager
+     }
+@@ -651,7 +675,7 @@
+                 }
+             }
+             X11EventKind::PropertyChanged { window, atom, .. } => {
+-                *window == self.root
++                *window == self.root && self.root_properties.contains(atom)
+                     || self
+                         .desktop_manager
+                         .is_some_and(|manager| manager.id == *window)
+@@ -1414,6 +1438,10 @@
+             owner: self.owner,
+             id: self.screen().root,
+         };
++        let mut root_properties = [0; ROOT_NAMES.len()];
++        for (atom, name) in root_properties.iter_mut().zip(ROOT_NAMES) {
++            *atom = self.intern_atom(&X11AtomName::new(name.to_vec())?, false)?.map_or(0, |atom| atom.id());
++        }
+         let previous = self.get_peer_event_mask(root)?.events;
+         let installed = Self::output_watch_mask(previous)?;
+         let desktop = self.desktop_settings_into_requests(self.screen, &mut Vec::new());
+@@ -1434,6 +1462,7 @@
+             first_event,
+             desktop_manager,
+             desktop_property: desktop.property,
++            root_properties,
+         };
+         self.output_watch = Some(OutputWatchState {
+             opcode,
+--- a/src/x11.rs
++++ b/src/x11.rs
+@@ -2796,6 +2796,13 @@
+             .map(|message| message.map(X11ObservedMessage::into_message))
+     }
+ 
++    /// The socket to sleep on while waiting for input, if it is still open.
++    #[cfg(target_os = "linux")]
++    pub(crate) fn input_descriptor(&self) -> Option<std::os::fd::RawFd> {
++        use std::os::fd::AsRawFd;
++        self.stream.as_ref().map(|stream| stream.as_raw_fd())
++    }
++
+     /// Unread input waits: deferred messages, a buffered packet or socket bytes, read nonblocking
+     /// into the partial-packet buffer; a failed blocking-mode restore closes and reports true.
+     pub fn has_pending_input(&mut self) -> bool {
+--- a/src/x11_worker.rs
++++ b/src/x11_worker.rs
+@@ -10,6 +10,8 @@
+ 
+ #![deny(unsafe_code)]
+ 
++#[cfg(target_os = "linux")]
++use crate::linux_poll::{PollFd, poll};
+ use crate::surface::CpuSurface;
+ use crate::x11::{
+     X11Atom, X11AtomName, X11ClientDecoration, X11CloseButtonPolicy, X11Connection, X11Error,
+@@ -25,22 +27,30 @@
+ use std::collections::{BTreeMap, VecDeque};
+ use std::fmt;
+ use std::future::Future;
++#[cfg(target_os = "linux")]
++use std::io::{Read as _, Write as _};
++#[cfg(target_os = "linux")]
++use std::os::fd::{AsRawFd as _, RawFd};
++#[cfg(target_os = "linux")]
++use std::os::unix::net::UnixStream;
+ use std::panic::{AssertUnwindSafe, catch_unwind};
+ use std::pin::Pin;
+ use std::sync::atomic::{AtomicBool, Ordering};
++#[cfg(target_os = "linux")]
++use std::sync::mpsc::TryRecvError;
+ use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+ use std::task::{Context, Poll, Waker};
+ use std::thread::{self, JoinHandle};
+-use std::time::Duration;
++use std::time::{Duration, Instant};
+ 
+ /// Maximum unfinished submitted jobs, counting queued and running work; this bounds the
+ /// owned payloads (such as surface pixels) a worker holds. Mandatory retirements are extra.
+ pub const MAX_X11_WORKER_REQUESTS: usize = 8;
+ /// Maximum complete messages returned by one immediate polling job.
+ pub const MAX_X11_WORKER_POLL_MESSAGES: usize = 16;
+-/// While an event watch is armed the idle worker peeks the socket at this period; std offers no
+-/// wait on both the job channel and the socket, so this bounds input-to-wake latency.
++/// While an event watch is armed an idle X11 worker sleeps until the socket or a job wakes it,
++/// reporting input at most once per this period. Other workers look at the socket this often.
+ const X11_EVENT_WATCH_INTERVAL: Duration = Duration::from_millis(4);
+ 
+ /// Mandatory native-resource cleanup, queued even when submission capacity is full.
+@@ -638,10 +648,43 @@
+     admission: Vec<Waker>,
+ }
+ 
++#[cfg(target_os = "linux")]
++fn interrupt_pair() -> Option<(UnixStream, UnixStream)> {
++    let pair = UnixStream::pair().ok()?;
++    pair.0.set_nonblocking(true).ok()?;
++    pair.1.set_nonblocking(true).ok()?;
++    Some(pair)
++}
++
++/// Sleeps until the connection or `wake` has something to read; false when it cannot wait.
++#[cfg(target_os = "linux")]
++#[allow(unsafe_code)]
++fn wait_readable(connection: Option<RawFd>, wake: &UnixStream) -> bool {
++    const POLLIN: i16 = 1;
++    // poll(2) skips negative descriptors.
++    let mut descriptors = [connection.unwrap_or(-1), wake.as_raw_fd()].map(|fd| PollFd {
++        fd,
++        events: POLLIN,
++        revents: 0,
++    });
++    // SAFETY: both descriptors are borrowed for the call and the count matches the array.
++    if unsafe { poll(descriptors.as_mut_ptr(), descriptors.len(), -1) } <= 0 {
++        return false;
++    }
++    if descriptors[1].revents != 0 {
++        let mut drained = [0; 64];
++        while matches!((&*wake).read(&mut drained), Ok(count) if count == drained.len()) {}
++    }
++    true
++}
++
+ struct Shared {
+     state: Mutex<QueueState>,
+     closing: AtomicBool,
+     sender: SyncSender<()>,
++    // Interrupts a worker sleeping on its socket; holds both ends of one socket pair.
++    #[cfg(target_os = "linux")]
++    interrupt: Option<(UnixStream, UnixStream)>,
+     // One-shot readiness watch of a main-context event source (GDK's X connection poll fd).
+     event_watch: Mutex<Option<Waker>>,
+ }
+@@ -701,24 +744,47 @@
+         self.notify();
+     }
+ 
+-    // Blocks for the next job wake; an armed event watch bounds the wait so the socket is
+-    // checked periodically. False once the channel is gone.
+-    fn wait_for_work(&self, receiver: &Receiver<()>) -> bool {
++    // Blocks for the next job wake; an armed event watch also ends the wait for unread input.
++    // False once the channel is gone.
++    fn wait_for_work(
++        &self,
++        receiver: &Receiver<()>,
++        connection: &NativeConnection,
++        last_input: Option<Instant>,
++    ) -> bool {
+         if lock(&self.event_watch).is_none() {
+             return receiver.recv().is_ok();
+         }
++        let mut pause = X11_EVENT_WATCH_INTERVAL;
++        #[cfg(target_os = "linux")]
++        if let (NativeConnection::X11(connection), Some((wake, _))) = (connection, &self.interrupt)
++        {
++            pause = last_input.map_or(Duration::ZERO, |last| pause.saturating_sub(last.elapsed()));
++            if pause.is_zero() {
++                match receiver.try_recv() {
++                    Ok(()) => return true,
++                    Err(TryRecvError::Disconnected) => return false,
++                    Err(TryRecvError::Empty) => (),
++                }
++                if wait_readable(connection.input_descriptor(), wake) {
++                    return true;
++                }
++                pause = X11_EVENT_WATCH_INTERVAL;
++            }
++        }
+         !matches!(
+-            receiver.recv_timeout(X11_EVENT_WATCH_INTERVAL),
++            receiver.recv_timeout(pause),
+             Err(RecvTimeoutError::Disconnected)
+         )
+     }
+ 
+     // Fires the armed watch once the connection holds unread input.
+-    fn check_event_watch(&self, connection: &mut NativeConnection) {
++    fn check_event_watch(&self, connection: &mut NativeConnection) -> bool {
+         if lock(&self.event_watch).is_none() || !connection.has_pending_input() {
+-            return;
++            return false;
+         }
+         self.wake_event_watch();
++        true
+     }
+ 
+     fn wake_event_watch(&self) {
+@@ -730,7 +796,13 @@
+ 
+     fn notify(&self) {
+         // A full channel already holds a pending wake.
+-        let _ = self.sender.try_send(());
++        if self.sender.try_send(()).is_ok() {
++            #[cfg(target_os = "linux")]
++            if let Some((_, interrupt)) = &self.interrupt {
++                // A full socket already holds a pending interrupt.
++                let _ = (&*interrupt).write(&[0]);
++            }
++        }
+     }
+ 
+     fn retire(&self, id: u64) {
+@@ -1326,7 +1398,8 @@
+ }
+ 
+ fn run_worker(shared: &Shared, receiver: Receiver<()>, mut connection: NativeConnection) {
+-    while shared.wait_for_work(&receiver) {
++    let mut last_input = None;
++    while shared.wait_for_work(&receiver, &connection, last_input) {
+         loop {
+             if shared.closing.load(Ordering::Acquire) {
+                 terminate(shared, X11WorkerError::Closed);
+@@ -1376,7 +1449,9 @@
+                 return;
+             }
+         }
+-        shared.check_event_watch(&mut connection);
++        if shared.check_event_watch(&mut connection) {
++            last_input = Some(Instant::now());
++        }
+     }
+     terminate(shared, X11WorkerError::Closed);
+ }
+@@ -1479,6 +1554,8 @@
+             }),
+             closing: AtomicBool::new(false),
+             sender,
++            #[cfg(target_os = "linux")]
++            interrupt: interrupt_pair(),
+             event_watch: Mutex::new(None),
+         });
+         let worker_shared = Arc::clone(&shared);
+@@ -1529,6 +1606,8 @@
+             }),
+             closing: AtomicBool::new(false),
+             sender,
++            #[cfg(target_os = "linux")]
++            interrupt: interrupt_pair(),
+             event_watch: Mutex::new(None),
+         });
+         let surfaces = crate::wayland::WaylandSurfaceRegistry::default();
+@@ -1610,7 +1689,10 @@
+     }
+ 
+     #[cfg(target_os = "linux")]
+-    pub(crate) fn wayland_surface(&self, window_id: u32) -> Option<crate::wayland::WaylandSurfaceHandles> {
++    pub(crate) fn wayland_surface(
++        &self,
++        window_id: u32,
++    ) -> Option<crate::wayland::WaylandSurfaceHandles> {
+         self.handle.wayland_surfaces.as_ref()?.get(window_id)
+     }
+ 
+@@ -1621,6 +1703,13 @@
+         }
+     }
+ 
++    #[cfg(target_os = "linux")]
++    pub(crate) fn set_wayland_shadow(&self, window_id: u32, shown: bool) {
++        if let Some(surfaces) = self.handle.wayland_surfaces.as_ref() {
++            surfaces.set_shadow(window_id, shown);
++        }
++    }
++
+     /// True on X11 and on Wayland compositors advertising `zxdg_decoration_manager_v1`.
+     /// False on Wayland compositors that require client-side decorations (e.g. GNOME Mutter).
+     pub(crate) fn supports_server_decorations(&self) -> bool {

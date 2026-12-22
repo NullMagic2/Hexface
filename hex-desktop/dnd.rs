@@ -16,6 +16,11 @@ pub const URI: &str = "text/uri-list";
 pub const XDS: &str = "XdndDirectSave0";
 pub const STREAM: &str = "application/octet-stream";
 pub const MAX_BYTES: usize = 1024 * 1024;
+const MAX_DRAGGED: usize = 1024;
+const EXECUTABLE: u32 = 0o111;
+/// Icons farther than this from the held one are left out of the drag picture,
+/// which keeps it small enough to move smoothly.
+const PICTURE_REACH: i32 = 512;
 fn bad(s: impl ToString) -> io::Error {
     io::Error::other(s.to_string())
 }
@@ -254,10 +259,7 @@ pub fn negotiate(
         }
         Destination::Executable(path) => {
             let t = receipt(path.clone())?;
-            if t.directory
-                || (std::fs::metadata(path)?.mode() & 0o111 == 0
-                    && path.extension().is_none_or(|e| e != "desktop"))
-            {
+            if t.directory || !launches(path) {
                 return Err(bad("Destination is not executable"));
             }
             allowed.retain(|a| {
@@ -335,51 +337,63 @@ pub fn cell_at(grid: &Grid, point: [f64; 2]) -> Option<(Cell, u16)> {
         && y % f64::from(grid.slot[1] + grid.gap[1]) < f64::from(grid.slot[1]))
     .then_some((Cell { row, col }, page as u16))
 }
+/// Cells for icons let go with the anchor's corner at this point of the monitor.
+/// Each takes the free cell nearest to where it was held, so a drop always lands.
 pub fn placement(
     selected: &[Icon],
     anchor: u64,
     grid: &Grid,
-    target: (Cell, u16),
-    occupied: &[Icon],
+    corner: [i32; 2],
+    others: &[Icon],
 ) -> io::Result<BTreeMap<u64, Cell>> {
-    if selected.is_empty()
-        || selected.len() > 1024
-        || target.1 != 0
-        || selected.iter().any(|i| i.page != selected[0].page)
-    {
-        return Err(bad(
-            "Drag requires admitted cells on the first position page",
-        ));
+    if selected.len() > MAX_DRAGGED {
+        return Err(bad("Too many dragged icons"));
     }
     let origin = selected
         .iter()
         .find(|i| i.id == anchor)
         .ok_or_else(|| bad("Drag anchor retired"))?;
+    let held = grid.origin(origin.cell);
+    let landed = grid.origin(grid.cell_at(corner));
+    let mut free: BTreeSet<Cell> = grid.cells().into_iter().collect();
+    for icon in others {
+        if icon.page == 0 && !selected.iter().any(|s| s.id == icon.id) {
+            free.remove(&icon.cell);
+        }
+    }
     let mut out = BTreeMap::new();
-    let mut used = BTreeSet::new();
-    for icon in selected {
-        let row = i32::from(target.0.row) + i32::from(icon.cell.row) - i32::from(origin.cell.row);
-        let col = i32::from(target.0.col) + i32::from(icon.cell.col) - i32::from(origin.cell.col);
-        if row < 0 || col < 0 || row >= i32::from(grid.rows) || col >= i32::from(grid.cols) {
-            return Err(bad("Selected group does not fit the target grid"));
-        }
-        let cell = Cell {
-            row: row as u16,
-            col: col as u16,
-        };
-        if !used.insert(cell)
-            || occupied
-                .iter()
-                .any(|o| o.page == 0 && o.cell == cell && !selected.iter().any(|s| s.id == o.id))
-        {
-            return Err(bad("Drop cell is occupied"));
-        }
+    // The icon under the pointer chooses first.
+    let rest = selected.iter().filter(|i| i.id != anchor);
+    for icon in std::iter::once(origin).chain(rest) {
+        let from = grid.origin(icon.cell);
+        let wanted = [0, 1].map(|i| i64::from(landed[i] + from[i] - held[i]));
+        let cell = *free
+            .iter()
+            .min_by_key(|cell| {
+                let at = grid.origin(**cell);
+                let away = [0, 1].map(|i| i64::from(at[i]) - wanted[i]);
+                away[0] * away[0] + away[1] * away[1]
+            })
+            .ok_or_else(|| bad("The desktop has no free place"))?;
+        free.remove(&cell);
         if out.insert(icon.id, cell).is_some() {
             return Err(bad("Duplicate dragged identity"));
         }
     }
     Ok(out)
 }
+
+/// Whether an icon is near enough to the held one to be shown under the pointer.
+pub fn pictured(held: [i32; 2], icon: [i32; 2]) -> bool {
+    (0..2).all(|i| (held[i] - icon[i]).abs() <= PICTURE_REACH)
+}
+
+/// Whether a file starts something when other files are dropped on it.
+pub fn launches(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "desktop")
+        || std::fs::metadata(path).is_ok_and(|m| m.mode() & EXECUTABLE != 0)
+}
+
 pub fn basename(name: &str) -> io::Result<&str> {
     if name.is_empty()
         || name.len() > 200

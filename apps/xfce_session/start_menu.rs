@@ -35,6 +35,12 @@ impl Host {
             .as_ref()
             .is_some_and(|v| v.window.widget().get_mapped())
     }
+    pub(super) fn animating(&self) -> bool {
+        self.popup
+            .borrow()
+            .as_ref()
+            .is_some_and(|v| v.window.widget().get_mapped() && v.animating.get())
+    }
     pub(super) fn status(&self) -> serde_json::Value {
         let slot = self.popup.borrow();
         let Some(v) = slot.as_ref().filter(|v| v.window.widget().get_mapped()) else {
@@ -45,7 +51,7 @@ impl Host {
     }
     pub(super) fn close(&self) {
         if let Some(v) = self.popup.take() {
-            v.window.widget().destroy();
+            v.dismiss();
         }
     }
     pub(super) fn reposition(&self, app: &App, p: &PanelPlacement, edge: PanelEdge) -> Result<()> {
@@ -192,6 +198,7 @@ impl App {
             placement,
         )?;
         if let Err(error) = view.show(self) {
+            release_popup_grabs(self);
             view.window.widget().destroy();
             return Err(error);
         }
@@ -482,7 +489,8 @@ impl StartIcons {
             return;
         }
         let mut cache = self.cache.borrow_mut();
-        if cache.len() == 96 {
+        // The first page in two sizes and one page of every category.
+        if cache.len() == (TABS.len() + 1) * 3 * TABS.len() {
             cache.pop_front();
         }
         cache.push_back((self.theme.revision(), name, side, pixels));
@@ -597,6 +605,7 @@ struct View {
     empty: Label,
     more: Button,
     pill: RefCell<Option<(glass::Pill, Image)>>,
+    pill_cache: RefCell<Vec<(glass::Pill, Image)>>,
     position: Cell<f32>,
     drag_target: Cell<Option<f32>>,
     wheel: Cell<input::Wheel>,
@@ -680,12 +689,16 @@ impl View {
         window.request_decorated(false)?;
         // Undecorated popups need their own bounding shape. The default
         // titlebar shape would reset it to a rectangle during allocation.
-        window.set_rounded_corners(false);
+        glass::cut_corners(&window, app)?;
         prefer_large_image_renderer(&window, layout.bounds.width(), layout.bounds.height());
         window.set_default_size(layout.w, layout.h)?;
         let controls_layout = RefCell::new(Vec::new());
         let put = |slot, child: OwnedWidget| -> Result<()> {
             let id = root.put(&child, 0, 0)?;
+            // The sliding pill repaints the tabs, which rarely change themselves.
+            if matches!(slot, Slot::Tab(_)) {
+                child.widget_state().set_retain_drawing(true)?;
+            }
             controls_layout
                 .borrow_mut()
                 .push((slot, id, child.widget_state()));
@@ -698,9 +711,9 @@ impl View {
         query.set_icon_from_icon_name(
             crate::entry::EntryIconPosition::Primary,
             Some("system-search-symbolic"),
-            Some(Rc::new(DeviceIcons(Rc::new(
+            Some(Rc::new(DeviceIcons(
                 app.runtime.window_environment().icon_theme(),
-            )))),
+            ))),
         )?;
         settings_access::name(&query.widget(), "Search apps")?;
         put(Slot::Search, OwnedWidget::new(query.clone()))?;
@@ -754,6 +767,7 @@ impl View {
             // A hover changes the button chrome, not its icon and caption.
             body.widget().set_retain_drawing(true)?;
             b.set_child(Some(&OwnedWidget::new(body)))?;
+            b.widget().set_retain_drawing(true)?;
             let id = root.put(&OwnedWidget::new(b.clone()), 0, 0)?;
             tiles.push(Tile {
                 button: b,
@@ -814,6 +828,7 @@ impl View {
             empty,
             more,
             pill: RefCell::new(None),
+            pill_cache: RefCell::new(Vec::new()),
             position: Cell::new(0.),
             drag_target: Cell::new(None),
             wheel: Cell::default(),
@@ -860,7 +875,6 @@ impl View {
                     }
                 }
             }
-            jobs.truncate(60);
             icons.prepare(app, jobs, Some(Rc::downgrade(&v)));
         }
         Ok(v)
@@ -887,7 +901,13 @@ impl View {
         };
         let prefs = self.prefs.borrow().clone();
         prefer_large_image_renderer(&self.window, layout.bounds.width(), layout.bounds.height());
-        let bg = glass::background(&layout, p, prefs.opacity as f32 / 100., prefs.blur)?;
+        let bg = glass::background(
+            &layout,
+            p,
+            prefs.opacity as f32 / 100.,
+            prefs.blur,
+            app.display.is_wayland(),
+        )?;
         let old = self.layout.replace(layout);
         if (old.w, old.h) != (layout.w, layout.h) {
             let focus = self.tiles.iter().position(|t| t.button.widget().is_focus());
@@ -911,7 +931,9 @@ impl View {
                 .set_physical_bounds(Some(layout.bounds)),
             NATIVE_TIMEOUT,
         )??;
-        clip_corners(&self.window, app, p, layout.bounds)?;
+        if !app.display.is_wayland() {
+            clip_corners(&self.window, app, p, layout.bounds)?;
+        }
         widget.queue_resize()?;
         widget.queue_draw()?;
         self.placement.replace(p.clone());
@@ -926,6 +948,7 @@ impl View {
             &p,
             prefs.opacity as f32 / 100.,
             prefs.blur,
+            app.display.is_wayland(),
         )?;
         drop(prefs);
         let root = self.root.widget();
@@ -1083,11 +1106,19 @@ impl View {
         }
         Ok(())
     }
+    fn dismiss(&self) {
+        if let Some(app) = self.app.upgrade() {
+            release_popup_grabs(&app);
+        }
+        if !self.window.widget().is_destroyed() {
+            self.window.widget().destroy();
+        }
+    }
     fn launch(&self, action: &Action) -> Result<()> {
         let Some(app) = self.app.upgrade() else {
             return Ok(());
         };
-        self.window.widget().hide()?;
+        self.dismiss();
         use crate::hex_desktop::shortcuts::Shortcut;
         match action {
             Action::Desktop(id) => app.open_desktop_id(id, &self.policy)?,
@@ -1135,16 +1166,27 @@ impl View {
             }
             return Ok(());
         }
-        let key = glass::Pill {
+        let key = glass::Pill::quantized(
             width,
-            shine: self.shine.get(),
-            light_x: self.light_x.get(),
-            accent: self.prefs.borrow().accent,
-            scale: self.placement.borrow().scale,
-        };
+            self.shine.get(),
+            self.light_x.get(),
+            self.prefs.borrow().accent,
+            self.placement.borrow().scale,
+        );
         let changed = pill.as_ref().is_none_or(|(prev, _)| *prev != key);
         if changed {
-            *pill = Some((key, key.render()?));
+            let mut cache = self.pill_cache.borrow_mut();
+            let image = if let Some((_, cached)) = cache.iter().find(|(k, _)| *k == key) {
+                cached.clone()
+            } else {
+                let rendered = key.render()?;
+                if cache.len() >= 48 {
+                    cache.remove(0);
+                }
+                cache.push((key, rendered.clone()));
+                rendered
+            };
+            *pill = Some((key, image));
         }
         if let Some((_, image)) = pill.as_ref() {
             let mut a = image.widget().allocation();
@@ -1240,10 +1282,8 @@ impl View {
                     .get()
                     .filter(|(_, dest, _)| *dest == end)
                     .unwrap_or((v.position.get(), end, 0.));
-                let duration = 0.12 + 0.085 * (end - from).abs().sqrt();
-                // Limit the distance lost when a presentation is busy. Hover
-                // lighting stays on wall time and drags follow the pointer.
-                let elapsed = elapsed + dt.min(1. / 60.);
+                let duration = 0.11 + 0.065 * (end - from).abs().sqrt();
+                let elapsed = elapsed + dt;
                 let t = (elapsed / duration).min(1.);
                 let ease = t * t * (3. - 2. * t);
                 v.position.set(if t == 1. {
@@ -1339,13 +1379,57 @@ fn clip_corners(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRec
     Ok(())
 }
 
+pub(super) fn release_popup_grabs(app: &App) {
+    release_grabs(&app.runtime, &app.display);
+}
+
+fn release_grabs(runtime: &ApplicationRuntime, display: &GdkNativeDisplay) {
+    // A Wayland grab ends with its popup. An ungrab could already hit the next popup's.
+    if display.is_wayland() {
+        return;
+    }
+    let _ = runtime
+        .context()
+        .wait_future(display.keyboard_ungrab(0), NATIVE_TIMEOUT);
+    let _ = runtime
+        .context()
+        .wait_future(display.pointer_ungrab(0), NATIVE_TIMEOUT);
+}
+
+impl App {
+    fn panel_window(&self, output: &str) -> Option<Window> {
+        let surfaces = self.surfaces.try_borrow().ok()?;
+        let surface = surfaces
+            .values()
+            .find(|s| s.placement.as_ref().is_some_and(|p| p.output == output))?;
+        surface.panel.clone()
+    }
+
+    pub(in super::super) fn show_panel_popup(
+        &self,
+        window: &Window,
+        placement: &PanelPlacement,
+        bounds: PixelRect,
+    ) -> Result<()> {
+        show_popup(window, self, placement, bounds)
+    }
+}
+
 fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect) -> Result<()> {
     let widget = window.widget();
     widget.realize()?;
     let native = widget.get_window().ok_or("Start window unavailable")?;
     let ctx = app.runtime.context();
     native.set_scale_factor(p.scale)?;
-    ctx.wait_future(native.set_override_redirect(true), NATIVE_TIMEOUT)??;
+    if app.display.is_wayland() {
+        // Only a popup of the panel can be placed; without a panel this stays a window.
+        if let Some(panel) = app.panel_window(&p.output) {
+            window.set_transient_for(Some(&panel))?;
+            ctx.wait_future(native.set_override_redirect(true), NATIVE_TIMEOUT)??;
+        }
+    } else {
+        ctx.wait_future(native.set_override_redirect(true), NATIVE_TIMEOUT)??;
+    }
     ctx.wait_future(
         native.set_type_hint(GdkWindowTypeHint::PopupMenu),
         NATIVE_TIMEOUT,
@@ -1358,8 +1442,53 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
             .set_physical_bounds(Some(bounds)),
         NATIVE_TIMEOUT,
     )??;
-    clip_corners(window, app, p, bounds)?;
+    if !app.display.is_wayland() {
+        clip_corners(window, app, p, bounds)?;
+    }
+    // On Wayland, mapping a panel popup acquires exclusive keyboard interactivity
+    // immediately inside widget.show(), and compositor popup_done emits
+    // mapping_changed(false) (NOT Event::Unmap). Destroying the popup then
+    // gives the keyboard back.
+    let grabbed = Rc::new(Cell::new(true));
+    {
+        let display = app.display.clone();
+        let runtime = app.runtime.clone();
+        let main_loop = app.session_application.main_loop();
+        let popup_weak = window.downgrade();
+        let grabbed_flag = grabbed.clone();
+        widget.connect_mapping_changed(move |change| {
+            if !change.current && grabbed_flag.replace(false) {
+                release_grabs(&runtime, &display);
+                let popup_weak = popup_weak.clone();
+                let _ = main_loop.idle_add(move || {
+                    if let Some(win) = popup_weak.upgrade()
+                        && !win.widget().is_destroyed()
+                    {
+                        win.widget().destroy();
+                    }
+                    false
+                });
+            }
+        })?;
+    }
+    {
+        let display = app.display.clone();
+        let runtime = app.runtime.clone();
+        let grabbed_flag = grabbed.clone();
+        widget.connect_changed(move |change| {
+            if matches!(change, crate::widget::WidgetChange::Destroyed)
+                && grabbed_flag.replace(false)
+            {
+                release_grabs(&runtime, &display);
+            }
+        })?;
+    }
     widget.show()?;
+    if !widget.get_mapped() {
+        grabbed.set(false);
+        release_popup_grabs(app);
+        return Ok(());
+    }
     ctx.wait_future(native.raise(), NATIVE_TIMEOUT)??;
     // Override-redirect popups are outside the WM's activation list.
     // Like a native menu, hold keyboard focus only until unmap.
@@ -1368,6 +1497,8 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
         NATIVE_TIMEOUT,
     )??;
     if keyboard.status != crate::x11::X11CoreGrabStatus::Success {
+        grabbed.set(false);
+        release_popup_grabs(app);
         return Err("Could not acquire Start popup keyboard".into());
     }
     // Use owner events within the menu and redirect outside clicks to
@@ -1384,6 +1515,8 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
         NATIVE_TIMEOUT,
     )??;
     if grab.status != crate::x11::X11CoreGrabStatus::Success {
+        grabbed.set(false);
+        release_popup_grabs(app);
         return Err("Could not acquire Start popup pointer".into());
     }
     Ok(())

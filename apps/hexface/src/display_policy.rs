@@ -17,6 +17,7 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};
 const POLL: Duration = Duration::from_millis(500);
+const TRANSACTION_POLL: Duration = Duration::from_millis(20);
 const RECONNECT_INTERVAL: Duration = Duration::from_secs(5);
 const SERVICE_TIMEOUT: Duration = Duration::from_millis(500);
 const STABLE_SAMPLES: u8 = 2;
@@ -320,6 +321,27 @@ impl LidObserver {
     }
 }
 
+/// Apply a unique matching automatic display profile immediately at session
+/// startup without waiting for hotplug debounce samples or spawning a worker.
+pub fn apply_startup_profile(display: &str, config: &Path) -> io::Result<bool> {
+    let settings = DisplayProfiles::load(config)?;
+    if !settings.automatic || settings.profiles.is_empty() {
+        return Ok(false);
+    }
+    let mut randr = Randr::connect(display)?;
+    let snapshot = randr.snapshot()?;
+    let Some(profile) = settings.matching(&snapshot)? else {
+        return Ok(false);
+    };
+    let choices = profile.resolve(&snapshot)?;
+    let target = plan(&snapshot, &choices)?;
+    if snapshot.matches(&target) {
+        return Ok(false);
+    }
+    randr.apply(&snapshot, &target, None)?;
+    Ok(true)
+}
+
 pub fn run(
     display: &str,
     config: &Path,
@@ -341,6 +363,7 @@ pub fn run(
             ));
         }
     }
+    let _ = apply_startup_profile(display, config);
     let d = crate::x11::X11Display::parse(display).map_err(io::Error::other)?;
     let base = format!(":{}", d.display);
     let mut publishers = vec![SettingsPublisher::connect(&format!("{base}.0"))?];
@@ -356,6 +379,7 @@ pub fn run(
     let mut accessibility =
         crate::keyboard_accessibility::AccessibilityService::connect(display).ok();
     let shortcuts = crate::application_shortcuts::ShortcutWorker::start(display)?;
+    let _keyway_shortcuts = crate::keyway_config::X11KeywayWorker::start(display).ok();
     let mut input_diagnostics = Vec::<String>::new();
     let mut lid = LidObserver::connect().ok();
     let mut lid_retry = Instant::now();
@@ -428,6 +452,17 @@ pub fn run(
             }
         }
         if let Some(service) = &mut pointers {
+            // The exact scale (1.25, 1.5, ...) when the outputs report one, else the
+            // whole-number window scale.
+            let scale = publishers.first().and_then(|p| p.scale).unwrap_or_else(|| {
+                match channel.as_ref().and_then(|c| c.cached("/Gdk/WindowScalingFactor")) {
+                    Some(crate::xfconf::XfconfValue::I32(n)) => f64::from(*n),
+                    _ => 1.0,
+                }
+            });
+            if let Err(error) = service.set_scale(scale) {
+                input_diagnostics.push(format!("Pointer scale: {error}"));
+            }
             if let Err(error) = service.update(input.topology) {
                 input_diagnostics.push(format!("Pointer profiles: {error}"));
             }
@@ -504,7 +539,7 @@ pub fn run(
                                                     }
                                                     break;
                                                 }
-                                                Ok(None) => std::thread::sleep(POLL),
+                                                Ok(None) => std::thread::sleep(TRANSACTION_POLL),
                                                 Err(e) => {
                                                     message = e.to_string();
                                                     gate.retry();

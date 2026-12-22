@@ -364,7 +364,6 @@ impl ManagerService {
     pub fn acquire(
         admission: SessionAdmission,
         mut bus: DesktopBusConnection,
-        inherited: Option<&str>,
     ) -> io::Result<Self> {
         let core = ManagerCore::new(&admission.config.limits)?;
         if owner(&mut bus)?.is_some() {
@@ -372,21 +371,6 @@ impl ManagerService {
                 io::ErrorKind::AlreadyExists,
                 "Another session manager owns this bus",
             ));
-        }
-        match InheritedManager::inspect(inherited)? {
-            InheritedManager::Absent => (),
-            InheritedManager::StaleLocalEndpoints => {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    "Inherited SESSION_MANAGER has missing local endpoints; explicit environment handoff is required",
-                ));
-            }
-            InheritedManager::UnverifiedEndpoints => {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    "Inherited SESSION_MANAGER may identify a live ICE manager; refusing implicit takeover",
-                ));
-            }
         }
         bus.add_match(&format!("type='signal',sender='{BUS}',interface='{BUS}',path='{BUS_PATH}',member='NameOwnerChanged'")).map_err(other)?;
         if bus.request_name(SERVICE, DO_NOT_QUEUE).map_err(other)? != PRIMARY_OWNER {
@@ -4480,15 +4464,9 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
         .map(ManagedSessionInstallation::acquire_session)
         .transpose()?;
     let admission = SessionAdmission::load(&configuration, &display, &address)?;
-    let inherited = std::env::var_os("SESSION_MANAGER")
-        .map(|value| {
-            value
-                .into_string()
-                .map_err(|_| invalid("Inherited SESSION_MANAGER is not UTF-8"))
-        })
-        .transpose()?;
+    // An inherited SESSION_MANAGER is left over from another login: this session sets its own.
     let bus = DesktopBusConnection::connect_address(&address)?;
-    let mut service = ManagerService::acquire(admission, bus, inherited.as_deref())?;
+    let mut service = ManagerService::acquire(admission, bus)?;
     service.refresh_policy()?;
     if let Some(path) = import_file {
         service.authorize(PolicyOperation::Checkpoint, true, None)?;

@@ -75,10 +75,11 @@ pub(super) fn restart_command(app: &App, duration: Option<u64>) -> Result<Comman
         .arg("--panel")
         .arg("--config")
         .arg(&app.config)
-        .arg("--display")
-        .arg(app.display.get_name())
         .arg("--desktop-dir")
         .arg(&app.desktop_dir);
+    if !app.display.is_wayland() {
+        command.arg("--display").arg(app.display.get_name());
+    }
     if let Some(seconds) = duration {
         command.arg("--duration").arg(seconds.to_string());
     }

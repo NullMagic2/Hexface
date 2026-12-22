@@ -352,6 +352,14 @@ pub fn import_bookmarks(text: &str) -> Vec<Bookmark> {
         })
         .collect()
 }
+/// The folder whose files are the starting points of new documents.
+pub fn templates(home: &Path) -> Option<PathBuf> {
+    let text = read_config(&config_home(home).join("user-dirs.dirs")).unwrap_or_default();
+    let path = hexface_core::utils::user_dirs::lookup(home, &text, "TEMPLATES")
+        .ok()?
+        .unwrap_or_else(|| home.join("Templates"));
+    (path != home && path.is_dir()).then_some(path)
+}
 fn user_dirs(home: &Path, text: &str) -> Vec<(&'static str, PathBuf)> {
     // Read the quoted XDG assignments as data. Do not run a shell.
     let mut result = vec![];

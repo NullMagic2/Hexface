@@ -17,8 +17,12 @@ use std::sync::{
 use std::time::Duration;
 
 pub const SERVICE: &str = "org.xfce.SessionManager";
+/// Answers the same calls in a Wayland login, which has no session manager.
+pub const WAYLAND_SERVICE: &str = "org.hexface.Wayland.Session";
 pub const PATH: &str = "/org/xfce/SessionManager";
 pub const INTERFACE: &str = "org.xfce.Session.Manager";
+const XFCE_SCREEN_SERVICE: &str = "org.xfce.ScreenSaver";
+const XFCE_SCREEN_PATH: &str = "/";
 const SCREEN_SERVICE: &str = "org.freedesktop.ScreenSaver";
 const SCREEN_PATH: &str = "/org/freedesktop/ScreenSaver";
 const TIMEOUT: Duration = Duration::from_millis(350);
@@ -222,15 +226,31 @@ fn boolean(
 }
 pub fn find_lock_helper(paths: &[PathBuf]) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    paths.iter().map(|p| p.join("xflock4")).find(|p| {
+    let executable = |p: &Path| {
         p.is_absolute()
             && std::fs::metadata(p)
                 .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    })
+    };
+    if let Ok(exe) = std::env::current_exe() {
+        let sibling = exe.with_file_name("hex-screensaver-command");
+        if executable(&sibling) {
+            return Some(sibling);
+        }
+    }
+    paths
+        .iter()
+        .flat_map(|p| [p.join("hex-screensaver-command"), p.join("xflock4")])
+        .find(|p| executable(p))
 }
 pub fn discover(bus: &mut DesktopBusConnection, helper: Option<PathBuf>) -> ActionSnapshot {
-    let owner = bus.get_name_owner(SERVICE).ok();
-    let lock_owner = bus.get_name_owner(SCREEN_SERVICE).ok();
+    let owner = bus
+        .get_name_owner(SERVICE)
+        .or_else(|_| bus.get_name_owner(WAYLAND_SERVICE))
+        .ok();
+    let lock_owner = bus
+        .get_name_owner(XFCE_SCREEN_SERVICE)
+        .ok()
+        .or_else(|| bus.get_name_owner(SCREEN_SERVICE).ok());
     let mut snapshot = ActionSnapshot {
         owner: owner.clone(),
         lock_owner,
@@ -425,17 +445,26 @@ pub fn dispatch(
             if observed.lock_owner.as_ref() != Some(&owner) {
                 return Err(invalid("Lock service changed; choose the action again"));
             }
+            let (path, iface) = if bus.get_name_owner(XFCE_SCREEN_SERVICE).ok().as_deref()
+                == Some(owner.as_str())
+            {
+                (XFCE_SCREEN_PATH, XFCE_SCREEN_SERVICE)
+            } else {
+                (SCREEN_PATH, SCREEN_SERVICE)
+            };
             let reply = bus
-                .call_timeout(&owner, SCREEN_PATH, SCREEN_SERVICE, "Lock", vec![], TIMEOUT)
+                .call_timeout(&owner, path, iface, "Lock", vec![], LIVE_REPLY_TIMEOUT)
                 .map_err(io::Error::other)?;
             return returned(reply);
         }
         let helper = current
             .lock_helper
             .ok_or_else(|| invalid("Lock helper is missing"))?;
-        let mut child = std::process::Command::new(helper)
-            .stdin(std::process::Stdio::null())
-            .spawn()?;
+        let mut cmd = std::process::Command::new(&helper);
+        if helper.file_name().and_then(|s| s.to_str()) == Some("hex-screensaver-command") {
+            cmd.arg("--lock");
+        }
+        let mut child = cmd.stdin(std::process::Stdio::null()).spawn()?;
         let deadline = std::time::Instant::now() + HELPER_TIMEOUT;
         loop {
             if let Some(status) = child.try_wait()? {

@@ -120,6 +120,54 @@ impl SessionEnvironment {
         Self::new(std::env::vars_os().collect(), display)
     }
 
+    pub fn capture_current(display: Option<&str>) -> io::Result<Self> {
+        match display {
+            Some(display) => Self::capture(display),
+            None => Self::new_wayland(std::env::vars_os().collect()),
+        }
+    }
+
+    fn new_wayland(mut values: BTreeMap<OsString, OsString>) -> io::Result<Self> {
+        for (key, value) in [
+            ("DESKTOP_SESSION", "Hexface"),
+            ("XDG_CURRENT_DESKTOP", "Hexface:XFCE"),
+            ("XDG_SESSION_DESKTOP", "Hexface"),
+            ("XDG_SESSION_TYPE", "wayland"),
+        ] {
+            values.insert(key.into(), value.into());
+        }
+        values
+            .entry("XDG_MENU_PREFIX".into())
+            .or_insert_with(|| "xfce-".into());
+        for (key, suffix) in [
+            ("XDG_CONFIG_HOME", ".config"),
+            ("XDG_DATA_HOME", ".local/share"),
+            ("XDG_CACHE_HOME", ".cache"),
+            ("XDG_STATE_HOME", ".local/state"),
+        ] {
+            let value = values
+                .get(OsStr::new(key))
+                .filter(|v| !v.is_empty())
+                .cloned();
+            let path = match value {
+                Some(path) => PathBuf::from(path),
+                None => PathBuf::from(
+                    values
+                        .get(OsStr::new("HOME"))
+                        .ok_or_else(|| invalid("Missing HOME for XDG defaults"))?,
+                )
+                .join(suffix),
+            };
+            if !path.is_absolute() {
+                return Err(invalid("Session XDG directories must be absolute"));
+            }
+            values.insert(key.into(), path.into_os_string());
+        }
+        let result = Self { values };
+        result.activation_values()?;
+        Ok(result)
+    }
+
     pub fn capture_for_config(display: &str, configuration: &Path) -> io::Result<Self> {
         let mut values: BTreeMap<OsString, OsString> = std::env::vars_os().collect();
         if !values.contains_key(OsStr::new("HOME")) {
@@ -550,15 +598,6 @@ pub(super) fn bootstrap_bus(
     arguments: &[String],
     environment: &SessionEnvironment,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let inherited = std::env::var_os("SESSION_MANAGER")
-        .map(|v| {
-            v.into_string()
-                .map_err(|_| invalid("Non-UTF8 inherited manager"))
-        })
-        .transpose()?;
-    if InheritedManager::inspect(inherited.as_deref())? != InheritedManager::Absent {
-        return Err(invalid("Inherited session manager prevents new-bus bootstrap").into());
-    }
     let mut command = Command::new("/usr/bin/dbus-run-session");
     environment.apply(&mut command);
     let child = command

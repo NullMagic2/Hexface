@@ -878,6 +878,12 @@ keyboard-topology changes. Standard mapping notifications let the WM and command
 only their owned passive grabs. Custom XKB rules outside the installed evdev catalog and automatic
 execution of user `.Xmodmap` scripts are outside this contract.
 
+Keyway's settings edit the same channel through `LayoutList`. It writes a new list between
+`XkbDisable` true and false, so the service never applies half of a change. The Wayland session
+starts Sway with that list in place of `/etc/default/keyboard` and sends later changes to it.
+`/Keyway/PerWindow` (off by default) returns each window to the layout it was left with: the X11
+shortcut worker follows `_NET_ACTIVE_WINDOW`, the Wayland one Sway's window focus events.
+
 D12 reads the `xfce4-keyboard-shortcuts` channel's `/commands/custom/<accelerator>` values and
 `/commands/custom/override`; defaults are used when custom overrides are disabled. Empty commands
 are disabled. The SDK parses accelerator names, and fresh symbol/modifier maps resolve virtual
@@ -1190,6 +1196,7 @@ overlay window, scene-window count, frame count, damage count, presentation mode
 direct flag, owned resource count, zoom percentage, fallback flags and observed Present completions.
 Fallback bits are 1 for requested GLX, 2 for unavailable requested Present, 4 for a refused zoom grab,
 and 8 after a Present deadline. The property is retired only if its owner marker still matches.
+Counters alone are published at most twice a second; a changed state is published at once.
 The corresponding compositor selection remains the authoritative ownership observation.
 
 ## Magnetic frame edges

@@ -90,13 +90,14 @@ impl NavigationView {
 
 impl App {
     fn navigation_settings(&self, home: &str) -> Result<NavigationSettings> {
-        Ok(
-            PanelCustomizationStore::load(&PanelCustomizationStore::path_for(&self.config))?
-                .panels
-                .get(home)
-                .map(|p| p.navigation.clone())
-                .unwrap_or_default(),
-        )
+        Ok(self
+            .customization
+            .borrow()
+            .store
+            .panels
+            .get(home)
+            .map(|p| p.navigation.clone())
+            .unwrap_or_default())
     }
 
     pub(super) fn observe_pager_windows(&self, snapshot: &DesktopSnapshot) -> Vec<PagerWindow> {
@@ -116,6 +117,9 @@ impl App {
     }
 
     fn open_task_view(&self) -> Result<()> {
+        if self.display.is_wayland() {
+            return Ok(());
+        }
         use hex_toolkit::x11::*;
         let root = self.display.get_default_screen().get_root_window();
         self.panel_x11(O::SelectedClientMessage {
@@ -385,6 +389,7 @@ impl OutputSurfaces {
         snapshot: &DesktopSnapshot,
         windows: &[PagerWindow],
         _monitors: &[GdkMonitorSnapshot],
+        pointer: Option<(i64, i64, u16)>,
     ) -> Result<()> {
         let Some(panel) = self.panel.as_ref() else {
             return Ok(());
@@ -632,7 +637,6 @@ impl OutputSurfaces {
         if button.widget().get_tooltip_text().as_deref() != Some(tooltip) {
             button.widget().set_tooltip_text(Some(tooltip))?;
         }
-        let pointer = app.panel_observation(snapshot).pointer;
         let b = button.widget().allocation();
         let (x, y) = button
             .widget()
@@ -677,15 +681,17 @@ impl OutputSurfaces {
             || panel.get_group().get_current_grab().is_some();
         let menus = self.application_menu.widget().get_mapped()
             || self.menus.iter().any(|m| m.widget().get_mapped());
-        let enabled =
-            PanelCustomizationStore::load(&PanelCustomizationStore::path_for(&app.config))?
-                .panels
-                .get(&self.panel_key)
-                .is_some_and(|p| {
-                    p.items.iter().any(|i| {
-                        i.enabled && i.id == PanelItemId::Builtin(BuiltinItem::ShowDesktop)
-                    })
-                });
+        let enabled = app
+            .customization
+            .borrow()
+            .store
+            .panels
+            .get(&self.panel_key)
+            .is_some_and(|p| {
+                p.items.iter().any(|i| {
+                    i.enabled && i.id == PanelItemId::Builtin(BuiltinItem::ShowDesktop)
+                })
+            });
         let blocked = own || menus || !enabled || (view.xdnd_seen.get() && !foreign);
         let now = view.started.get_or_insert_with(Instant::now).elapsed();
         let effect = view.hover.borrow_mut().observe(

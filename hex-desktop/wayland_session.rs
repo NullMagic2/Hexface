@@ -26,20 +26,39 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "wayland_logout.rs"]
+mod logout;
+#[path = "wayland_preview.rs"]
+mod preview;
 #[path = "wayland_restore.rs"]
 mod restore;
+#[path = "wayland_windows.rs"]
+mod windows;
 #[path = "wayland_switcher.rs"]
 pub(crate) mod switcher;
 
 const START_TIMEOUT: Duration = Duration::from_secs(12);
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
 const TICK: Duration = Duration::from_millis(50);
+const STARTUP_POLL: Duration = Duration::from_millis(15);
+const XWAYLAND_WAIT: Duration = Duration::from_millis(600);
 const MAX_RESTARTS: u32 = 2;
+/// A desktop that ran this long before it failed gets all its restarts back.
+const SETTLED: Duration = Duration::from_secs(60);
 const MAX_STATUS: u64 = 8 * 1024 * 1024;
 const SWAY: &str = "/usr/bin/sway";
 const CONFIG: &str = "xwayland enable
 swaybg_command -
-default_border pixel 2
+default_border normal 0
+default_floating_border normal 0
+titlebar_padding 12 9
+title_align center
+font pango:Sans Bold 11
+client.focused #dfdcd8 #dfdcd8 #2e3436 #dfdcd8 #dfdcd8
+client.focused_inactive #f6f5f4 #f6f5f4 #929595 #f6f5f4 #f6f5f4
+client.unfocused #f6f5f4 #f6f5f4 #929595 #f6f5f4 #f6f5f4
+hide_edge_borders both
+input type:pointer pointer_accel 0.35
 floating_modifier Mod4 normal
 bindsym Mod4+Shift+q kill
 bindsym Mod4+Shift+e exit
@@ -48,19 +67,11 @@ bindsym Mod4+space floating toggle
 bindsym Mod1+Tab nop hexface-next-window
 bindsym Mod1+Shift+Tab nop hexface-previous-window
 bindsym Mod4+Tab focus next
-bindsym Mod4+Left focus left
-bindsym Mod4+Right focus right
-bindsym Mod4+Up focus up
-bindsym Mod4+Down focus down
-for_window [app_id=\"^org[.]hexface[.]Keyway$\"] floating enable
-bar {
-    status_command exec \"$HEXFACE_SESSION_BIN\" --keyway --bar
-    position bottom
-    workspace_buttons yes
-    height 36
-    font sans 12
-    tray_output none
-}
+bindsym Print exec \"$HEXFACE_SESSION_BIN\" --snappy
+bindsym Shift+Print exec \"$HEXFACE_SESSION_BIN\" --snappy
+bindsym Mod1+Print exec \"$HEXFACE_SESSION_BIN\" --snappy
+for_window [all] floating enable
+exec sh -c 'for try in 1 2 3 4; do \"$HEXFACE_SESSION_BIN\" --panel && break; [ -S \"$SWAYSOCK\" ] || break; sleep 1; done'
 ";
 #[path = "../hexface-platform/protocols.rs"]
 pub mod protocols;
@@ -112,12 +123,175 @@ impl Drop for Runtime {
     }
 }
 
+fn safe_output_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
+
+fn sway_transform(rotation: u16) -> &'static str {
+    use crate::display_modes::{
+        REFLECT_X, REFLECT_Y, ROTATE_INVERTED, ROTATE_LEFT, ROTATE_RIGHT,
+    };
+    let flipped_x = rotation & REFLECT_X != 0;
+    let flipped_y = rotation & REFLECT_Y != 0;
+    let base = match rotation & 15 {
+        r if r == ROTATE_LEFT => 90,
+        r if r == ROTATE_INVERTED => 180,
+        r if r == ROTATE_RIGHT => 270,
+        _ => 0,
+    };
+    let (flipped, angle) = match (flipped_x, flipped_y) {
+        (false, false) => (false, base),
+        (true, false) => (true, base),
+        (false, true) => (true, (base + 180) % 360),
+        (true, true) => (false, (base + 180) % 360),
+    };
+    match (flipped, angle) {
+        (false, 0) => "normal",
+        (false, 90) => "90",
+        (false, 180) => "180",
+        (false, 270) => "270",
+        (true, 0) => "flipped",
+        (true, 90) => "flipped-90",
+        (true, 180) => "flipped-180",
+        (true, 270) => "flipped-270",
+        _ => "normal",
+    }
+}
+
+/// Read currently connected DRM connectors and optional validated EDIDs so Sway can
+/// boot straight into the saved display profile on its very first frame.
+fn connected_drm_outputs() -> Vec<(String, Option<String>)> {
+    let Ok(entries) = fs::read_dir("/sys/class/drm") else {
+        return Vec::new();
+    };
+    let mut outputs = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(full) = name.to_str() else { continue };
+        let Some((card, connector)) = full.split_once('-') else {
+            continue;
+        };
+        if !card.starts_with("card") || !card[4..].bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let path = entry.path();
+        if fs::read_to_string(path.join("status"))
+            .ok()
+            .as_deref()
+            .map(str::trim)
+            != Some("connected")
+        {
+            continue;
+        }
+        let edid = fs::read(path.join("edid"))
+            .ok()
+            .and_then(|bytes| crate::display_profiles::validated_edid(&bytes))
+            .map(|bytes| bytes.iter().map(|b| format!("{b:02x}")).collect());
+        outputs.push((connector.to_owned(), edid));
+    }
+    outputs
+}
+
+fn append_saved_display_profile(preferences: &Path, text: &mut String) {
+    let Ok(settings) = crate::display_profiles::DisplayProfiles::load(preferences) else {
+        return;
+    };
+    if !settings.automatic || settings.profiles.is_empty() {
+        return;
+    }
+    let live = connected_drm_outputs();
+    let chosen = if !live.is_empty() {
+        let matches: Vec<_> = settings
+            .profiles
+            .iter()
+            .filter(|profile| {
+                if profile.outputs.len() != live.len() {
+                    return false;
+                }
+                let mut used = std::collections::BTreeSet::new();
+                for saved in &profile.outputs {
+                    let same_saved = profile
+                        .outputs
+                        .iter()
+                        .filter(|s| s.edid == saved.edid)
+                        .count();
+                    let by_edid: Vec<usize> = live
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, (_, edid))| saved.edid.is_some() && *edid == saved.edid)
+                        .map(|(i, _)| i)
+                        .collect();
+                    let index = if saved.edid.is_some() && same_saved == 1 && by_edid.len() == 1 {
+                        Some(by_edid[0])
+                    } else {
+                        live.iter()
+                            .position(|(name, edid)| *name == saved.connector && *edid == saved.edid)
+                    };
+                    if let Some(i) = index {
+                        if !used.insert(i) {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                }
+                true
+            })
+            .collect();
+        if matches.len() == 1 {
+            Some(matches[0])
+        } else {
+            None
+        }
+    } else if settings.profiles.len() == 1 {
+        Some(&settings.profiles[0])
+    } else {
+        None
+    };
+    let Some(profile) = chosen else { return };
+    for saved in &profile.outputs {
+        let connector = if !live.is_empty() && saved.edid.is_some() {
+            live.iter()
+                .find(|(_, edid)| *edid == saved.edid)
+                .map(|(name, _)| name.as_str())
+                .unwrap_or(saved.connector.as_str())
+        } else {
+            saved.connector.as_str()
+        };
+        if !safe_output_name(connector) {
+            continue;
+        }
+        if let Some([w, h, mhz]) = saved.mode {
+            let transform = sway_transform(saved.rotation);
+            if mhz > 0 {
+                let hz = f64::from(mhz) / 1000.0;
+                text.push_str(&format!(
+                    "output {connector} enable mode {w}x{h}@{hz:.3}Hz pos {} {} transform {transform}\n",
+                    saved.x, saved.y
+                ));
+            } else {
+                text.push_str(&format!(
+                    "output {connector} enable mode {w}x{h} pos {} {} transform {transform}\n",
+                    saved.x, saved.y
+                ));
+            }
+        } else {
+            text.push_str(&format!("output {connector} disable\n"));
+        }
+    }
+}
+
 struct Display {
     socket: PathBuf,
     compositor: Option<OwnedChild>,
     ipc: Option<PathBuf>,
     /// Sway's Xwayland, passed to session children so X11-only apps open too.
     x11: Option<String>,
+    /// What applications ask for their windows, which Sway ignores.
+    windows: Option<windows::Requests>,
 }
 impl Display {
 
@@ -142,6 +316,7 @@ impl Display {
                 compositor: None,
                 ipc: None,
                 x11: std::env::var("DISPLAY").ok(),
+                windows: None,
             });
         }
         let sway = std::env::var_os("HEXFACE_SWAY")
@@ -152,20 +327,69 @@ impl Display {
         }
         let base = runtime.0.parent().ok_or("Missing runtime parent")?;
         let config = runtime.0.join("sway.conf");
-        let mut text = CONFIG.to_string();
+        let keyway = crate::keyway_config::KeywayConfig::load();
+        let mut text = String::new();
+        for line in CONFIG.lines() {
+            if keyway.uses_alt_tab() && line.contains("bindsym Mod1+Tab ") {
+                continue;
+            }
+            if keyway.uses_alt_shift_tab() && line.contains("bindsym Mod1+Shift+Tab ") {
+                continue;
+            }
+            text.push_str(line);
+            text.push('\n');
+        }
+        for line in keyway.sway_bindings() {
+            text.push_str(&line);
+            text.push('\n');
+        }
+        let kb = crate::keyway_config::SystemKeyboard::load().with_chosen_layouts();
+        let merged_opts = kb.merged_options(&keyway);
+        if !kb.model.is_empty()
+            || !kb.layout.is_empty()
+            || !kb.variant.is_empty()
+            || !merged_opts.is_empty()
+        {
+            text.push_str("input type:keyboard {\n");
+            let safe = |s: &str| !s.contains(['"', '\\', '\n', '\r']);
+            if !kb.model.is_empty() && safe(&kb.model) {
+                text.push_str(&format!("    xkb_model \"{}\"\n", kb.model));
+            }
+            if !kb.layout.is_empty() && safe(&kb.layout) {
+                text.push_str(&format!("    xkb_layout \"{}\"\n", kb.layout));
+            }
+            if !kb.variant.is_empty() && safe(&kb.variant) {
+                text.push_str(&format!("    xkb_variant \"{}\"\n", kb.variant));
+            }
+            if !merged_opts.is_empty() && safe(&merged_opts) {
+                text.push_str(&format!("    xkb_options \"{}\"\n", merged_opts));
+            }
+            text.push_str("}\n");
+        }
+        // Apply any saved automatic display profile directly in Sway's initial
+        // configuration so the session starts at the right resolution right away.
+        append_saved_display_profile(preferences, &mut text);
         // Let the compositor announce one scale to all clients. Never override
         // outputs on an existing compositor or inject a second toolkit scale.
         let scales = crate::display_scaling::OutputScaleConfig::load(preferences)?;
+        let mut largest: f64 = 1.0;
+        // Without a saved scale per output, use the desktop scale the X11 session uses, so
+        // both sessions show the desktop at the same size.
+        if !scales.preferences().any(|(_, scale)| scale.is_some()) {
+            if let Some(scale) = crate::desktop_scale_bridge::XfceScaleBridge::session_window_scale()
+                .filter(|s| (2..=4).contains(s))
+            {
+                text.push_str(&format!("output * scale {scale}\n"));
+                largest = f64::from(scale);
+            }
+        }
         for (name, scale) in scales.preferences() {
             let Some(scale) = scale else { continue };
-            if !name.is_empty()
-                && name
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-            {
+            if safe_output_name(name) {
                 let ratio = f64::from(scale.numerator()) / f64::from(scale.denominator());
                 if (0.5..=4.0).contains(&ratio) {
                     text.push_str(&format!("output {name} scale {ratio}\n"));
+                    largest = largest.max(ratio);
                 }
             }
         }
@@ -185,6 +409,14 @@ impl Display {
             "seat * xcursor_theme \"{}\" {cursor_size}\n",
             cursor_theme.as_deref().unwrap_or("default")
         ));
+        for (key, _) in crate::desktop_snap::SNAP_KEYS {
+            for shift in ["", windows::SHIFT] {
+                text.push_str(&format!(
+                    "bindsym Mod4+{shift}{key} {}{shift}{key}\n",
+                    switcher::SNAP
+                ));
+            }
+        }
         for workspace in 1..=9 {
             text.push_str(&format!("bindsym Mod4+{workspace} workspace number {workspace}\nbindsym Mod4+Shift+{workspace} move container to workspace number {workspace}\n"));
         }
@@ -206,6 +438,11 @@ impl Display {
             .env("XDG_SESSION_TYPE", "wayland")
             .env("XDG_RUNTIME_DIR", base)
             .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0)
+            // X11 programs know one whole scale. Sway shrinks their pictures where it is less.
+            .env("HEXFACE_X11_SCALE", largest.ceil().to_string())
+            // Qt 5 follows the X11 font resolution only when told to. Later versions always do.
+            .env("QT_ENABLE_HIGHDPI_SCALING", "1")
+            .env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
             .envs(hexface_display::pointer::cursor_environment(
                 cursor_size,
                 cursor_theme.as_deref(),
@@ -228,6 +465,9 @@ impl Display {
         {
             command.env("LIBSEAT_BACKEND", "logind");
         }
+        let windows = windows::Requests::prepare(&mut command, &runtime.0)
+            .map_err(|e| eprintln!("Applications cannot change their windows: {e}"))
+            .ok();
         let existing: Vec<_> = fs::read_dir(base)?
             .filter_map(|e| e.ok().map(|e| e.file_name()))
             .collect();
@@ -269,9 +509,12 @@ impl Display {
                     })
                 };
                 let mut x11 = reserved();
-                let wait = Instant::now() + Duration::from_secs(2);
-                while x11.is_none() && Path::new("/usr/bin/Xwayland").exists() && Instant::now() < wait {
-                    std::thread::sleep(TICK);
+                let wait = Instant::now() + XWAYLAND_WAIT;
+                while x11.is_none()
+                    && Path::new("/usr/bin/Xwayland").exists()
+                    && Instant::now() < wait
+                {
+                    std::thread::sleep(STARTUP_POLL);
                     x11 = reserved();
                 }
                 return Ok(Self {
@@ -279,9 +522,10 @@ impl Display {
                     compositor: Some(compositor),
                     ipc: Some(ipc),
                     x11,
+                    windows,
                 });
             }
-            std::thread::sleep(TICK);
+            std::thread::sleep(STARTUP_POLL);
         }
     }
     fn check(&self, runtime: &Runtime) -> Result<()> {
@@ -375,10 +619,40 @@ fn supervise(
     let _signals = signals::Guard::install()?;
     let runtime = Runtime::new()?;
     let mut display = Display::start(&runtime, dedicated, installation.base().preferences_path())?;
+    // Publish WAYLAND_DISPLAY / SWAYSOCK / DISPLAY to D-Bus and systemd --user so
+    // portals and desktop-activated services never hang waiting for a display.
+    if dedicated {
+        let mut env_update = Command::new("dbus-update-activation-environment");
+        env_update
+            .args([
+                "--systemd",
+                "WAYLAND_DISPLAY",
+                "SWAYSOCK",
+                "XDG_CURRENT_DESKTOP",
+                "XDG_SESSION_TYPE",
+            ])
+            .env("WAYLAND_DISPLAY", &display.socket)
+            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("XDG_SESSION_TYPE", "wayland");
+        if let Some(ipc) = &display.ipc {
+            env_update.env("SWAYSOCK", ipc);
+        }
+        if let Some(x11) = &display.x11 {
+            env_update.arg("DISPLAY").env("DISPLAY", x11);
+        }
+        let _ = env_update.status();
+    }
     // Only a compositor started by this login has a private IPC endpoint.
     let _switcher = display.ipc.as_deref().and_then(|path| {
-        switcher::Switcher::start(path)
+        let windows = display.windows.as_ref().map(|requests| requests.path().to_owned());
+        switcher::Switcher::start(path, windows)
             .map_err(|e| eprintln!("Wayland window switching unavailable: {e}"))
+            .ok()
+    });
+    let _windows = display.windows.take().zip(display.ipc.as_deref()).and_then(|(requests, path)| {
+        requests
+            .serve(path, &display.socket)
+            .map_err(|e| eprintln!("Applications cannot change their windows: {e}"))
             .ok()
     });
     // The managed alias shares the admitted image. Run it on this socket
@@ -422,32 +696,22 @@ fn supervise(
             .map_err(|e| eprintln!("Managed sleep unavailable: {e}"))
             .ok()
     });
-    // Start just the power slot for opt-in managed logins. A second
-    // invocation on the same display forwards to the existing panel.
-    let _power_panel = if power.is_some() {
-        let mut command = Command::new(installation.base().executable());
-        installation.environment(&mut command);
-        command
-            .arg("--panel")
-            .env("WAYLAND_DISPLAY", &display.socket)
-            .env("XDG_SESSION_TYPE", "wayland")
-            .env_remove("DISPLAY")
-            .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
-            .env_remove("XAUTHORITY")
-            .env_remove("WAYLAND_SOCKET")
-            .spawn()
-            .map(OwnedChild)
-            .map_err(|e| eprintln!("Wayland power indicator unavailable: {e}"))
-            .ok()
-    } else {
-        None
-    };
+    // The panel Sway starts is the same one as on X11, power indicator included.
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
     let mut clients = restore::Clients::new(installation, &runtime);
+    // A compositor that Hexface only joined is not ours to end.
+    let logout = dedicated
+        .then(|| logout::Logout::start(clients.channel(), power.is_some()))
+        .and_then(|started| {
+            started
+                .map_err(|e| eprintln!("Session actions unavailable: {e}"))
+                .ok()
+        });
     let mut generation = 0;
+    let mut failures = 0;
     loop {
-        if generation > MAX_RESTARTS {
+        if failures > MAX_RESTARTS {
             return Err("Managed Wayland desktop exhausted its restart limit".into());
         }
         display.check(&runtime)?;
@@ -477,7 +741,8 @@ fn supervise(
             command.arg("--require-feature").arg(feature.id());
         }
         let mut desktop = OwnedChild(command.spawn()?);
-        let deadline = Instant::now() + START_TIMEOUT;
+        let started = Instant::now();
+        let deadline = started + START_TIMEOUT;
         let mut ready = false;
         let mut last = None;
         loop {
@@ -513,6 +778,7 @@ fn supervise(
             let exit = desktop.0.try_wait()?;
             let stop = compositor_exit.is_some()
                 || signals::pending().is_some()
+                || logout.as_ref().is_some_and(logout::Logout::requested)
                 || duration.is_some_and(|n| began.elapsed() >= Duration::from_secs(n));
             if clients.started
                 && let Some(ipc) = display.ipc.as_deref()
@@ -598,6 +864,11 @@ fn supervise(
                 eprintln!("Native session logout: {error}");
             }
             if stop {
+                if let Some(logout) = &logout
+                    && let Err(error) = logout.finish()
+                {
+                    eprintln!("Session end: {error}");
+                }
                 return Ok(());
             }
             if let Some(exit) = exit {
@@ -609,6 +880,8 @@ fn supervise(
                 }
                 fs::remove_file(&report)?;
                 generation += 1;
+                let settled = started.elapsed() >= SETTLED;
+                failures = if settled { 1 } else { failures + 1 };
                 break;
             }
             if !ready && Instant::now() >= deadline {

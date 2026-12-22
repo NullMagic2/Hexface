@@ -56,6 +56,28 @@ fn file(path: &Path) -> Target {
     fs::write(path, b"contents").unwrap();
     target(path)
 }
+#[test]
+fn duplicates_stand_beside_their_sources_under_free_names() {
+    let f = Fixture::new();
+    let source = file(&f.0.join("note.txt"));
+    fs::create_dir(f.0.join("Box")).unwrap();
+    fs::write(f.0.join("Box/inner"), b"inside").unwrap();
+    let mut q = Queue::default();
+    let folder = target(&f.0.join("Box"));
+    run(&mut q, Job::Duplicate(vec![source.clone(), folder]));
+    run(&mut q, Job::Duplicate(vec![source]));
+    let names: Vec<_> = fs::read_dir(&f.0)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(names.len(), 5, "{names:?}");
+    let notes = names.iter().filter(|p| p.is_file());
+    assert!(notes.clone().all(|p| fs::read(p).unwrap() == b"contents"));
+    assert_eq!(notes.count(), 3);
+    let boxes = names.iter().filter(|p| p.is_dir());
+    assert!(boxes.clone().all(|p| fs::read(p.join("inner")).unwrap() == b"inside"));
+}
+
 fn transfer(paths: &[&Path], dir: &Path, moving: bool) -> Job {
     Job::Transfer {
         items: paths.iter().map(|p| target(p)).collect(),
@@ -661,6 +683,34 @@ fn trash_duplicate_and_unsafe_bin() {
     assert!(src.path.exists());
 }
 #[test]
+fn undo_takes_items_back_from_the_trash() {
+    let d = Fixture::new();
+    let bin = Bin::at(&d.0, &d.0.join("data")).unwrap();
+    let mut q = Queue::default();
+    let (old, new) = (d.0.join("old"), d.0.join("new"));
+    file(&old);
+    let mut good = |job| {
+        let done = run(&mut q, job);
+        assert!(done.failures.is_empty(), "{:?}", done.failures);
+        done.refresh_bin
+    };
+    good(Job::Rename(target(&old), new.clone()));
+    good(Job::Trash(vec![target(&new)], bin.clone()));
+    let listed = || bin.list(&AtomicBool::new(false)).unwrap().0;
+    for _ in 0..2 {
+        assert!(good(Job::Undo));
+        assert!(new.exists() && listed().is_empty());
+        good(Job::Undo);
+        assert!(old.exists() && !new.exists());
+        good(Job::Redo);
+        assert!(good(Job::Redo));
+        assert!(!new.exists() && listed().len() == 1);
+    }
+    // Restored from the Trash itself, the item no longer stands in the way of older steps.
+    good(Job::Restore(listed().remove(0), false));
+    assert!(new.exists());
+}
+#[test]
 fn restore_missing_and_conflict() {
     let d = Fixture::new();
     let (bin, mut q, mut rows) = trash_fixture(&d);
@@ -703,7 +753,9 @@ fn empty_scope_and_failed_item() {
     let result = run(&mut q, Job::Delete(vec![target(&link)]));
     assert_eq!(result.completed.len(), 1);
     assert!(!link.is_symlink() && file.path.exists());
-    assert!(!run(&mut q, Job::Undo).failures.is_empty());
+    // The older move to the Trash can be undone, but not the deletion.
+    assert_eq!(run(&mut q, Job::Undo).completed, [d.0.join("new")]);
+    assert!(!link.is_symlink());
 }
 
 #[test]

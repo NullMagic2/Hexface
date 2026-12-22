@@ -298,6 +298,105 @@ impl LayoutConfig {
     }
 }
 
+/// The layouts Keyway's settings edit, by ids such as "gr+simple". This is the list the X11
+/// session applies while it runs and the Wayland session starts with.
+pub struct LayoutList(XfconfChannel);
+
+impl LayoutList {
+    pub const LIMIT: usize = MAX_GROUPS;
+    const PER_WINDOW: &str = "/Keyway/PerWindow";
+
+    pub fn connect() -> io::Result<Self> {
+        let mut channel =
+            XfconfChannel::connect_session("keyboard-layout").map_err(io::Error::other)?;
+        channel.refresh().map_err(io::Error::other)?;
+        Ok(Self(channel))
+    }
+
+    /// Reads pending changes. True if anything changed.
+    pub fn update(&mut self) -> bool {
+        self.0.update().unwrap_or(false)
+    }
+
+    /// None while the system's own configuration is in use.
+    pub fn ids(&self) -> Option<Vec<String>> {
+        if self.0.cached("/Default/XkbDisable") != Some(&V::Bool(false)) {
+            return None;
+        }
+        let text = |key: &str| match self.0.cached(&format!("{PREFIX}{key}")) {
+            Some(V::String(s)) => s.as_str(),
+            _ => "",
+        };
+        let ids = layout_ids(text("XkbLayout"), text("XkbVariant"));
+        (!ids.is_empty()).then_some(ids)
+    }
+
+    /// Replaces the list. `model` is kept only if no keyboard model was chosen before.
+    pub fn set_ids(&mut self, ids: &[String], model: &str) -> io::Result<()> {
+        let (layouts, variants) = xkb_fields(ids);
+        let model = match self.0.cached("/Default/XkbModel") {
+            Some(V::String(s)) if !s.is_empty() => s.clone(),
+            _ if model.is_empty() => "pc105".into(),
+            _ => model.into(),
+        };
+        let wanted = LayoutConfig {
+            model,
+            layouts,
+            variants,
+            options: Vec::new(),
+        };
+        wanted.validate()?;
+        // The service applies nothing while disabled, so it never sees half of the change.
+        self.set("/Default/XkbDisable", V::Bool(true))?;
+        let written = self
+            .set("/Default/XkbModel", V::String(wanted.model))
+            .and_then(|()| self.set("/Default/XkbLayout", V::String(wanted.layouts)))
+            .and_then(|()| self.set("/Default/XkbVariant", V::String(wanted.variants)));
+        self.set("/Default/XkbDisable", V::Bool(false))?;
+        written
+    }
+
+    pub fn per_window(&self) -> bool {
+        self.0.cached(Self::PER_WINDOW) == Some(&V::Bool(true))
+    }
+
+    pub fn set_per_window(&mut self, on: bool) -> io::Result<()> {
+        self.set(Self::PER_WINDOW, V::Bool(on))
+    }
+
+    fn set(&mut self, path: &str, value: V) -> io::Result<()> {
+        self.0.set(path, value).map_err(io::Error::other)
+    }
+}
+
+/// Pairs XKB's comma separated layouts and variants, such as "br,gr" and ",simple".
+pub fn layout_ids(layouts: &str, variants: &str) -> Vec<String> {
+    let mut variants = variants.split(',');
+    layouts
+        .split(',')
+        .map(|layout| (layout, variants.next().unwrap_or("")))
+        .filter(|(layout, _)| !layout.is_empty())
+        .map(|(layout, variant)| match variant {
+            "" => layout.to_owned(),
+            _ => format!("{layout}+{variant}"),
+        })
+        .collect()
+}
+
+/// The XKB layouts and variants for these ids.
+pub fn xkb_fields(ids: &[String]) -> (String, String) {
+    let (layouts, variants): (Vec<_>, Vec<_>) = ids
+        .iter()
+        .map(|id| id.split_once('+').unwrap_or((id, "")))
+        .unzip();
+    let variants = if variants.iter().all(|v| v.is_empty()) {
+        String::new()
+    } else {
+        variants.join(",")
+    };
+    (layouts.join(","), variants)
+}
+
 pub struct LayoutService {
     display: String,
     channel: XfconfChannel,

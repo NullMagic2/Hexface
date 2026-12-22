@@ -587,17 +587,21 @@ impl App {
     }
 
     pub(super) fn refresh_customizations(self: &Rc<Self>) -> Result<()> {
-        let screen = match self.panel_x11(X11DesktopOperation::Setup)? {
-            X11DesktopResult::Setup {
-                selected_screen, ..
-            } => selected_screen,
-            _ => return Err("missing screen for compositor discovery".into()),
+        let composited = if self.display.is_wayland() {
+            true
+        } else {
+            let screen = match self.panel_x11(X11DesktopOperation::Setup)? {
+                X11DesktopResult::Setup {
+                    selected_screen, ..
+                } => selected_screen,
+                _ => return Err("missing screen for compositor discovery".into()),
+            };
+            let selection = X11AtomName::new(format!("_NET_WM_CM_S{screen}").into_bytes())?;
+            matches!(
+                self.panel_x11(X11DesktopOperation::SelectionOwner { name: selection })?,
+                X11DesktopResult::SelectionOwner(Some(_))
+            )
         };
-        let selection = X11AtomName::new(format!("_NET_WM_CM_S{screen}").into_bytes())?;
-        let composited = matches!(
-            self.panel_x11(X11DesktopOperation::SelectionOwner { name: selection })?,
-            X11DesktopResult::SelectionOwner(Some(_))
-        );
         let mut host = self.customization.borrow_mut();
         host.composited = composited;
         match PanelCustomizationStore::load(&PanelCustomizationStore::path_for(&self.config)) {

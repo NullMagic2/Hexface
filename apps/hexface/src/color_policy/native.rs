@@ -510,7 +510,7 @@ impl ColorPublisher {
     pub fn publish(&mut self, mut plan: ColorPlan) -> io::Result<bool> {
         plan.validate()?;
         self.lease.check()?;
-        let topology = self.randr.color_topology()?;
+        let topology = self.randr.snapshot()?;
         plan.calibration_status = self.lease.calibrate(&plan, &topology)?;
         let monitors = if plan.external_metadata {
             match self.x.desktop_operation(X11DesktopOperation::Native(
@@ -578,7 +578,7 @@ pub fn discover(
     randr: &mut crate::display_modes::Randr,
 ) -> io::Result<Vec<LiveOutput>> {
     let native = sdk(x.discover_outputs(&crate::x11::outputs::X11OutputOptions::default()))?;
-    let topology = randr.color_topology()?;
+    let topology = randr.snapshot()?;
     if !native.stable_topology || native.config_timestamp != topology.config_time {
         return Err(invalid("Color output topology changed during observation"));
     }
@@ -633,8 +633,11 @@ pub struct ColorClient {
     cardinal: X11Atom,
     observer: X11Window,
     role: String,
+    display: String,
     screen: u16,
     pub current: Option<Arc<ColorSnapshot>>,
+    /// The acknowledgement already on the observer window.
+    acknowledged: Vec<u8>,
 }
 impl ColorClient {
     pub fn connect(display: &str, role: &str) -> io::Result<Self> {
@@ -654,14 +657,22 @@ impl ColorClient {
             cardinal,
             observer,
             role: role.into(),
+            display: display.into(),
             screen,
             current: None,
+            acknowledged: Vec::new(),
         })
     }
     pub fn refresh(&mut self) -> io::Result<bool> {
-        let result = self.read();
+        let mut result = self.read();
         if result.is_err() {
             self.current = None;
+            // One reply that took too long closes the connection for good, and without the
+            // policy the compositor presents no more frames.
+            if self.x.is_closed() {
+                *self = Self::connect(&self.display, &self.role)?;
+                result = self.read();
+            }
         }
         result
     }
@@ -897,8 +908,13 @@ impl ColorClient {
         let property = atom(&mut self.x, OBSERVER)?;
         let kind = atom(&mut self.x, b"UTF8_STRING")?;
         let data=serde_json::to_vec(&json!({"version":VERSION,"role":self.role,"pid":std::process::id(),"token":self.current.as_ref().map(|s|s.token.words()),"catalog_revision":self.current.as_ref().map(|s|s.plan.catalog_revision),"error":error})).map_err(io::Error::other)?;
+        if self.acknowledged == data {
+            return Ok(());
+        }
         write_bytes(&mut self.x, self.observer, property, kind, &data)?;
-        sdk(self.x.synchronize()).map(drop)
+        sdk(self.x.synchronize())?;
+        self.acknowledged = data;
+        Ok(())
     }
     pub fn presentation(&mut self) -> io::Result<Value> {
         let selection = atom(

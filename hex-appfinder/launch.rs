@@ -189,21 +189,24 @@ impl View {
             app.runtime
                 .context()
                 .wait_future(app.display.sync(), NATIVE_TIMEOUT)??;
+            let wayland = app.display.is_wayland();
             let display = app.display.get_name();
             let id = self.startup.borrow();
             match target {
-                Target::Desktop(entry, action) => desktop(entry, action, display, &id),
+                Target::Desktop(entry, action) => desktop(entry, action, display, wayland, &id),
                 Target::Typed(text) | Target::History(text) => {
                     // A daemon's own environment may still describe its initial
                     // invocation. Expand request-specific variables from this view.
                     let mut cmd =
                         run_command(expanded.as_deref().unwrap_or(text), &|key| match key {
-                            "DISPLAY" => Some(display.to_owned()),
-                            "DESKTOP_STARTUP_ID" => Some(id.clone()),
-                            "XDG_ACTIVATION_TOKEN" => None,
+                            "DISPLAY" if !wayland => Some(display.to_owned()),
+                            "DESKTOP_STARTUP_ID" if !wayland => Some(id.clone()),
+                            "XDG_ACTIVATION_TOKEN" => {
+                                (wayland && !id.is_empty()).then(|| id.clone())
+                            }
                             _ => std::env::var(key).ok(),
                         })?;
-                    spawn(&mut cmd, display, &id, None)
+                    spawn(&mut cmd, display, wayland, &id, None)
                 }
             }
         })();
@@ -292,12 +295,14 @@ fn desktop(
     entry: &ApplicationEntry,
     action: Option<&str>,
     display: &str,
+    wayland: bool,
     startup: &str,
 ) -> Result<()> {
     let mut cmd = desktop_command(entry, action)?;
     spawn(
         &mut cmd,
         display,
+        wayland,
         startup,
         entry.startup_notify.then_some(entry.name.as_str()),
     )
@@ -332,9 +337,20 @@ pub(in crate::session_host) fn desktop_command(
     Ok(cmd)
 }
 
-fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) -> Result<()> {
+fn spawn(
+    cmd: &mut Command,
+    display: &str,
+    wayland: bool,
+    startup: &str,
+    notify: Option<&str>,
+) -> Result<()> {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     use hexface_core::utils::launch::{self, Feedback, Startup};
+    if wayland {
+        let token = (!startup.is_empty()).then(|| startup.to_owned());
+        launch::spawn(cmd, Startup::Wayland { token }, None)?;
+        return Ok(());
+    }
     let mut id = startup.to_owned();
     let mut notice = None;
     if let Some(name) = notify {

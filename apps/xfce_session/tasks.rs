@@ -177,6 +177,35 @@ impl App {
         if snapshot.tasks.is_empty() {
             return BTreeMap::new();
         }
+        if self.display.is_wayland() {
+            let outputs: Vec<_> = monitors
+                .iter()
+                .map(|m| (m.plug_name.clone(), m.native_bounds))
+                .collect();
+            return snapshot
+                .tasks
+                .iter()
+                .map(|task| {
+                    let meta = self.backend.window_meta(task.window);
+                    let output = meta
+                        .as_ref()
+                        .and_then(|m| m.output.clone())
+                        .or_else(|| {
+                            meta.as_ref()
+                                .and_then(|m| m.bounds)
+                                .and_then(|bounds| output_for_bounds(bounds, &outputs))
+                        });
+                    (
+                        task.window,
+                        TaskMetadata {
+                            application: meta.as_ref().and_then(|m| m.application.clone()),
+                            output,
+                            urgent: meta.is_some_and(|m| m.urgent),
+                        },
+                    )
+                })
+                .collect();
+        }
         let read = |id: u32, name: &[u8]| -> Result<Option<TaskProperty>> {
             match self.panel_x11(O::ReadProperty {
                 window: Some(match self.panel_x11(O::PeerWindow { id })? {
@@ -224,7 +253,8 @@ impl App {
                             .map(str::trim)
                             .filter(|s| !s.is_empty() && !s.chars().any(char::is_control))
                             .map(str::to_owned)
-                    });
+                    })
+                    .or_else(|| self.backend.application(task.window));
                 let words = |name: &[u8], kind: u32| -> Vec<u32> {
                     read(task.window, name)
                         .ok()
@@ -259,6 +289,13 @@ impl App {
     }
 
     pub(super) fn task_bounds(&self, id: u32) -> Result<hex_toolkit::geometry::PixelRect> {
+        if self.display.is_wayland() {
+            return self
+                .backend
+                .window_meta(id)
+                .and_then(|m| m.bounds)
+                .ok_or_else(|| "task bounds unavailable".into());
+        }
         let root = self.display.get_default_screen().get_root_window();
         let mut peer = match self.panel_x11(O::PeerWindow { id })? {
             R::PeerWindow(p) => p,

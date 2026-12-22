@@ -199,10 +199,16 @@ impl App {
                 "desktop" => self.preferences_dialog(false),
                 _ => self.session_sheet(None),
             },
-            SettingsAction::Desktop(plan) => Ok(hex_toolkit::panel_applications::execute_plan(
-                plan,
-                &self.display.get_name(),
-            )?),
+            SettingsAction::Desktop(plan) => {
+                if self.display.is_wayland() {
+                    Ok(hex_toolkit::panel_applications::execute_plan_wayland(plan)?)
+                } else {
+                    Ok(hex_toolkit::panel_applications::execute_plan(
+                        plan,
+                        &self.display.get_name(),
+                    )?)
+                }
+            }
         }
     }
 }
@@ -212,10 +218,10 @@ impl App {
         use hex_toolkit::session_manager::{
             AutostartEditor, AutostartPreferences, SessionEnvironment, SessionPreferences,
         };
-        let view = AutostartPreferences::new(
-            &self.runtime,
-            AutostartEditor::new(SessionEnvironment::capture(&self.display.get_name())?)?,
+        let env = SessionEnvironment::capture_current(
+            (!self.display.is_wayland()).then(|| self.display.get_name()),
         )?;
+        let view = AutostartPreferences::new(&self.runtime, AutostartEditor::new(env)?)?;
         view.show()?;
         self.session_editors
             .borrow_mut()

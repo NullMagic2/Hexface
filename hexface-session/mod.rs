@@ -628,47 +628,6 @@ impl SessionAdmission {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum InheritedManager {
-    Absent,
-    StaleLocalEndpoints,
-    UnverifiedEndpoints,
-}
-
-impl InheritedManager {
-    /// Filesystem absence distinguishes clearly stale local endpoints without connecting to
-    /// or authenticating with an ICE server. Every nonempty inherited value still blocks takeover.
-    pub fn inspect(value: Option<&str>) -> io::Result<Self> {
-        let Some(value) = value.filter(|v| !v.is_empty()) else {
-            return Ok(Self::Absent);
-        };
-        if value.len() > MAX_ENVIRONMENT_BYTES || value.chars().any(char::is_control) {
-            return Err(invalid("Invalid inherited SESSION_MANAGER"));
-        }
-        for endpoint in value.split(',') {
-            let Some((protocol, rest)) = endpoint.split_once('/') else {
-                return Ok(Self::UnverifiedEndpoints);
-            };
-            let Some((host, path)) = rest.split_once(':') else {
-                return Ok(Self::UnverifiedEndpoints);
-            };
-            if host.is_empty()
-                || !matches!(protocol, "local" | "unix")
-                || !Path::new(path).is_absolute()
-            {
-                return Ok(Self::UnverifiedEndpoints);
-            }
-            match fs::symlink_metadata(path) {
-                Err(e) if e.kind() == io::ErrorKind::NotFound => (),
-                Ok(metadata) if metadata.file_type().is_socket() => {
-                    return Ok(Self::UnverifiedEndpoints);
-                }
-                _ => return Ok(Self::UnverifiedEndpoints),
-            }
-        }
-        Ok(Self::StaleLocalEndpoints)
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(u32)]

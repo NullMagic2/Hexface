@@ -421,6 +421,12 @@ impl XfceScaleBridge {
         })
     }
 
+    /// The desktop's whole-number window scale (Xfce's Gdk/WindowScalingFactor), when the
+    /// session bus can tell.
+    pub fn session_window_scale() -> Option<u32> {
+        Self::connect_session().ok()?.read_window_scale().ok()
+    }
+
     fn read_window_scale(&mut self) -> Result<u32, DesktopScaleBridgeError> {
         match self.read(SCALE)? {
             None => Ok(1),

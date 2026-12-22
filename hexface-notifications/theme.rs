@@ -112,6 +112,7 @@ pub(super) fn provider_for([bg, fg, button, caption]: [String; 4]) -> Result<Css
     };
     let p = CssProvider::new();
     p.load_from_data(&format!("#notification-window, #notification-viewport, #notification-content, #notification-summary, #notification-body {{ background-color: #{bg}; color: #{fg}; }}
+.notification-frame {{ border: 1px solid #{track}; }}
 #notification-summary {{ font-weight: bold; }}
 #notification-progress trough {{ background-color: #{track}; min-height: 12px; }}
 #notification-progress trough progress {{ background-color: #{fill}; min-height: 12px; }}

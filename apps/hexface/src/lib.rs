@@ -79,6 +79,7 @@ pub mod appearance_policy;
 
 pub mod application_shortcuts;
 pub mod keyboard_layout;
+pub mod keyway_config;
 mod platform_command;
 pub mod pointer_policy;
 pub mod shortcut_bindings;
@@ -105,6 +106,7 @@ pub mod density_resources;
 pub use hexface_wm::wm_session;
 
 pub mod wm_protocols;
+pub mod window_requests;
 
 pub mod desktop_ui;
 #[path = "../../xfce_session/settings_access.rs"]
@@ -113,6 +115,13 @@ pub(crate) mod settings_choosers;
 pub(crate) mod settings_controls;
 
 pub mod color_policy;
+
+#[path = "../../../hexface-capture/mod.rs"]
+pub mod capture;
+#[path = "../../../hexface-portal/mod.rs"]
+pub mod portal;
+#[path = "../../../hexface-snappy/mod.rs"]
+pub mod snappy;
 
 #[path = "../../../hex-desktop/mod.rs"]
 pub mod hex_desktop;

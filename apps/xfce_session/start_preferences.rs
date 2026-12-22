@@ -144,6 +144,7 @@ impl View {
                 &self.placement.borrow(),
                 prefs.opacity as f32 / 100.,
                 prefs.blur,
+                app.display.is_wayland(),
             )?);
             self.prefs.replace(prefs);
             panel.widget().hide()?;

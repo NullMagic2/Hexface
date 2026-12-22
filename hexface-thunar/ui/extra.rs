@@ -98,7 +98,7 @@ fn actions(dir: &Path, items: &[Target]) -> (Providers, Vec<ActionDef>) {
             }
             let Some(path) = path.to_str() else { continue };
             let action = ActionDef {
-                name: format!("Send to {label}"),
+                name: format!("{SEND_PREFIX}{label}"),
                 argv: vec![
                     "/usr/bin/gio".into(),
                     "launch".into(),
@@ -132,7 +132,7 @@ fn actions(dir: &Path, items: &[Target]) -> (Providers, Vec<ActionDef>) {
         }
         if argv.len() == 1 + items.len() * 2 {
             result.push(ActionDef {
-                name: "Send by email".into(),
+                name: format!("{SEND_PREFIX}email"),
                 argv,
                 pattern: "*".into(),
                 kinds: vec![],
@@ -224,6 +224,9 @@ impl Extra {
         }
     }
 }
+/// Starts the name of an action that sends files somewhere, as in Thunar's Send To menu.
+const SEND_PREFIX: &str = "Send to ";
+
 const RULES: [&str; 8] = [
     "number 1 3 File-",
     "lower",
@@ -234,6 +237,35 @@ const RULES: [&str; 8] = [
     "remove 0 1",
     "replace old=>new",
 ];
+impl Files {
+    /// The actions that send the selection somewhere, or all the others.
+    pub(in super::super) fn action_rows(&self, sending: bool) -> Vec<Control> {
+        let actions = self.extra.actions.iter().enumerate();
+        actions
+            .filter_map(|(i, a)| {
+                let place = a.name.strip_prefix(SEND_PREFIX);
+                (place.is_some() == sending)
+                    .then(|| op(place.unwrap_or(&a.name), Op::Action(i)))
+            })
+            .collect()
+    }
+
+    pub(in super::super) fn wallpaper_rows(&self) -> Vec<Control> {
+        let outputs = self.extra.outputs.iter().enumerate();
+        outputs
+            .map(|(i, n)| {
+                let label = format!("Set wallpaper on {n} · workspace 1");
+                op(&label, Op::Wallpaper(i))
+            })
+            .collect()
+    }
+
+    /// Stops waiting for a context menu that another command has replaced.
+    pub(in super::super) fn forget_context(&mut self) {
+        self.context = None;
+    }
+}
+
 impl View {
     pub(super) fn edit_extra(&mut self, form: Form, text: String) {
         self.files.sheet = None;
@@ -338,20 +370,26 @@ impl View {
         f.show(Sheet::Batch);
         Ok(())
     }
+    /// Finds the actions that the File menu offers for the selection.
+    pub(in super::super) fn gather_actions(&mut self) {
+        self.files.extra.actions.clear();
+        self.files.extra.outputs.clear();
+        if let Ok((items, _)) = self.capture(false) {
+            self.files.extra.actions = actions(&self.prefs, &items).1;
+            self.files.items = items;
+        }
+    }
     pub(in super::super) fn context_at(&mut self, i: usize) {
         let Some([x, y, w, h]) = self.controls.get(i).map(|c| c.bounds) else {
             return;
         };
         self.context_point(i, [x + w / 2, y + h / 2])
     }
-    pub(in super::super) fn context_point(&mut self, i: usize, mut anchor: [u32; 2]) {
+    pub(in super::super) fn context_point(&mut self, i: usize, anchor: [u32; 2]) {
         self.input.last = None;
         self.leave_item();
         if self.files.showing() || self.editor.is_some() {
             return;
-        }
-        if self.settings.rtl {
-            anchor[0] = self.size[0].saturating_sub(anchor[0]);
         }
         self.context_anchor = Some(anchor);
         if self.chrome_context(i) {
@@ -522,7 +560,7 @@ impl View {
                 let outputs = self.outputs.clone();
                 self.files.extra.actions.clear();
                 self.files.extra.outputs.clear();
-                self.files.context = Some(Task::once(move |_| {
+                let reader = Task::once(move |_| {
                     let (providers, actions) = actions(&dir, &items);
                     let wallpaper = items.len() == 1
                         && extensions::extra_properties(&items[0])
@@ -533,8 +571,8 @@ impl View {
                         actions,
                         if wallpaper { outputs } else { vec![] },
                     ))
-                })?);
-                self.open_menu(Menu::Selection(false));
+                })?;
+                self.files.context = Some((Instant::now(), reader));
             }
             Op::Action(i) => {
                 self.files

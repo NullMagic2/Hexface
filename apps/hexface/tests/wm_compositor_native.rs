@@ -158,7 +158,8 @@ fn damage_repaints_override_stack_unmap_resize_and_destroy_without_stale_pixels_
     settle(&mut f, &mut c, &p, |f, c| {
         pixel(f, c.output_window(), 120, 100).green > 230
     });
-    assert!(f.root_words(STATUS)[6] > 0);
+    // Counters alone are published at most twice a second.
+    settle(&mut f, &mut c, &p, |f, _| f.root_words(STATUS)[6] > 0);
     let bp = f.peer(b);
     f.x.desktop_operation(X11DesktopOperation::Native(
         X11NativeDesktopOperation::PeerCore {

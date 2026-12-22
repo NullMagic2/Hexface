@@ -6,7 +6,7 @@
 //! sRGB contract and are transformed once into the configured native buffer orientation.
 use super::{Result, selection::Rect, wayland_color::WorkingFrame};
 use crate::{
-    color::{ProfiledColor, RgbProfile},
+    color::RgbProfile,
     gdk_cairo::{GdkRasterContent, GdkRasterContext, GdkRasterSurface},
     geometry::{GdkRectangle, PixelDimensions},
     image::ImagePixels,
@@ -269,6 +269,67 @@ pub(crate) fn fill(
     Ok(())
 }
 
+#[inline(always)]
+fn over_premul(dst: u32, sr: u32, sg: u32, sb: u32, sa: u32) -> u32 {
+    let inv = 255 - sa;
+    let da = dst >> 24;
+    let dr = (dst >> 16) & 255;
+    let dg = (dst >> 8) & 255;
+    let db = dst & 255;
+    let a = (sa + ((da * inv + 127) / 255)).min(255);
+    let r = (sr + ((dr * inv + 127) / 255)).min(255);
+    let g = (sg + ((dg * inv + 127) / 255)).min(255);
+    let b = (sb + ((db * inv + 127) / 255)).min(255);
+    (a << 24) | (r << 16) | (g << 8) | b
+}
+
+pub(crate) fn blend(
+    ticket: &Configure,
+    frame: &mut WorkingFrame,
+    b: Rect,
+    color: RgbaPixel,
+) -> Result<()> {
+    if [b.x, b.y, b.width, b.height].iter().any(|v| !v.is_finite())
+        || b.width <= 0.0
+        || b.height <= 0.0
+        || color.alpha == 0
+    {
+        return Ok(());
+    }
+    if color.alpha == 255 {
+        return fill(ticket, frame, b, color);
+    }
+    let size = surface_size(ticket);
+    let scale = ticket.geometry.scale_120;
+    let sa = u32::from(color.alpha);
+    let sr = (u32::from(color.red) * sa + 127) / 255;
+    let sg = (u32::from(color.green) * sa + 127) / 255;
+    let sb = (u32::from(color.blue) * sa + 127) / 255;
+    let stride = ticket.geometry.pixels[0] as usize;
+    let x0 = edge(b.x, scale).min(size[0]);
+    let x1 = edge(b.x + b.width, scale).min(size[0]);
+    let y0 = edge(b.y, scale).min(size[1]);
+    let y1 = edge(b.y + b.height, scale).min(size[1]);
+    let pixels = frame.pixels_mut();
+    if ticket.geometry.transform == 0 {
+        for y in y0..y1 {
+            let row = &mut pixels[y as usize * stride + x0 as usize..y as usize * stride + x1 as usize];
+            for dst in row {
+                *dst = over_premul(*dst, sr, sg, sb, sa);
+            }
+        }
+    } else {
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let [bx, by] = ticket.geometry.buffer_point(x, y)?;
+                let index = by as usize * stride + bx as usize;
+                pixels[index] = over_premul(pixels[index], sr, sg, sb, sa);
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn blit(
     ticket: &Configure,
     frame: &mut WorkingFrame,
@@ -316,6 +377,31 @@ pub(crate) fn widget_pixels(
     Ok(image)
 }
 
+/// Lay pictures out on a transparent sheet as premultiplied buffer pixels. Positions
+/// and size are logical; the pictures were rendered at the same scale.
+pub(crate) fn sheet(
+    parts: &[(Arc<ImagePixels>, [f64; 2])],
+    logical: [u32; 2],
+    units: u32,
+) -> (Vec<u32>, [u32; 2]) {
+    let size = logical.map(|v| edge(f64::from(v), units));
+    let mut pixels = vec![0; size[0] as usize * size[1] as usize];
+    for (image, position) in parts {
+        let [x, y] = position.map(|v| edge(v, units));
+        let width = image.dimensions().width().min(size[0].saturating_sub(x));
+        let height = image.dimensions().height().min(size[1].saturating_sub(y));
+        for row in 0..height {
+            for column in 0..width {
+                if let Some(pixel) = image.surface().pixel(column, row) {
+                    let index = (y + row) as usize * size[0] as usize + (x + column) as usize;
+                    pixels[index] = argb(pixel);
+                }
+            }
+        }
+    }
+    (pixels, size)
+}
+
 pub(crate) fn blit_slot(
     ticket: &Configure,
     frame: &mut WorkingFrame,
@@ -336,34 +422,58 @@ fn blit_clipped(
     limit: [u32; 2],
 ) -> Result<()> {
     let size = surface_size(ticket);
+    let max_x = size[0].min(limit[0]);
+    let max_y = size[1].min(limit[1]);
     let origin = position.map(|v| edge(v, ticket.geometry.scale_120));
-    for y in 0..image.dimensions().height() {
-        for x in 0..image.dimensions().width() {
-            let sx = origin[0] + x;
+    let copy_w = image.dimensions().width().min(max_x.saturating_sub(origin[0]));
+    let copy_h = image.dimensions().height().min(max_y.saturating_sub(origin[1]));
+    let stride = ticket.geometry.pixels[0] as usize;
+    let surface = image.surface();
+    let pixels = frame.pixels_mut();
+    if ticket.geometry.transform == 0 {
+        for y in 0..copy_h {
+            let row_offset = (origin[1] + y) as usize * stride + origin[0] as usize;
+            for x in 0..copy_w {
+                let Some(source) = surface.pixel(x, y) else {
+                    continue;
+                };
+                if source.alpha == 0 {
+                    continue;
+                }
+                let index = row_offset + x as usize;
+                if source.alpha == 255 {
+                    pixels[index] = argb(source);
+                } else {
+                    let sa = u32::from(source.alpha);
+                    let sr = (u32::from(source.red) * sa + 127) / 255;
+                    let sg = (u32::from(source.green) * sa + 127) / 255;
+                    let sb = (u32::from(source.blue) * sa + 127) / 255;
+                    pixels[index] = over_premul(pixels[index], sr, sg, sb, sa);
+                }
+            }
+        }
+    } else {
+        for y in 0..copy_h {
             let sy = origin[1] + y;
-            if sx >= size[0].min(limit[0]) || sy >= size[1].min(limit[1]) {
-                continue;
+            for x in 0..copy_w {
+                let Some(source) = surface.pixel(x, y) else {
+                    continue;
+                };
+                if source.alpha == 0 {
+                    continue;
+                }
+                let [bx, by] = ticket.geometry.buffer_point(origin[0] + x, sy)?;
+                let index = by as usize * stride + bx as usize;
+                if source.alpha == 255 {
+                    pixels[index] = argb(source);
+                } else {
+                    let sa = u32::from(source.alpha);
+                    let sr = (u32::from(source.red) * sa + 127) / 255;
+                    let sg = (u32::from(source.green) * sa + 127) / 255;
+                    let sb = (u32::from(source.blue) * sa + 127) / 255;
+                    pixels[index] = over_premul(pixels[index], sr, sg, sb, sa);
+                }
             }
-            let Some(source) = image.surface().pixel(x, y) else {
-                continue;
-            };
-            if source.alpha == 0 {
-                continue;
-            }
-            let [bx, by] = ticket.geometry.buffer_point(sx, sy)?;
-            let index = by as usize * ticket.geometry.pixels[0] as usize + bx as usize;
-            let color = if source.alpha == 255 {
-                source
-            } else {
-                ProfiledColor::from_pixel(source, RgbProfile::Srgb)
-                    .source_over(
-                        ProfiledColor::from_pixel(pixel(frame.pixels()[index]), RgbProfile::Srgb),
-                        RgbProfile::Srgb,
-                    )
-                    .color
-                    .to_pixel()
-            };
-            frame.pixels_mut()[index] = argb(color);
         }
     }
     Ok(())

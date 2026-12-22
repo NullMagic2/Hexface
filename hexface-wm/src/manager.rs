@@ -8,6 +8,7 @@ use crate::{
     },
     workarea::*,
 };
+use crate::title_bar::{self, Look};
 use hextk::{
     PixelRect as Rect, ScaleFactor,
     x11::{X11Connection, X11Display, outputs::X11OutputOptions},
@@ -21,7 +22,8 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        randr::{ConnectionExt as _, Notify, NotifyMask},
+        randr::{ConnectionExt as _, NotifyMask},
+        shape::{self, ConnectionExt as _},
         xproto::*,
     },
     rust_connection::RustConnection,
@@ -45,6 +47,7 @@ pub fn key_modifiers(symbol: u32) -> Vec<ModMask> {
 
 mod preview;
 mod session;
+mod show_desktop;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 x11rb::atom_manager! {Atoms: AtomCookies{
     _HEXFACE_WORKSPACE_EDIT, _HEXFACE_WM_SESSION, _HEXFACE_WM_SESSION_BRIDGE, _HEXFACE_WM_SESSION_RECEIPT,
@@ -55,10 +58,11 @@ x11rb::atom_manager! {Atoms: AtomCookies{
     _NET_WM_WINDOW_TYPE,_NET_WM_WINDOW_TYPE_DOCK,_NET_WM_WINDOW_TYPE_DESKTOP,
     _NET_WM_STRUT,_NET_WM_STRUT_PARTIAL,_NET_WORKAREA,_NET_FRAME_EXTENTS,_NET_CLOSE_WINDOW,
     _NET_WM_STATE,_NET_WM_STATE_MAXIMIZED_VERT,_NET_WM_STATE_MAXIMIZED_HORZ,_NET_WM_STATE_HIDDEN,
+    _NET_WM_STATE_FULLSCREEN,_NET_WM_STATE_SKIP_TASKBAR,_NET_SHOWING_DESKTOP,
+    _NET_WM_MOVERESIZE,
     _NET_NUMBER_OF_DESKTOPS,_NET_CURRENT_DESKTOP,_NET_WM_DESKTOP,
     _HEXTK_OUTPUT_WORKAREAS,_HEXFACE_PANEL_RESERVATION,_HEXFACE_PANEL_RESERVATION_VERSION,
     _HEXTK_PANEL_RESERVATION,_HEXTK_WM_SNAP,_HEXTK_WM_SNAP_STATE,_HEXTK_WM_SNAP_PREVIEW,MANAGER,
-    EDID, NON_DESKTOP: b"non-desktop",
 }}
 #[derive(Clone, Copy, PartialEq)]
 struct Output {
@@ -68,13 +72,17 @@ struct Output {
 }
 impl Output {
     fn height(self) -> u32 {
-        self.scale.snap_edge(30).unwrap_or(30).clamp(16, 180) as u32
+        let height = title_bar::HEIGHT;
+        self.scale.snap_edge(height).unwrap_or(height).clamp(16, 180) as u32
     }
 }
 #[derive(Clone, Copy)]
 struct Client {
     frame: Window,
+    frame_depth: u8,
     decorated: bool,
+    fullscreen: bool,
+    pre_fullscreen: Option<(Rect, Option<Restore>, Option<Layout>)>,
     cursor: Cursor,
     bounds: Rect,
     normal: Option<Restore>,
@@ -85,14 +93,36 @@ struct Client {
 }
 // EWMH _NET_WM_DESKTOP uses this value for windows on every workspace.
 const ALL_DESKTOPS: u32 = u32::MAX;
+const MOVERESIZE_MOVE: u32 = 8;
+const BUTTONS: u32 = 3;
+/// Time and pixels between the two presses of a double click.
+const DOUBLE_CLICK: Duration = Duration::from_millis(400);
+const CLICK_DISTANCE: i64 = 8;
+/// Rows of a picture sent in one request stay below the server's limit.
+const MAX_IMAGE_BYTES: usize = 128 * 1024;
 
 impl Client {
     fn on_desktop(self, desktop: u32) -> bool {
         self.desktop == ALL_DESKTOPS || self.desktop == desktop
     }
 
+    /// The button of the title bar at a place in the frame, counted from the right.
+    fn button_at(self, output: Output, x: i16, y: i16) -> Option<usize> {
+        let button = title_bar::BUTTON;
+        let button = output.scale.snap_edge(button).unwrap_or(button).max(1) as u32;
+        let width = self.bounds.width();
+        let button = button.min(width / BUTTONS).max(1);
+        let from_right = width.checked_sub(u32::try_from(x).ok()? + 1)? / button;
+        let inside = (0..self.title_height(output) as i32).contains(&i32::from(y));
+        (inside && from_right < BUTTONS).then_some(from_right as usize)
+    }
+
     fn title_height(self, output: Output) -> u32 {
-        if self.decorated { output.height() } else { 0 }
+        if self.decorated && !self.fullscreen {
+            output.height()
+        } else {
+            0
+        }
     }
 }
 #[derive(Clone, Copy)]
@@ -106,13 +136,13 @@ struct Drag {
 struct Manager {
     session: session::Checkpoint,
     support: Window,
-    fonts: hextk::font_chooser::FontMap,
     conn: RustConnection,
     displays: Option<X11Connection>,
     frame_cursors: HashMap<u32, Cursor>,
     a: Atoms,
     root: Window,
     gc: Gcontext,
+    argb: Option<(Visualid, Colormap, Gcontext)>,
     clients: HashMap<Window, Client>,
     order: Vec<Window>,
     docks: HashSet<Window>,
@@ -122,8 +152,97 @@ struct Manager {
     count: u32,
     desktop: u32,
     drag: Option<Drag>,
+    /// The title bar button under the pointer.
+    hovered: Option<(Window, usize)>,
+    /// The last press on a title bar, to recognise a double click.
+    pressed: Option<(Window, std::time::Instant, Point)>,
+    put_away: Option<show_desktop::PutAway>,
     overlay: preview::Overlay,
     keys: HashMap<u8, u32>,
+    keyway_alt_tab: (bool, bool),
+    keyway_mtime: Option<std::time::SystemTime>,
+    keyway_checked: std::time::Instant,
+}
+
+fn keyway_config_path() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|s| !s.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))?;
+    Some(base.join("keyway").join("config.toml"))
+}
+
+fn keyway_alt_tab_state() -> (Option<std::time::SystemTime>, (bool, bool)) {
+    let Some(path) = keyway_config_path() else {
+        return (None, (false, false));
+    };
+    let mtime = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok());
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        // Default Keyway shortcut is Alt+Shift, keeping Alt+Tab for window switching.
+        return (mtime, (false, false));
+    };
+    let mut section = String::new();
+    let mut next_set = false;
+    let mut chords: Vec<String> = Vec::new();
+    for raw_line in text.lines() {
+        let line = raw_line.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            section = line[1..line.len() - 1].trim().to_owned();
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
+        let key = k.trim();
+        let val = v.trim().trim_matches('"').trim_matches('\'');
+        if section == "switching" && matches!(key, "next" | "previous") {
+            if key == "next" {
+                next_set = true;
+            }
+            chords.push(val.to_owned());
+        } else if section == "switching.direct" {
+            chords.push(val.to_owned());
+        }
+    }
+    if !next_set {
+        chords.push("Alt+Shift".into());
+    }
+    let mut uses_alt_tab = false;
+    let mut uses_alt_shift_tab = false;
+    for chord in chords {
+        let mut ctrl = false;
+        let mut alt = false;
+        let mut shift = false;
+        let mut sup = false;
+        let mut key: Option<String> = None;
+        let mut valid = true;
+        for part in chord.split('+').map(str::trim).filter(|s| !s.is_empty()) {
+            match part.to_ascii_lowercase().as_str() {
+                "ctrl" | "control" => ctrl = true,
+                "alt" | "mod1" => alt = true,
+                "shift" => shift = true,
+                "super" | "win" | "meta" | "mod4" => sup = true,
+                other => {
+                    if key.is_some() {
+                        valid = false;
+                        break;
+                    }
+                    key = Some(other.to_owned());
+                }
+            }
+        }
+        if valid && alt && !ctrl && !sup && key.as_deref() == Some("tab") {
+            if shift {
+                uses_alt_shift_tab = true;
+            } else {
+                uses_alt_tab = true;
+            }
+        }
+    }
+    (mtime, (uses_alt_tab, uses_alt_shift_tab))
 }
 fn center(b: Rect) -> Point {
     Point {
@@ -140,6 +259,12 @@ fn fit(b: Rect, a: Rect) -> Rect {
         w,
         h,
     )
+}
+fn covers_bounds(b: Rect, target: Rect) -> bool {
+    b.x() <= target.x()
+        && b.y() <= target.y()
+        && b.right() >= target.right()
+        && b.bottom() >= target.bottom()
 }
 fn point(x: i16, y: i16) -> Point {
     Point {
@@ -255,9 +380,43 @@ pub fn run_with_services<T>(
         root,
         &CreateGCAux::new()
             .foreground(0xffffff)
-            .background(0x294564)
+            .background(0)
             .font(font),
     )?;
+    let argb = conn.setup().roots[screen]
+        .allowed_depths
+        .iter()
+        .find(|d| d.depth == 32)
+        .and_then(|d| {
+            d.visuals
+                .iter()
+                .find(|v| v.class == VisualClass::TRUE_COLOR)
+                .map(|v| v.visual_id)
+        })
+        .and_then(|visual| {
+            let colormap = conn.generate_id().ok()?;
+            conn.create_colormap(ColormapAlloc::NONE, colormap, root, visual)
+                .ok()?
+                .check()
+                .ok()?;
+            let pix = conn.generate_id().ok()?;
+            conn.create_pixmap(32, pix, root, 1, 1).ok()?.check().ok()?;
+            let argb_gc = conn.generate_id().ok()?;
+            let ok = conn
+                .create_gc(
+                    argb_gc,
+                    pix,
+                    &CreateGCAux::new()
+                        .foreground(0xffffffff)
+                        .background(0)
+                        .font(font),
+                )
+                .ok()
+                .and_then(|c| c.check().ok())
+                .is_some();
+            let _ = conn.free_pixmap(pix);
+            ok.then_some((visual, colormap, argb_gc))
+        });
     conn.close_font(font)?;
     if let Ok(cookie) = conn.randr_select_input(
         root,
@@ -280,12 +439,12 @@ pub fn run_with_services<T>(
     let mut wm = Manager {
         session: session::Checkpoint::new(path),
         support,
-        fonts: hextk::system_fonts::default_font_map(),
         overlay: preview::Overlay::new(&conn, screen)?,
         conn,
         root,
         a,
         gc,
+        argb,
         displays,
         frame_cursors: HashMap::new(),
         clients: HashMap::new(),
@@ -297,7 +456,13 @@ pub fn run_with_services<T>(
         count: count.clamp(1, 3),
         desktop: 0,
         keys: HashMap::new(),
+        keyway_alt_tab: (false, false),
+        keyway_mtime: None,
+        keyway_checked: std::time::Instant::now(),
         drag: None,
+        hovered: None,
+        pressed: None,
+        put_away: None,
     };
     let a = &wm.a;
     wm.conn.change_property32(
@@ -321,12 +486,15 @@ pub fn run_with_services<T>(
             a._NET_WORKAREA,
             a._NET_FRAME_EXTENTS,
             a._NET_CLOSE_WINDOW,
+            a._NET_WM_MOVERESIZE,
             a._NET_WM_STATE,
             a._NET_WM_STATE_MAXIMIZED_HORZ,
             a._NET_WM_STATE_MAXIMIZED_VERT,
             a._NET_WM_STATE_HIDDEN,
+            a._NET_WM_STATE_FULLSCREEN,
             a._NET_NUMBER_OF_DESKTOPS,
             a._NET_CURRENT_DESKTOP,
+            a._NET_SHOWING_DESKTOP,
             a._NET_WM_DESKTOP,
             a._HEXTK_OUTPUT_WORKAREAS,
             a._HEXFACE_PANEL_RESERVATION_VERSION,
@@ -335,6 +503,7 @@ pub fn run_with_services<T>(
     )?;
     wm.card(root, a._NET_NUMBER_OF_DESKTOPS, &[wm.count])?;
     wm.card(root, a._NET_CURRENT_DESKTOP, &[0])?;
+    wm.card(root, a._NET_SHOWING_DESKTOP, &[0])?;
     wm.card(root, a._HEXFACE_PANEL_RESERVATION_VERSION, &[1])?;
     wm.refresh()?;
     wm.bind()?;
@@ -388,6 +557,7 @@ pub fn run_with_services<T>(
         if let Err(err) = wm.event(event) {
             eprintln!("hexface-wm: {err}");
         }
+        let _ = wm.sync_keyway_bindings();
     }
 }
 impl Manager {
@@ -571,6 +741,10 @@ impl Manager {
                     .find(|o| center(c.bounds).is_inside(o.bounds))
                     .copied();
                 let output = self.output(center(c.bounds));
+                if c.fullscreen {
+                    self.place(id, output.bounds)?;
+                    continue;
+                }
                 let next = if let Some(layout) = c.layout {
                     layout.region(output.area)?
                 } else if let Some(from) = before {
@@ -642,11 +816,8 @@ impl Manager {
                     &ConfigureWindowAux::new().stack_mode(StackMode::BELOW),
                 )?;
             } else {
-                self.conn.configure_window(
-                    id,
-                    &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
-                )?;
                 self.docks.insert(id);
+                self.restack_docks()?;
                 self.refresh()?;
             }
             return Ok(());
@@ -692,59 +863,109 @@ impl Manager {
         let out = self.output(anchor);
         let w = u32::from(g.width);
         let decorated = self.needs_title(id);
-        let title = if decorated { out.height() } else { 0 };
+        let initial_fullscreen = self
+            .words(id, self.a._NET_WM_STATE)
+            .contains(&self.a._NET_WM_STATE_FULLSCREEN);
+        let title = if decorated && !initial_fullscreen {
+            out.height()
+        } else {
+            0
+        };
         let h = u32::from(g.height) + title;
         let centered = |area: Rect| {
             let mid = center(area);
             rect(mid.x - i64::from(w / 2), mid.y - i64::from(h / 2), w, h)
         };
-        let bounds = fit(
-            if let Some(p) = owner {
-                centered(p.bounds)
-            } else if positioned {
-                rect(g.x.into(), i64::from(g.y) - i64::from(title), w, h)
-            } else {
-                // Step down-right past a window already opened at that exact
-                // spot, so a second window of an app does not hide the first.
-                let mut b = centered(out.area);
-                for _ in 0..16 {
-                    if !self.clients.values().any(|c| (c.bounds.x(), c.bounds.y()) == (b.x(), b.y())) {
-                        break;
-                    }
-                    b = rect(b.x() + 48, b.y() + 48, w, h);
+        let requested_bounds = if let Some(p) = owner {
+            centered(p.bounds)
+        } else if positioned {
+            rect(g.x.into(), i64::from(g.y) - i64::from(title), w, h)
+        } else {
+            // Step down-right past a window already opened at that exact
+            // spot, so a second window of an app does not hide the first.
+            let mut b = centered(out.area);
+            for _ in 0..16 {
+                if !self.clients.values().any(|c| (c.bounds.x(), c.bounds.y()) == (b.x(), b.y())) {
+                    break;
                 }
-                b
-            },
-            out.area,
-        );
+                b = rect(b.x() + 48, b.y() + 48, w, h);
+            }
+            b
+        };
+        let borderless_fullscreen = !decorated && covers_bounds(requested_bounds, out.bounds);
+        let normal_bounds = fit(requested_bounds, out.area);
+        let bounds = if initial_fullscreen {
+            out.bounds
+        } else if borderless_fullscreen {
+            requested_bounds
+        } else {
+            normal_bounds
+        };
         let frame = self.conn.generate_id()?;
-        let mask = EventMask::BUTTON_PRESS
+        let mask = EventMask::EXPOSURE
+            | EventMask::BUTTON_PRESS
             | EventMask::BUTTON_RELEASE
-            | EventMask::BUTTON_MOTION
+            | EventMask::POINTER_MOTION
+            | EventMask::LEAVE_WINDOW
             | EventMask::SUBSTRUCTURE_REDIRECT
             | EventMask::SUBSTRUCTURE_NOTIFY;
-        self.conn
-            .create_window(
-                0,
-                frame,
-                self.root,
-                bounds.x() as i16,
-                bounds.y() as i16,
-                bounds.width() as u16,
-                bounds.height() as u16,
-                0,
-                WindowClass::INPUT_OUTPUT,
-                0,
-                &CreateWindowAux::new()
-                    .background_pixel(0x294564)
-                    .event_mask(mask),
-            )?
-            .check()?;
+        let root_depth = self
+            .conn
+            .setup()
+            .roots
+            .iter()
+            .find(|s| s.root == self.root)
+            .unwrap()
+            .root_depth;
+        let frame_depth = if g.depth == 32
+            && let Some((visual, colormap, _)) = self.argb
+        {
+            self.conn
+                .create_window(
+                    32,
+                    frame,
+                    self.root,
+                    bounds.x() as i16,
+                    bounds.y() as i16,
+                    bounds.width() as u16,
+                    bounds.height() as u16,
+                    0,
+                    WindowClass::INPUT_OUTPUT,
+                    visual,
+                    &CreateWindowAux::new()
+                        .background_pixel(0)
+                        .border_pixel(0)
+                        .colormap(colormap)
+                        .event_mask(mask),
+                )?
+                .check()?;
+            32
+        } else {
+            self.conn
+                .create_window(
+                    0,
+                    frame,
+                    self.root,
+                    bounds.x() as i16,
+                    bounds.y() as i16,
+                    bounds.width() as u16,
+                    bounds.height() as u16,
+                    0,
+                    WindowClass::INPUT_OUTPUT,
+                    0,
+                    &CreateWindowAux::new()
+                        .background_pixel(0)
+                        .event_mask(mask),
+                )?
+                .check()?;
+            root_depth
+        };
         self.conn.change_save_set(SetMode::INSERT, id)?;
         self.conn.change_window_attributes(
             id,
             &ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE),
         )?;
+        self.conn.shape_select_input(id, true)?;
         self.conn
             .configure_window(id, &ConfigureWindowAux::new().border_width(0))?;
         self.conn
@@ -764,7 +985,10 @@ impl Manager {
             id,
             Client {
                 frame,
+                frame_depth,
                 decorated,
+                fullscreen: initial_fullscreen,
+                pre_fullscreen: initial_fullscreen.then_some((normal_bounds, None, None)),
                 cursor: NONE,
                 bounds,
                 layout: None,
@@ -775,15 +999,19 @@ impl Manager {
             },
         );
         self.order.push(id);
-        self.publish_list()?;
         self.conn.map_window(id)?;
         self.place(id, bounds)?;
         self.restore_client(id)?;
-        if self.clients[&id].on_desktop(self.desktop) && !self.clients[&id].hidden {
+        // A new frame starts above everything.
+        self.raise(&[frame])?;
+        let shown = self.clients[&id].on_desktop(self.desktop) && !self.clients[&id].hidden;
+        if shown {
             self.conn.map_window(frame)?;
-            if !existing || self.active == NONE {
-                self.focus(id)?;
-            }
+        }
+        // Whoever reads the list may draw into the window at once.
+        self.publish_list()?;
+        if shown && (!existing || self.active == NONE) {
+            self.focus(id)?;
         }
         Ok(())
     }
@@ -805,11 +1033,15 @@ impl Manager {
                 self.a._NET_WM_STATE_HIDDEN,
                 self.a._NET_WM_STATE_MAXIMIZED_VERT,
                 self.a._NET_WM_STATE_MAXIMIZED_HORZ,
+                self.a._NET_WM_STATE_FULLSCREEN,
             ]
             .contains(v)
         });
         if c.hidden {
             flags.push(self.a._NET_WM_STATE_HIDDEN);
+        }
+        if c.fullscreen {
+            flags.push(self.a._NET_WM_STATE_FULLSCREEN);
         }
         if c.layout == Some(Layout::Maximize) {
             flags.extend([
@@ -925,7 +1157,47 @@ impl Manager {
         self.notify_position(id, b, height)?;
         self.card(id, self.a._NET_FRAME_EXTENTS, &[0, 0, height, 0])?;
         self.state(id)?;
+        self.outline(id)?;
         self.paint(id)
+    }
+
+    /// Rounds the top corners of a framed window. An application's own outline stays as it is.
+    fn outline(&self, id: Window) -> Result<()> {
+        let c = self.clients[&id];
+        let (set, bounding) = (shape::SO::SET, shape::SK::BOUNDING);
+        if !c.decorated {
+            let own = self.conn.shape_query_extents(id)?.reply()?.bounding_shaped;
+            if own {
+                self.conn.shape_combine(set, bounding, bounding, c.frame, 0, 0, id)?;
+            } else {
+                self.conn.shape_mask(set, bounding, c.frame, 0, 0, NONE)?;
+            }
+            return Ok(());
+        }
+        if c.fullscreen || c.normal.is_some() {
+            self.conn.shape_mask(set, bounding, c.frame, 0, 0, NONE)?;
+            return Ok(());
+        }
+        let scale = self.output(center(c.bounds)).scale;
+        let (width, height) = (c.bounds.width() as u16, c.bounds.height() as u16);
+        let insets = title_bar::corner_insets(scale, title_bar::RADIUS);
+        let rows = insets.len() as u16;
+        let row = |(y, &inset): (usize, &u32)| Rectangle {
+            x: inset as i16,
+            y: y as i16,
+            width: width.saturating_sub(2 * inset as u16),
+            height: 1,
+        };
+        let mut parts: Vec<_> = insets.iter().enumerate().map(row).collect();
+        parts.push(Rectangle {
+            x: 0,
+            y: rows as i16,
+            width,
+            height: height.saturating_sub(rows),
+        });
+        let ordering = ClipOrdering::YX_BANDED;
+        self.conn.shape_rectangles(set, bounding, ordering, c.frame, 0, 0, &parts)?;
+        Ok(())
     }
     // Clients still receive root-relative coordinates (ICCCM 4.1.5).
     fn notify_position(&self, id: Window, b: Rect, height: u32) -> Result<()> {
@@ -975,34 +1247,22 @@ impl Manager {
     }
     fn paint(&self, id: Window) -> Result<()> {
         let c = self.clients[&id];
-        if !c.decorated { return Ok(()); }
-        let h = self
-            .output(center(c.bounds))
-            .height()
-            .min(c.bounds.height());
-        let w = c.bounds.width();
-        let cell = h.min(w / 3);
-        let active = self.active == id;
-        let target = self
-            .colors
-            .iter()
-            .find(|(b, _)| center(c.bounds).is_inside(*b))
-            .map(|(_, t)| t);
-        let encode = |bgr: &mut [u8]| {
-            if let Some(t) = target {
-                if let Ok(p) = t.pixel(hextk::surface::RgbaPixel::new(bgr[2], bgr[1], bgr[0], 255))
-                {
-                    bgr[..3].copy_from_slice(&[p.blue, p.green, p.red]);
-                }
-            }
-        };
-        let mut background = if active {
-            [100, 69, 41, 0]
-        } else {
-            [98, 90, 86, 0]
-        };
-        encode(&mut background);
-        let bg = u32::from_le_bytes(background);
+        if !c.decorated || c.fullscreen {
+            let _ = self.conn.clear_area(false, c.frame, 0, 0, 0, 0);
+            return Ok(());
+        }
+        let output = self.output(center(c.bounds));
+        let depth = c.frame_depth;
+        let setup = self.conn.setup();
+        let standard = matches!(depth, 24 | 32)
+            && setup.image_byte_order == ImageOrder::LSB_FIRST
+            && setup
+                .pixmap_formats
+                .iter()
+                .any(|f| f.depth == depth && f.bits_per_pixel == 32);
+        if !standard {
+            return Ok(());
+        }
         let mut title = Vec::new();
         for atom in [self.a._NET_WM_NAME, AtomEnum::WM_NAME.into()] {
             title = self
@@ -1014,123 +1274,163 @@ impl Manager {
                 break;
             }
         }
-        let scale = self.output(center(c.bounds)).scale;
-        let setup = self.conn.setup();
-        let depth = setup
-            .roots
-            .iter()
-            .find(|s| s.root == self.root)
-            .unwrap()
-            .root_depth;
-        let standard = depth == 24
-            && setup.image_byte_order == ImageOrder::LSB_FIRST
-            && setup
-                .pixmap_formats
-                .iter()
-                .any(|f| f.depth == 24 && f.bits_per_pixel == 32);
-        // Finish the entire title and controls offscreen before exposing a
-        // single pixel. The server retains the background across occlusion.
-        let bar = self.conn.generate_id()?;
-        self.conn
-            .create_pixmap(depth, bar, c.frame, w as u16, h as u16)?;
-        self.conn
-            .change_gc(self.gc, &ChangeGCAux::new().foreground(bg).background(bg))?;
-        self.conn.poly_fill_rectangle(
-            bar,
-            self.gc,
-            &[Rectangle {
-                x: 0,
-                y: 0,
-                width: w as u16,
-                height: h as u16,
-            }],
+        let logical = |length: u32| {
+            let scale = output.scale;
+            (length * scale.denominator()).div_ceil(scale.numerator())
+        };
+        let image = title_bar::render(
+            &String::from_utf8_lossy(&title),
+            logical(c.bounds.width()),
+            output.scale,
+            Look {
+                active: self.active == id,
+                maximized: c.layout == Some(Layout::Maximize),
+                hovered: self.hovered.filter(|(at, _)| *at == id).map(|(_, button)| button),
+            },
         )?;
-        self.conn
-            .change_gc(self.gc, &ChangeGCAux::new().foreground(0xffffff))?;
-        if let (true, Ok(Some(mut t))) = (
-            standard,
-            crate::title::render(
-                &self.fonts,
-                &String::from_utf8_lossy(&title),
-                w,
-                h,
-                cell,
-                scale,
-                active,
-            ),
-        ) {
-            for pixel in t.data.chunks_exact_mut(4) {
-                encode(pixel);
-            }
-            let row = usize::from(t.width) * 4;
-            debug_assert_eq!(t.data.len(), row * usize::from(t.height));
-            let chunk_rows = (128 * 1024 / row).max(1);
-            for (i, chunk) in t.data.chunks(chunk_rows * row).enumerate() {
-                self.conn.put_image(
-                    ImageFormat::Z_PIXMAP,
-                    bar,
-                    self.gc,
-                    t.width,
-                    (chunk.len() / row) as u16,
-                    t.x,
-                    t.y + (i * chunk_rows) as i16,
-                    0,
-                    depth,
-                    chunk,
-                )?;
-            }
+        let gc = if depth == 32 {
+            self.argb.map_or(self.gc, |a| a.2)
         } else {
-            let text: Vec<u8> = String::from_utf8_lossy(&title)
-                .chars()
-                .take((w.saturating_sub(6 * cell + 8) / 6).min(254) as usize)
-                .map(|c| {
-                    if c.is_ascii_graphic() || c == ' ' {
-                        c as u8
-                    } else {
-                        b'?'
-                    }
-                })
-                .collect();
-            let x = (w - 6 * text.len() as u32) / 2;
-            if !text.is_empty() {
-                self.conn
-                    .image_text8(bar, self.gc, x as i16, (h / 2 + 4) as i16, &text)?;
+            self.gc
+        };
+        let target = self
+            .colors
+            .iter()
+            .find(|(b, _)| center(c.bounds).is_inside(*b))
+            .map(|(_, t)| t);
+        let size = image.surface().dimensions();
+        let width = size.width().min(c.bounds.width()) as usize;
+        let rows = size.height().min(output.height()).min(c.bounds.height()) as usize;
+        let mut data = Vec::with_capacity(width * rows * 4);
+        // Neighbours mostly share a color, so few pixels need the display's color profile.
+        let mut last = None;
+        for row in image.surface().pixels().chunks(size.width() as usize).take(rows) {
+            for &pixel in &row[..width] {
+                let shown = match last {
+                    Some((from, shown)) if from == pixel => shown,
+                    _ => target.and_then(|t| t.pixel(pixel).ok()).unwrap_or(pixel),
+                };
+                last = Some((pixel, shown));
+                data.extend([shown.blue, shown.green, shown.red, u8::MAX]);
             }
         }
-        if cell >= 6 {
-            let mut lines = Vec::new();
-            for i in 0..3 {
-                let x = (w - cell * i - cell / 2) as i16;
-                let y = (h / 2) as i16;
-                let r = (cell / 6) as i16;
-                let mut line = |x1, y1, x2, y2| lines.push(Segment { x1, y1, x2, y2 });
-                match i {
-                    0 => {
-                        line(x - r, y - r, x + r, y + r);
-                        line(x - r, y + r, x + r, y - r);
-                    }
-                    1 => {
-                        line(x - r, y - r, x + r, y - r);
-                        line(x + r, y - r, x + r, y + r);
-                        line(x + r, y + r, x - r, y + r);
-                        line(x - r, y + r, x - r, y - r);
-                    }
-                    _ => line(x - r, y + r, x + r, y + r),
-                }
-            }
-            self.conn.poly_segment(bar, self.gc, &lines)?;
+        // The frame has no background, so nothing shows behind transparent content.
+        let chunk_rows = (MAX_IMAGE_BYTES / (width * 4)).max(1);
+        for (i, chunk) in data.chunks(chunk_rows * width * 4).enumerate() {
+            self.conn.put_image(
+                ImageFormat::Z_PIXMAP,
+                c.frame,
+                gc,
+                width as u16,
+                (chunk.len() / (width * 4)) as u16,
+                0,
+                (i * chunk_rows) as i16,
+                0,
+                depth,
+                chunk,
+            )?;
         }
-        self.conn.change_window_attributes(
-            c.frame,
-            &ChangeWindowAttributesAux::new().background_pixmap(bar),
-        )?;
-        self.conn.free_pixmap(bar)?;
-        self.conn
-            .clear_area(false, c.frame, 0, 0, w as u16, h as u16)?;
         Ok(())
     }
+
+    /// Follows the pointer over a title bar's buttons.
+    fn hover(&mut self, frame: Window, place: Option<(i16, i16)>) -> Result<()> {
+        let found = self.clients.iter().find(|(_, c)| c.frame == frame);
+        let next = found.zip(place).and_then(|((&id, c), (x, y))| {
+            let output = self.output(center(c.bounds));
+            c.button_at(output, x, y).map(|button| (id, button))
+        });
+        let old = std::mem::replace(&mut self.hovered, next);
+        if old != next {
+            for (id, _) in old.into_iter().chain(next) {
+                if self.clients.contains_key(&id) {
+                    self.paint(id)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether this press on a window's title bar is the second one of a double click.
+    fn double_click(&mut self, id: Window, at: Point) -> bool {
+        let now = std::time::Instant::now();
+        let double = self.pressed.take().is_some_and(|(window, time, place)| {
+            window == id
+                && now.duration_since(time) < DOUBLE_CLICK
+                && (place.x - at.x).abs() < CLICK_DISTANCE
+                && (place.y - at.y).abs() < CLICK_DISTANCE
+        });
+        if !double {
+            self.pressed = Some((id, now, at));
+        }
+        double
+    }
+
+    fn is_fullscreen_client(&self, c: Client) -> bool {
+        c.fullscreen
+            || (!c.decorated && covers_bounds(c.bounds, self.output(center(c.bounds)).bounds))
+    }
+
+    fn restack_docks(&self) -> Result<()> {
+        let active_fullscreen = self
+            .clients
+            .get(&self.active)
+            .copied()
+            .filter(|c| !c.hidden && c.on_desktop(self.desktop) && self.is_fullscreen_client(*c));
+        let mut windows: Vec<_> = self.docks.iter().copied().collect();
+        windows.extend(active_fullscreen.map(|c| c.frame));
+        self.raise(&windows)
+    }
+
+    /// Puts these, in this order, above every other window managed here. What an application
+    /// placed on top by itself, such as an open menu or a screen lock, stays on top.
+    fn raise(&self, windows: &[Window]) -> Result<()> {
+        let tree = self.conn.query_tree(self.root)?.reply()?.children;
+        let managed =
+            |w| self.docks.contains(&w) || self.clients.values().any(|client| client.frame == w);
+        let mut below = tree
+            .into_iter()
+            .rev()
+            .find(|w| !windows.contains(w) && managed(*w));
+        for &window in windows {
+            let place = ConfigureWindowAux::new()
+                .sibling(below)
+                .stack_mode(StackMode::ABOVE);
+            self.conn.configure_window(window, &place)?;
+            below = Some(window);
+        }
+        Ok(())
+    }
+
+    fn set_fullscreen(&mut self, id: Window, enabled: bool) -> Result<()> {
+        let Some(c) = self.clients.get(&id).copied() else {
+            return Ok(());
+        };
+        if c.fullscreen == enabled {
+            return Ok(());
+        }
+        let output = self.output(center(c.bounds));
+        if enabled {
+            let client = self.clients.get_mut(&id).unwrap();
+            client.pre_fullscreen = Some((c.bounds, c.normal, c.layout));
+            client.fullscreen = true;
+            self.place(id, output.bounds)?;
+        } else {
+            let (restore_bounds, normal, layout) =
+                c.pre_fullscreen.unwrap_or((c.bounds, c.normal, c.layout));
+            let client = self.clients.get_mut(&id).unwrap();
+            client.fullscreen = false;
+            client.pre_fullscreen = None;
+            client.normal = normal;
+            client.layout = layout;
+            self.place(id, fit(restore_bounds, output.area))?;
+        }
+        self.restack_docks()
+    }
+
     fn focus(&mut self, id: Window) -> Result<()> {
         if let Some(c) = self.clients.get(&id).copied() {
+            self.leave_desktop(id)?;
             if !c.on_desktop(self.desktop) {
                 self.workspace(c.desktop)?;
             }
@@ -1138,17 +1438,8 @@ impl Manager {
                 self.clients.get_mut(&id).unwrap().hidden = false;
                 self.state(id)?;
             }
+            self.raise(&[c.frame])?;
             self.conn.map_window(c.frame)?;
-            self.conn.configure_window(
-                c.frame,
-                &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
-            )?;
-            for &dock in &self.docks {
-                let _ = self.conn.configure_window(
-                    dock,
-                    &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
-                );
-            }
             self.conn
                 .set_input_focus(InputFocus::POINTER_ROOT, id, CURRENT_TIME)?;
         } else if id == NONE {
@@ -1158,6 +1449,14 @@ impl Manager {
             return Ok(());
         }
         let old = std::mem::replace(&mut self.active, id);
+        self.restack_docks()?;
+        self.conn.change_property32(
+            PropMode::REPLACE,
+            self.root,
+            self.a._NET_ACTIVE_WINDOW,
+            AtomEnum::WINDOW,
+            &[id],
+        )?;
         if old != id {
             if self.clients.contains_key(&old) {
                 let _ = self.paint(old);
@@ -1166,13 +1465,6 @@ impl Manager {
                 let _ = self.paint(id);
             }
         }
-        self.conn.change_property32(
-            PropMode::REPLACE,
-            self.root,
-            self.a._NET_ACTIVE_WINDOW,
-            AtomEnum::WINDOW,
-            &[id],
-        )?;
         Ok(())
     }
     fn fallback(&mut self, parent: Window) -> Result<()> {
@@ -1338,6 +1630,7 @@ impl Manager {
             return Ok(());
         }
         d.moved = true;
+        self.pressed = None;
         let next = Layout::at_pointer(o.bounds, o.scale, p)
             .and_then(|l| Some((l.region(o.area).ok()?, l)));
         if next != d.preview {
@@ -1355,7 +1648,14 @@ impl Manager {
             });
             let float = normal.on_output(o.bounds, o.scale)?;
             let x = p.x - (d.start.x - b.x()) * i64::from(float.width()) / i64::from(b.width());
-            let y = p.y - (d.start.y - b.y()).min(i64::from(d.original.title_height(o)));
+            // Keep the pointer on the grabbed spot: in the title bar, or anywhere in a
+            // window that draws its own.
+            let grip = if d.original.decorated {
+                d.original.title_height(o)
+            } else {
+                float.height()
+            };
+            let y = p.y - (d.start.y - b.y()).min(i64::from(grip));
             self.move_frame(d.id, rect(x, y, float.width(), float.height()))?;
         }
         Ok(())
@@ -1391,15 +1691,12 @@ impl Manager {
         if e.detail != 1 || !c.decorated {
             return Ok(());
         }
-        let cell = self
-            .output(center(c.bounds))
-            .height()
-            .min(c.bounds.width() / 3);
-        let offset = c.bounds.width().saturating_sub(e.event_x.max(0) as u32 + 1);
-        match offset / cell.max(1) {
-            0 => self.close(id),
-            1 => self.request(id, Request::ToggleMaximize),
-            2 => self.minimize(id),
+        let button = c.button_at(self.output(center(c.bounds)), e.event_x, e.event_y);
+        match button {
+            Some(0) => self.close(id),
+            Some(1) => self.request(id, Request::ToggleMaximize),
+            Some(_) => self.minimize(id),
+            None if self.double_click(id, point(e.root_x, e.root_y)) => self.request(id, Request::ToggleMaximize),
             _ => {
                 if self
                     .conn
@@ -1420,7 +1717,67 @@ impl Manager {
             }
         }
     }
+    fn sync_keyway_bindings(&mut self) -> Result<()> {
+        if self.keyway_checked.elapsed() < Duration::from_millis(500) {
+            return Ok(());
+        }
+        self.keyway_checked = std::time::Instant::now();
+        let (mtime, state) = keyway_alt_tab_state();
+        if mtime != self.keyway_mtime || state != self.keyway_alt_tab {
+            self.keyway_mtime = mtime;
+            if state != self.keyway_alt_tab {
+                self.keyway_alt_tab = state;
+                self.rebind_tab()?;
+            }
+        }
+        Ok(())
+    }
+    fn rebind_tab(&mut self) -> Result<()> {
+        let tab_codes: Vec<u8> = self
+            .keys
+            .iter()
+            .filter_map(|(&code, &sym)| (sym == 0xff09).then_some(code))
+            .collect();
+        for code in tab_codes {
+            self.conn.ungrab_key(code, self.root, ModMask::ANY)?;
+            for modifier in self.effective_modifiers(0xff09) {
+                for locks in [
+                    ModMask::default(),
+                    ModMask::LOCK,
+                    ModMask::M2,
+                    ModMask::LOCK | ModMask::M2,
+                ] {
+                    self.conn.grab_key(
+                        false,
+                        self.root,
+                        modifier | locks,
+                        code,
+                        GrabMode::ASYNC,
+                        GrabMode::ASYNC,
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+    fn effective_modifiers(&self, sym: u32) -> Vec<ModMask> {
+        let mut mods = key_modifiers(sym);
+        if sym == 0xff09 {
+            if self.keyway_alt_tab.0 {
+                mods.retain(|m| *m != ModMask::M1);
+            }
+            if self.keyway_alt_tab.1 {
+                mods.retain(|m| *m != (ModMask::M1 | ModMask::SHIFT));
+            }
+        }
+        mods
+    }
     fn bind(&mut self) -> Result<()> {
+        let (mtime, state) = keyway_alt_tab_state();
+        self.keyway_mtime = mtime;
+        let tab_changed = self.keyway_alt_tab != state;
+        self.keyway_alt_tab = state;
+        self.keyway_checked = std::time::Instant::now();
         let setup = self.conn.setup();
         let first = setup.min_keycode;
         let map = self
@@ -1437,12 +1794,12 @@ impl Manager {
             // Keep their grabs continuously owned while the settings daemon
             // also refreshes application shortcuts against the new map.
             if let Some(previous) = self.keys.insert(code, syms[0]) {
-                if previous == syms[0] {
+                if previous == syms[0] && !(tab_changed && syms[0] == 0xff09) {
                     continue;
                 }
                 self.conn.ungrab_key(code, self.root, ModMask::ANY)?;
             }
-            let mods = key_modifiers(syms[0]);
+            let mods = self.effective_modifiers(syms[0]);
             for modifier in mods {
                 for locks in [
                     ModMask::default(),
@@ -1497,23 +1854,12 @@ impl Manager {
             0xff50..=0xff57 => {
                 let c = self.clients[&id];
                 let shift = e.state.contains(KeyButMask::SHIFT);
-                let layout = match sym {
-                    // Home, Page Up, End and Page Down mirror the four corners.
-                    0xff50 => Layout::TopLeft,
-                    0xff55 => Layout::TopRight,
-                    0xff57 => Layout::BottomLeft,
-                    0xff56 => Layout::BottomRight,
-                    0xff54 if !shift => {
-                        return if c.normal.is_some() || e.state.contains(KeyButMask::CONTROL) {
-                            self.request(id, Request::Restore)
-                        } else {
-                            self.minimize(id)
-                        };
-                    }
-                    0xff52 if !shift => Layout::Maximize,
-                    0xff51 if !shift => Layout::LeftHalf,
-                    0xff53 if !shift => Layout::RightHalf,
-                    _ => shifted_layout(c.layout, sym),
+                let Some(layout) = Layout::for_key(sym, shift, c.layout) else {
+                    return if c.normal.is_some() || e.state.contains(KeyButMask::CONTROL) {
+                        self.request(id, Request::Restore)
+                    } else {
+                        self.minimize(id)
+                    };
                 };
                 let o = self.output(center(self.clients[&id].bounds));
                 self.snap(id, Some(layout), layout.region(o.area)?)
@@ -1585,6 +1931,9 @@ impl Manager {
         if e.type_ == self.a._NET_CURRENT_DESKTOP {
             return self.workspace(action);
         }
+        if e.type_ == self.a._NET_SHOWING_DESKTOP {
+            return self.show_desktop(action != 0);
+        }
         let Some(c) = self.clients.get(&id).copied() else {
             return Ok(());
         };
@@ -1593,6 +1942,43 @@ impl Manager {
         }
         if e.type_ == self.a._NET_CLOSE_WINDOW {
             return self.close(id);
+        }
+        // Windows that draw their own title bar ask the WM to move them.
+        // [x_root, y_root, direction, button, source]; direction 8 is a pointer move.
+        if e.type_ == self.a._NET_WM_MOVERESIZE && q == MOVERESIZE_MOVE && self.drag.is_none() {
+            self.focus(id)?;
+            if self.double_click(id, point(action as i16, p as i16)) {
+                return self.request(id, Request::ToggleMaximize);
+            }
+            let mask = EventMask::BUTTON_RELEASE | EventMask::POINTER_MOTION;
+            let grabbed = |status| status == GrabStatus::SUCCESS;
+            if grabbed(
+                self.conn
+                    .grab_pointer(false, self.root, mask, GrabMode::ASYNC, GrabMode::ASYNC,
+                        x11rb::NONE, x11rb::NONE, CURRENT_TIME)?
+                    .reply()?
+                    .status,
+            ) && grabbed(
+                self.conn
+                    .grab_keyboard(false, self.root, CURRENT_TIME, GrabMode::ASYNC, GrabMode::ASYNC)?
+                    .reply()?
+                    .status,
+            ) {
+                self.drag = Some(Drag {
+                    id,
+                    original: c,
+                    start: point(action as i16, p as i16),
+                    preview: None,
+                    moved: false,
+                });
+                // A short click can end before the grab, and then no release would end the move.
+                if !self.conn.query_pointer(self.root)?.reply()?.mask.contains(KeyButMask::BUTTON1) {
+                    self.finish(false)?;
+                }
+            } else {
+                self.conn.ungrab_pointer(CURRENT_TIME)?;
+            }
+            return Ok(());
         }
         if e.type_ == self.a.WM_CHANGE_STATE && action == 3 {
             return self.minimize(id);
@@ -1612,15 +1998,24 @@ impl Manager {
                 }
             }
         }
-        if e.type_ == self.a._NET_WM_STATE
-            && [p, q].iter().any(|v| {
+        if e.type_ == self.a._NET_WM_STATE {
+            if [p, q].contains(&self.a._NET_WM_STATE_FULLSCREEN) {
+                let enabled = match action {
+                    0 => false,
+                    1 => true,
+                    2 => !c.fullscreen,
+                    _ => c.fullscreen,
+                };
+                self.set_fullscreen(id, enabled)?;
+            }
+            if [p, q].iter().any(|v| {
                 *v == self.a._NET_WM_STATE_MAXIMIZED_HORZ
                     || *v == self.a._NET_WM_STATE_MAXIMIZED_VERT
-            })
-        {
-            let max = c.layout == Some(Layout::Maximize);
-            if action == 2 || action == u32::from(!max) {
-                self.request(id, Request::ToggleMaximize)?;
+            }) {
+                let max = c.layout == Some(Layout::Maximize);
+                if action == 2 || action == u32::from(!max) {
+                    self.request(id, Request::ToggleMaximize)?;
+                }
             }
         }
         Ok(())
@@ -1633,7 +2028,7 @@ impl Manager {
                     let h = c.title_height(self.output(center(c.bounds)));
                     let b = c.bounds;
                     let has = |v| e.value_mask.contains(v);
-                    let next = if c.normal.is_some() {
+                    let next = if c.fullscreen || c.normal.is_some() {
                         b
                     } else {
                         rect(
@@ -1659,7 +2054,18 @@ impl Manager {
                             },
                         )
                     };
-                    self.place(e.window, fit(next, self.output(center(next)).area))?;
+                    let out = self.output(center(next));
+                    let placed = if c.fullscreen {
+                        out.bounds
+                    } else if !c.decorated && covers_bounds(next, out.bounds) {
+                        next
+                    } else {
+                        fit(next, out.area)
+                    };
+                    self.place(e.window, placed)?;
+                    if e.window == self.active {
+                        self.restack_docks()?;
+                    }
                 } else {
                     self.conn.configure_window(
                         e.window,
@@ -1678,10 +2084,6 @@ impl Manager {
                 self.withdraw(e.window, false)?
             }
             Event::ConfigureNotify(e) if e.window == self.root => self.refresh()?,
-            // Xorg rewrites these whenever a client probes the outputs.
-            Event::RandrNotify(e)
-                if e.sub_code == Notify::OUTPUT_PROPERTY
-                    && [self.a.EDID, self.a.NON_DESKTOP].contains(&e.u.as_op().atom) => {}
             Event::RandrNotify(_) | Event::RandrScreenChangeNotify(_) => self.refresh()?,
             Event::PropertyNotify(e)
                 if self.docks.contains(&e.window)
@@ -1707,6 +2109,14 @@ impl Manager {
             {
                 self.paint(e.window)?
             }
+            Event::Expose(e) if e.count == 0 => {
+                if let Some((&id, c)) = self.clients.iter().find(|(_, c)| c.frame == e.window)
+                    && c.decorated
+                    && !c.fullscreen
+                {
+                    self.paint(id)?;
+                }
+            }
             Event::ButtonPress(e) => self.button(e)?,
             Event::ButtonRelease(e) if self.drag.is_some() => {
                 self.motion(point(e.root_x, e.root_y))?;
@@ -1714,6 +2124,11 @@ impl Manager {
             }
             Event::MotionNotify(e) if self.drag.is_some() => {
                 self.motion(point(e.root_x, e.root_y))?
+            }
+            Event::MotionNotify(e) => self.hover(e.event, Some((e.event_x, e.event_y)))?,
+            Event::LeaveNotify(e) => self.hover(e.event, None)?,
+            Event::ShapeNotify(e) if self.clients.contains_key(&e.affected_window) => {
+                self.outline(e.affected_window)?
             }
             Event::KeyPress(e) => self.key(e)?,
             Event::MappingNotify(_) => self.bind()?,
@@ -1725,20 +2140,3 @@ impl Manager {
 }
 
 // Shift preserves the other axis so either order can reach a quarter.
-fn shifted_layout(current: Option<Layout>, sym: u32) -> Layout {
-    use Layout::*;
-    match (sym, current) {
-        (0xff51, Some(TopHalf | TopLeft | TopRight)) => TopLeft,
-        (0xff51, Some(BottomHalf | BottomLeft | BottomRight)) => BottomLeft,
-        (0xff51, _) => LeftHalf,
-        (0xff53, Some(TopHalf | TopLeft | TopRight)) => TopRight,
-        (0xff53, Some(BottomHalf | BottomLeft | BottomRight)) => BottomRight,
-        (0xff53, _) => RightHalf,
-        (0xff52, Some(LeftHalf | TopLeft | BottomLeft)) => TopLeft,
-        (0xff52, Some(RightHalf | TopRight | BottomRight)) => TopRight,
-        (0xff52, _) => TopHalf,
-        (_, Some(LeftHalf | TopLeft | BottomLeft)) => BottomLeft,
-        (_, Some(RightHalf | TopRight | BottomRight)) => BottomRight,
-        _ => BottomHalf,
-    }
-}

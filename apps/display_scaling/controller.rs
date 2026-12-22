@@ -17,6 +17,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 const NATIVE_TIMEOUT: Duration = Duration::from_secs(10);
+/// Watch mode lives as long as the session, so it waits for a display server that stalls, as
+/// it does while a hung GPU resets. This is the longest wait the X11 connection accepts.
+const WATCH_TIMEOUT: Duration = Duration::from_secs(60);
 const RECONCILE_INTERVAL: Duration = Duration::from_secs(1);
 const PERCENT_DENOMINATOR: u32 = 100;
 const HELP: &str = "HexTk display scale controller
@@ -284,14 +287,18 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let name = display_name
         .or_else(|| std::env::var("DISPLAY").ok())
         .ok_or("DISPLAY is unset")?;
-    let display = context.wait_future(
-        manager.open_display(
-            &name,
-            hex_toolkit::toolkit_init::xauthority_cookie(&name),
-            NATIVE_TIMEOUT,
-        ),
-        NATIVE_TIMEOUT,
-    )??;
+    let timeout = if watch { WATCH_TIMEOUT } else { NATIVE_TIMEOUT };
+    let open = || -> Result<_, Box<dyn std::error::Error>> {
+        Ok(context.wait_future(
+            manager.open_display(
+                &name,
+                hex_toolkit::toolkit_init::xauthority_cookie(&name),
+                timeout,
+            ),
+            timeout,
+        )??)
+    };
+    let mut display = open()?;
     let path = preferences_path;
     if let Some((name, scale)) = change {
         let path = path.as_ref().ok_or("missing configuration path")?;
@@ -387,43 +394,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             display.desktop_scale_policy(Policy::Inspect {
                 path: path.as_ref().ok_or("missing configuration path")?.clone(),
             }),
-            NATIVE_TIMEOUT,
+            timeout,
         )??;
         let start = Instant::now();
         let mut previous_error = None;
         let mut previous_bridge = None;
-        // Reconciling refreshes the outputs, which makes Xorg probe every connector
-        // and reread EDID. Only do it when outputs or the preferences change.
-        let mut outputs = hex_toolkit::display_modes::OutputWatch::new(&name);
-        let stamp = || {
-            path.as_ref().map(|path| {
-                [path.clone(), DesktopScaleBridgeProfile::path_for(path)]
-                    .map(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
-            })
-        };
-        let mut seen = None;
         loop {
-            let now = Some(stamp());
-            let changed = seen != now;
-            seen = now;
-            if !(outputs.due() || changed) {
-                if let Ok(Ok(_)) = context.wait_future(display.poll_events(256), NATIVE_TIMEOUT) {
-                    while display.pop_queued_event().is_some() {}
-                }
-                if duration.is_some_and(|duration| start.elapsed() >= duration) {
-                    break;
-                }
-                std::thread::sleep(RECONCILE_INTERVAL);
-                continue;
-            }
             let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-                context.wait_future(display.sync(), NATIVE_TIMEOUT)??;
+                context.wait_future(display.sync(), timeout)??;
                 let report = context.wait_future(
                     display.desktop_scale_policy(Policy::Reconcile {
                         path: path.as_ref().ok_or("missing configuration path")?.clone(),
                         claim: true,
                     }),
-                    NATIVE_TIMEOUT,
+                    timeout,
                 )??;
                 let status = report
                     .bridge_status
@@ -432,7 +416,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     println!("{status}");
                     previous_bridge = Some(status);
                 }
-                context.wait_future(display.poll_events(256), NATIVE_TIMEOUT)??;
+                context.wait_future(display.poll_events(256), timeout)??;
                 while display.pop_queued_event().is_some() {}
                 Ok(())
             })();
@@ -440,7 +424,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 Ok(()) => previous_error = None,
                 Err(error) => {
                     if display.worker().is_closed() {
-                        return Err(error);
+                        // The scales stay published; opening fails when the server is gone.
+                        display = open()?;
                     }
                     let message = error.to_string();
                     if previous_error.as_ref() != Some(&message) {
@@ -454,10 +439,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             std::thread::sleep(RECONCILE_INTERVAL);
         }
-        context.wait_future(
-            display.desktop_scale_policy(Policy::Release),
-            NATIVE_TIMEOUT,
-        )??;
+        context.wait_future(display.desktop_scale_policy(Policy::Release), timeout)??;
     }
     Ok(())
 }

@@ -645,7 +645,7 @@ fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_repl
         ),
     )
     .unwrap();
-    let mut service = ManagerService::acquire(admission, f.bus(), None).unwrap();
+    let mut service = ManagerService::acquire(admission, f.bus()).unwrap();
     service.transition(ManagerState::Idle).unwrap();
     let store = service.session_store().unwrap();
     store

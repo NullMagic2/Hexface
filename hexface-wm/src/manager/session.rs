@@ -85,7 +85,7 @@ impl Manager {
                 workspace: c.desktop,
                 horizontal: max,
                 vertical: max,
-                fullscreen: false,
+                fullscreen: c.fullscreen,
                 minimized: c.hidden,
                 shaded: false,
                 above: false,
@@ -128,6 +128,9 @@ impl Manager {
             .or((w.horizontal && w.vertical).then_some(Layout::Maximize))
         {
             self.snap(id, Some(layout), layout.region(o.area)?)?;
+        }
+        if w.fullscreen {
+            self.set_fullscreen(id, true)?;
         }
         if visible {
             self.conn.map_window(frame)?;

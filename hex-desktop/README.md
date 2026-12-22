@@ -928,10 +928,15 @@ output profiles, LUTs and the final encode. Physical calibration is not claimed.
 ## Managed Wayland login
 
 The dedicated **Hexface (Wayland)** entry runs the installed manager with
-`--start-wayland-session`. It launches Sway and Swaybar with a private configuration.
-The bar reserves 36 logical pixels at the bottom. Use Super+1 through Super+9 to
+`--start-wayland-session`. It launches Sway with a private configuration. Windows float,
+and their title bar buttons minimize, maximize, restore and close them. A double-click on
+the title bar also maximizes or restores. Drag a window to an edge or corner, or press Super
+with an arrow, Home, End, Page Up or Page Down, to snap it as in the X11 session.
+The panel reserves its own height. Use Super+1 through Super+9 to
 switch workspaces, Super+Shift+number to move a window, Super+Shift+Q to close
 the focused window and Super+Shift+E to end the session. The login disables XWayland.
+The panel's Log out, Restart, Shut down and sleep buttons work here too. The supervisor
+answers them on D-Bus as `org.hexface.Wayland.Session`; switching users is not available.
 An absolute `HEXFACE_SWAY` path selects another Sway executable for private runs.
 
 With a named Wayland socket, a native managed selection and the Wayland platform,
@@ -940,7 +945,7 @@ The supervisor checks required globals before launching the desktop and the chil
 them on its own connection. Use `--status-file /absolute/path/status.json` to inspect
 `managed_session.ready`, the compositor mode, child PID and restart generation.
 A configured output must receive a commit before readiness. A failed desktop can restart
-twice after readiness. Explicit quit ends the session. The supervisor owns only the
+twice in a row after readiness; one that ran for a minute starts counting again. Explicit quit ends the session. The supervisor owns only the
 children it started.
 
 The X11 panel, plugins, XSMP manager and general preferences stay outside this path.

@@ -29,6 +29,17 @@ through AccessKit and AT-SPI. The configuration-only build omits this feature.
 computes exact scale transforms. The manager owns X11 requests through x11rb,
 including redirect ownership, RandR updates, framing and workspace focus.
 The session and standalone manager share snap and reservation policy.
+
+Windows look the same on both displays. `hexface-wm/src/title_bar.rs` holds the
+header bar rules of GTK 3's default theme. Windows with their own header bar use
+those rules, and the X11 manager renders the same HexTk header bar for windows
+without one. `apps/hexface/src/compositor/native/shadow.rs` draws the matching
+border and shadow on X11. On Wayland HexTk draws the title bar, border and shadow.
+
+On Wayland, Sway keeps every window floating. `hex-desktop/window_hook.rs` runs
+inside Sway and forwards minimize, maximize, drag and double-click requests to
+`hex-desktop/wayland_windows.rs`, which places the windows. The hook also hides
+Sway's offer to draw title bars, because its own have no buttons.
 The existing session launcher retains its managed-session and checkpoint
 paths until the remaining desktop integration is complete.
 
@@ -43,6 +54,13 @@ device/settings policies and executable entry points. `apps/xfce_session/`
 composes native desktop and settings interfaces; `apps/display_scaling/` hosts
 the scaling controller. Shared installation, panel, settings and Xfconf
 integration lives under `src/`.
+
+`hexface-capture/` reads the screen: pictures and live PipeWire streams from
+X11 or the compositor's screencopy protocol. `hexface-portal/` is the desktop
+portal backend over it and asks in a child process, so a dialog cannot stop the
+service. `hexface-snappy/` is the screenshot and recording program. It runs as
+its own process, and `launch.rs` is the one place that decides which commands
+open it instead of another program.
 
 HexTk supplies basic widgets, text, rendering, display/input primitives,
 D-Bus and X11 transport APIs. Application policy uses those installed APIs.

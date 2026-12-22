@@ -11,7 +11,13 @@ use crate::x11::{
     X11NativeDesktopOperation, X11PeerWindow, X11PropertyData,
 };
 use crate::x11_worker::{X11Operation, X11OperationResult};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+#[path = "desktop_shell_sway.rs"]
+mod sway;
+pub(crate) use sway::{Covered, SwayEventWatch, focused_output, fullscreen_window};
 
 const CARDINAL: u32 = 6;
 const WINDOW: u32 = 33;
@@ -52,6 +58,17 @@ pub enum DesktopTaskAction {
     ToggleMaximized,
 }
 
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct DesktopWindowMeta {
+    pub application: Option<String>,
+    pub output: Option<String>,
+    pub urgent: bool,
+    pub bounds: Option<crate::geometry::PixelRect>,
+    pub fullscreen: bool,
+    pub fullscreen_global: bool,
+    pub visible: bool,
+}
+
 /// Window IDs are observations on this display, never portable native tokens. Each action
 /// requalifies its ID through the current connection. A client disappearing during a snapshot
 /// is skipped; malformed global state and transport failures remain errors.
@@ -59,6 +76,12 @@ pub enum DesktopTaskAction {
 pub struct DesktopShell {
     display: GdkNativeDisplay,
     root: X11PeerWindow,
+    /// On Wayland, Sway's IPC socket: windows and workspaces come from the compositor.
+    sway: Option<PathBuf>,
+    /// Window metadata from the last Sway snapshot.
+    metadata: Arc<Mutex<BTreeMap<u32, DesktopWindowMeta>>>,
+    /// Windows hidden by Show Desktop on Sway so a second toggle restores them.
+    hidden: Arc<Mutex<Vec<u32>>>,
 }
 
 impl DesktopShell {
@@ -66,6 +89,14 @@ impl DesktopShell {
         Self {
             display: display.clone(),
             root: display.get_default_screen().get_root_window(),
+            sway: display
+                .is_wayland()
+                .then(|| std::env::var_os("SWAYSOCK"))
+                .flatten()
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from),
+            metadata: Arc::default(),
+            hidden: Arc::default(),
         }
     }
 
@@ -184,6 +215,16 @@ impl DesktopShell {
         &self,
         observe: impl FnOnce(&[u32]),
     ) -> DesktopShellResult<DesktopSnapshot> {
+        if let Some(socket) = &self.sway {
+            let hidden = self
+                .hidden
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+            let (snapshot, metadata) = sway::snapshot(socket, &hidden)?;
+            *self.metadata.lock().unwrap_or_else(|e| e.into_inner()) = metadata;
+            return Ok(snapshot);
+        }
         let count = self
             .root_word(b"_NET_NUMBER_OF_DESKTOPS", CARDINAL)
             .await?
@@ -323,6 +364,9 @@ impl DesktopShell {
         window: u32,
         action: DesktopTaskAction,
     ) -> DesktopShellResult<()> {
+        if let Some(socket) = &self.sway {
+            return sway::task_action(socket, window, action);
+        }
         let window = self.peer(window).await?;
         match action {
             DesktopTaskAction::Activate => {
@@ -358,7 +402,36 @@ impl DesktopShell {
         }
     }
 
+    /// The application a window belongs to, when the compositor names it (Sway).
+    pub fn application(&self, window: u32) -> Option<String> {
+        self.metadata
+            .lock()
+            .ok()?
+            .get(&window)
+            .and_then(|m| m.application.clone())
+    }
+
+    /// Cached compositor metadata for a window on Wayland (Sway).
+    pub fn window_meta(&self, window: u32) -> Option<DesktopWindowMeta> {
+        self.metadata.lock().ok()?.get(&window).cloned()
+    }
+
+    /// The window that gets the keyboard back when a panel popup closes.
+    pub fn focused_window(&self) -> DesktopShellResult<Option<u64>> {
+        self.sway.as_deref().map_or(Ok(None), sway::focused_window)
+    }
+
+    /// Focus `window` again after a panel popup closed; true when nothing is left to do.
+    pub fn return_focus(&self, window: u64) -> DesktopShellResult<bool> {
+        self.sway
+            .as_deref()
+            .map_or(Ok(true), |socket| sway::return_focus(socket, window))
+    }
+
     pub async fn switch_workspace(&self, workspace: u32) -> DesktopShellResult<()> {
+        if let Some(socket) = &self.sway {
+            return sway::switch_workspace(socket, workspace);
+        }
         let count = self
             .root_word(b"_NET_NUMBER_OF_DESKTOPS", CARDINAL)
             .await?
@@ -375,6 +448,10 @@ impl DesktopShell {
     }
 
     pub async fn show_desktop(&self, show: bool) -> DesktopShellResult<()> {
+        if let Some(socket) = &self.sway {
+            let mut hidden = self.hidden.lock().unwrap_or_else(|e| e.into_inner());
+            return sway::show_desktop(socket, show, &mut hidden);
+        }
         self.message(
             self.root,
             b"_NET_SHOWING_DESKTOP",

@@ -176,6 +176,20 @@ impl SceneRect {
             height: (bottom - i64::from(y)) as u16,
         })
     }
+
+    /// The smallest rectangle around both.
+    pub fn union(self, other: Self) -> Self {
+        let x = self.x.min(other.x);
+        let y = self.y.min(other.y);
+        let right = (self.x + i32::from(self.width)).max(other.x + i32::from(other.width));
+        let bottom = (self.y + i32::from(self.height)).max(other.y + i32::from(other.height));
+        Self {
+            x,
+            y,
+            width: (right - x).min(i32::from(u16::MAX)) as u16,
+            height: (bottom - y).min(i32::from(u16::MAX)) as u16,
+        }
+    }
 }
 
 pub fn opacity(native: u32, percent: u32) -> u16 {

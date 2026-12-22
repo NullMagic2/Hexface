@@ -170,6 +170,7 @@ pub(super) fn start_session(
                 .into(),
         );
     }
+    let _ = hex_toolkit::display_policy::apply_startup_profile(&name, config);
     if native_manager {
         let lease = managed.acquire_session()?;
         use hex_toolkit::session_manager as session;

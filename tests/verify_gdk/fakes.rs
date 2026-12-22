@@ -944,6 +944,11 @@ impl FakeXorg {
             "{program} {arguments:?} fails: {}",
             String::from_utf8_lossy(&output.stderr)
         );
+        // The dummy driver has no hotplug. A query makes Xorg detect its outputs again,
+        // which a real driver does on its own after a change.
+        if program == "xrandr" {
+            tool_on(&self.name(), "xrandr", &["--query"]);
+        }
         String::from_utf8_lossy(&output.stdout).into_owned()
     }
 

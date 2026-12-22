@@ -121,7 +121,7 @@ pub struct SessionPolicy {
 }
 
 impl SessionPolicy {
-    pub(super) fn power_lock(&self) -> io::Result<bool> {
+    pub(crate) fn power_lock(&self) -> io::Result<bool> {
         let profile = hex_power_management::Profile::read(&self.address).map_err(other)?;
         let prefs = profile.sleep_lock().map_err(other)?;
         Ok(prefs.power || prefs.screensaver)

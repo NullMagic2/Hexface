@@ -85,6 +85,17 @@ fn session_dispatch_checks_confirmation_and_exact_action_arguments_without_fallb
     assert!(calls.contains(&("Suspend".into(), vec![])));
 }
 #[test]
+fn a_wayland_login_answers_under_its_own_name() {
+    let bus = PrivateBus::new();
+    let service = SessionFixture::named(&bus.address, WAYLAND_SERVICE);
+    let mut client = bus.connect();
+    let observed = discover(&mut client, None);
+    assert!(observed.permits(SessionAction::Logout));
+    let policy = ActionPolicy::default();
+    dispatch(&mut client, &observed, SessionAction::Logout, &policy, true).unwrap();
+    assert_eq!(service.state.lock().unwrap().calls[0].0, "Logout");
+}
+#[test]
 fn changed_session_owners_and_new_inhibitors_fence_stale_requests_and_return_failures() {
     let bus = PrivateBus::new();
     let service = SessionFixture::new(&bus.address);

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Snappy
+Comment=Take a screenshot or record the screen
+Comment[el]=Στιγμιότυπα και εγγραφή οθόνης
+Comment[es]=Captura o graba la pantalla
+Comment[pt]=Capturar ou gravar o ecrã
+Comment[pt_BR]=Capturar ou gravar a tela
+Exec=/usr/lib/hexface/hextk-desktop-session --snappy
+Icon=org.hexface.Snappy
+Categories=Utility;
+Keywords=screenshot;record;capture;captura;gravar;
+OnlyShowIn=Hexface;

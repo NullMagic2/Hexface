@@ -43,7 +43,7 @@ pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>
         .map(|binding| {
             Ok(ShortcutCommand {
                 accelerator: binding.accelerator.clone(),
-                argv: shortcuts::command_argv(&binding.action)?,
+                argv: crate::snappy::launch::shortcut(shortcuts::command_argv(&binding.action)?),
             })
         })
         .collect()

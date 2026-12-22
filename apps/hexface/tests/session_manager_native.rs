@@ -331,7 +331,7 @@ impl Fixture {
         .unwrap()
     }
     fn service(&self) -> ManagerService {
-        ManagerService::acquire(self.admission(), self.connection(), None).unwrap()
+        ManagerService::acquire(self.admission(), self.connection()).unwrap()
     }
     fn state(&self) -> Arc<Mutex<BackendState>> {
         self.backend.as_ref().unwrap().state.clone()
@@ -629,7 +629,7 @@ fn exclusive_nonqueued_nonreplaceable_owner_retires_without_releasing_a_successo
     let old = Running::new(f.service());
     let mut observer = f.connection();
     let original = observer.get_name_owner(SERVICE).unwrap();
-    assert!(ManagerService::acquire(f.admission(), f.connection(), None).is_err());
+    assert!(ManagerService::acquire(f.admission(), f.connection()).is_err());
     assert_eq!(observer.get_name_owner(SERVICE).unwrap(), original);
     let mut replacement = f.connection();
     assert_eq!(
@@ -654,28 +654,11 @@ fn exclusive_nonqueued_nonreplaceable_owner_retires_without_releasing_a_successo
 }
 
 #[test]
-fn stale_unverified_and_nonunicode_inherited_manager_values_never_take_over() {
-    use std::os::unix::ffi::OsStringExt;
+fn a_running_manager_is_never_taken_over() {
     let f = Fixture::new();
-    for inherited in [
-        format!("unix/localhost:{}/missing-ice", f.directory.display()),
-        "local/host:@/tmp/.ICE-unix/0".into(),
-        "tcp/remote:1234".into(),
-    ] {
-        assert!(ManagerService::acquire(f.admission(), f.connection(), Some(&inherited)).is_err());
-        absent(&mut f.connection());
-    }
-    let output = f
-        .command()
-        .args(["--session-manager", "--duration", "0"])
-        .env("SESSION_MANAGER", std::ffi::OsString::from_vec(vec![0xff]))
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    absent(&mut f.connection());
     let _live = Running::new(f.service());
     let owner = f.connection().get_name_owner(SERVICE).unwrap();
-    assert!(ManagerService::acquire(f.admission(), f.connection(), Some("stale")).is_err());
+    assert!(ManagerService::acquire(f.admission(), f.connection()).is_err());
     assert_eq!(f.connection().get_name_owner(SERVICE).unwrap(), owner);
 }
 

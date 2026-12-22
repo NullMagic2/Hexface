@@ -766,3 +766,37 @@ fn native_shifted_symbol_shortcut_derives_its_required_level_modifier() {
     until(&mut service, || file.exists());
     std::fs::remove_file(file).unwrap();
 }
+
+#[test]
+fn native_pointer_scale_writes_a_fractional_transformation_matrix() {
+    let s = server();
+    let display = s.name();
+    let d = DeviceInventory::connect(&display)
+        .unwrap()
+        .refresh()
+        .unwrap()
+        .devices
+        .into_iter()
+        .find(|d| d.role == DeviceRole::Pointer && d.name == "Fake mouse")
+        .unwrap();
+    let (k, o) = (V::Double(1.5), V::Double(0.0));
+    let matrix = V::Array(vec![
+        k.clone(), o.clone(), o.clone(), o.clone(), k, o.clone(), o.clone(), o, V::Double(1.0),
+    ]);
+    let mut control = PointerControl::connect(&display).unwrap();
+    control
+        .apply(
+            &d,
+            &PointerPreferences {
+                properties: BTreeMap::from([("Coordinate Transformation Matrix".into(), matrix)]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let props = s.tool_ok("xinput", &["list-props", &d.id.to_string()]);
+    let line = props
+        .lines()
+        .find(|l| l.contains("Coordinate Transformation Matrix"))
+        .unwrap();
+    assert!(line.contains("1.500000, 0.000000, 0.000000, 0.000000, 1.500000"), "{line}");
+}

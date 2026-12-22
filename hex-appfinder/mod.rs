@@ -10,8 +10,6 @@ pub(super) mod search;
 mod service;
 pub(super) mod settings;
 pub(super) mod storage;
-#[cfg(hextk_xdg_toplevel)]
-pub(super) mod wayland;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};
 use service::{Service, Startup};
@@ -57,12 +55,6 @@ pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result
     let Startup::Local(service) = service::start(&opts, &request)? else {
         return Ok(());
     };
-    if let Some(display) = native {
-        #[cfg(hextk_xdg_toplevel)]
-        return wayland::run(opts, request, service, display);
-        #[cfg(not(hextk_xdg_toplevel))]
-        return Err(format!("{display} requires libhextk-dev 0.5.0-1+hexface6 or later for native application windows").into());
-    }
     let host = Host {
         settings: None,
         service,
@@ -161,7 +153,12 @@ impl Host {
     pub(super) fn tick(&mut self, app: &Rc<App>) -> Result<bool> {
         let had_windows = !self.windows.is_empty();
         if let Some(service) = &mut self.service {
-            if !service.poll(app.display.get_name(), |request| {
+            let display = if app.display.is_wayland() {
+                format!("wayland:{}", app.display.get_name())
+            } else {
+                app.display.get_name().to_owned()
+            };
+            if !service.poll(&display, |request| {
                 Self::open(&mut self.windows, &mut self.settings, app, request)
             })? {
                 return Ok(false);

@@ -1,5 +1,7 @@
 //! Observe root and client changes on an independent connection. Never consume
 //! input belonging to the toolkit or select an exclusive WM event mask.
+use crate::desktop_shell::SwayEventWatch;
+use crate::gdk_desktop::GdkNativeDisplay;
 use std::collections::BTreeSet;
 use x11rb::{
     connection::Connection,
@@ -10,13 +12,34 @@ use x11rb::{
     rust_connection::RustConnection,
 };
 
+enum ShellWatchBackend {
+    X11 {
+        wire: RustConnection,
+        root: u32,
+        properties: BTreeSet<u32>,
+        clients: BTreeSet<u32>,
+    },
+    Sway(SwayEventWatch),
+}
+
 pub(crate) struct ShellWatch {
-    wire: RustConnection,
-    root: u32,
-    properties: BTreeSet<u32>,
-    clients: BTreeSet<u32>,
+    backend: ShellWatchBackend,
 }
 impl ShellWatch {
+    pub(crate) fn new_for_display(display: &GdkNativeDisplay, tasks: bool) -> Option<Self> {
+        if display.is_wayland() {
+            let topics: &[&str] = if tasks {
+                &["window", "workspace", "shutdown"]
+            } else {
+                &["workspace", "shutdown"]
+            };
+            return SwayEventWatch::connect(topics).map(|watch| Self {
+                backend: ShellWatchBackend::Sway(watch),
+            });
+        }
+        Self::new(display.get_name(), tasks)
+    }
+
     pub(crate) fn new(display: &str, tasks: bool) -> Option<Self> {
         let (wire, screen) = x11rb::connect(Some(display)).ok()?;
         let root = wire.setup().roots.get(screen)?.root;
@@ -64,51 +87,70 @@ impl ShellWatch {
             );
         }
         Some(Self {
-            wire,
-            root,
-            properties,
-            clients: BTreeSet::new(),
+            backend: ShellWatchBackend::X11 {
+                wire,
+                root,
+                properties,
+                clients: BTreeSet::new(),
+            },
         })
     }
 
     pub(crate) fn observe(&mut self, clients: impl Iterator<Item = u32>) {
+        let ShellWatchBackend::X11 {
+            wire,
+            clients: tracked,
+            ..
+        } = &mut self.backend
+        else {
+            return;
+        };
         let next: BTreeSet<_> = clients.collect();
-        for &id in self.clients.symmetric_difference(&next) {
+        for &id in tracked.symmetric_difference(&next) {
             let mask = if next.contains(&id) {
                 EventMask::PROPERTY_CHANGE | EventMask::STRUCTURE_NOTIFY
             } else {
                 EventMask::NO_EVENT
             };
             // A window may disappear between the snapshot and subscription.
-            if let Ok(cookie) = self
-                .wire
-                .change_window_attributes(id, &ChangeWindowAttributesAux::new().event_mask(mask))
+            if let Ok(cookie) =
+                wire.change_window_attributes(id, &ChangeWindowAttributesAux::new().event_mask(mask))
             {
                 let _ = cookie.check();
             }
         }
-        self.clients = next;
+        *tracked = next;
     }
 
     pub(crate) fn changed(&mut self) -> bool {
-        let mut dirty = false;
-        for _ in 0..512 {
-            match self.wire.poll_for_event() {
-                Ok(Some(Event::PropertyNotify(e))) => dirty |= self.properties.contains(&e.atom),
-                Ok(Some(
-                    Event::MapNotify(_)
-                    | Event::UnmapNotify(_)
-                    | Event::DestroyNotify(_)
-                    | Event::ReparentNotify(_),
-                )) => dirty = true,
-                Ok(Some(Event::ConfigureNotify(e))) => {
-                    dirty |= e.window == self.root || self.clients.contains(&e.window)
+        match &mut self.backend {
+            ShellWatchBackend::Sway(watch) => watch.changed().unwrap_or(true),
+            ShellWatchBackend::X11 {
+                wire,
+                root,
+                properties,
+                clients,
+            } => {
+                let mut dirty = false;
+                for _ in 0..512 {
+                    match wire.poll_for_event() {
+                        Ok(Some(Event::PropertyNotify(e))) => dirty |= properties.contains(&e.atom),
+                        Ok(Some(
+                            Event::MapNotify(_)
+                            | Event::UnmapNotify(_)
+                            | Event::DestroyNotify(_)
+                            | Event::ReparentNotify(_),
+                        )) => dirty = true,
+                        Ok(Some(Event::ConfigureNotify(e))) => {
+                            dirty |= e.window == *root || clients.contains(&e.window)
+                        }
+                        Ok(Some(_)) => (),
+                        Ok(None) => return dirty,
+                        Err(_) => return true,
+                    }
                 }
-                Ok(Some(_)) => (),
-                Ok(None) => return dirty,
-                Err(_) => return true,
+                true
             }
         }
-        true
     }
 }

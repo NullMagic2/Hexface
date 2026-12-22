@@ -185,21 +185,21 @@ fn isolated_x11() -> Result<()> {
     };
     let original = geometry();
     // New windows open centered in the work area.
-    assert_eq!(original, [312, 202, 400, 300]);
+    assert_eq!(original, [312, 199, 400, 307]);
     let motif = atom("_MOTIF_WM_HINTS");
     x.change_property32(PropMode::REPLACE, a, motif, motif, &[2,0,0,0,0])?;
-    wait("client titlebar", || geometry() == [312,232,400,270]);
+    wait("client titlebar", || geometry() == [312,236,400,270]);
     assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,0,0]);
     assert_eq!(x.get_geometry(a)?.reply()?.y, 0);
     let gtk = atom("_GTK_FRAME_EXTENTS");
     x.change_property32(PropMode::REPLACE, a, gtk, AtomEnum::CARDINAL, &[0;4])?;
     x.delete_property(a, motif)?;
     x.configure_window(a, &ConfigureWindowAux::new().height(280))?;
-    wait("zero GTK margins", || geometry() == [312,232,400,280]);
+    wait("zero GTK margins", || geometry() == [312,236,400,280]);
     x.configure_window(a, &ConfigureWindowAux::new().height(270))?;
     x.delete_property(a, gtk)?;
     wait("restore titlebar", || geometry() == original);
-    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,30,0]);
+    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,37,0]);
     use hexface_wm::wm_session::{RESTORE, SNAPSHOT, transfer_layout};
     let mut book = transfer_layout(&display, 1, SNAPSHOT, None)?
         .unwrap()
@@ -247,7 +247,7 @@ fn isolated_x11() -> Result<()> {
     input("key super+Down");
     wait("original after multiple snaps", || geometry() == original);
     input("mousemove 580 217 mousedown 1 mousemove 680 267 mouseup 1");
-    wait("free move", || geometry() == [412, 252, 400, 300]);
+    wait("free move", || geometry() == [412, 249, 400, 307]);
     input("mousemove 680 267 mousedown 1 mousemove 580 217 mouseup 1");
     wait("move back", || geometry() == original);
     input("mousemove 667 214 click 1");
@@ -309,18 +309,38 @@ fn isolated_x11() -> Result<()> {
     wait("second monitor snap", || geometry() == [768, 0, 256, 704]);
     input("key super+Down");
     wait("restore on new output", || {
-        geometry() == [624, 202, 400, 300]
+        geometry() == [624, 199, 400, 307]
     });
     randr("--delmonitor Right");
     randr("--delmonitor Left");
     wait("monitor removal", || {
         words(root, "_HEXTK_OUTPUT_WORKAREAS").len() == 9
     });
+    let before = geometry();
+    let show = |on: u32| {
+        let event = ClientMessageEvent::new(32, root, atom("_NET_SHOWING_DESKTOP"), [on, 0, 0, 0, 0]);
+        let mask = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        x.send_event(false, root, mask, event).unwrap();
+        x.flush().unwrap();
+    };
+    let shown = |on: u32, state: u32| {
+        words(root, "_NET_SHOWING_DESKTOP") == [on]
+            && words(a, "WM_STATE").first() == Some(&state)
+            && active(if state == 1 { a } else { 0 })
+    };
+    show(1);
+    wait("windows put away", || shown(1, 3));
+    show(0);
+    wait("windows brought back", || shown(0, 1) && geometry() == before);
+    show(1);
+    wait("put away again", || shown(1, 3));
+    input("key alt+Tab");
+    wait("picking a window ends the view", || shown(0, 1));
     let [x0, y0, _, _] = geometry();
     input(&format!("mousemove {} {} click 1", x0 + 325, y0 + 15));
     wait("minimized", || words(a, "WM_STATE").first() == Some(&3));
     input("key alt+Tab");
-    wait("remap", || active(a));
+    wait("remap", || active(a) && words(a, "WM_STATE").first() == Some(&1));
     input(&format!(
         "mousemove {} {} mousedown 1 mousemove 1023 310",
         x0 + 110,
@@ -342,9 +362,40 @@ fn isolated_x11() -> Result<()> {
     .check()?;
     wait("scale event", || {
         words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
-            && words(a, "_NET_FRAME_EXTENTS") == [0, 0, 38, 0]
+            && words(a, "_NET_FRAME_EXTENTS") == [0, 0, 46, 0]
     });
     input("mouseup 1");
+    // A window that opens under an open menu does not cover it, nor does raising it again.
+    let menu = x.generate_id()?;
+    x.create_window(
+        0,
+        menu,
+        root,
+        300,
+        300,
+        90,
+        90,
+        0,
+        WindowClass::INPUT_OUTPUT,
+        0,
+        &CreateWindowAux::new().override_redirect(1),
+    )?;
+    x.map_window(menu)?;
+    let late = make("Late", None)?;
+    x.map_window(late)?;
+    wait("late window", || active(late));
+    let late_frame = x.query_tree(late)?.reply()?.parent;
+    let order = || {
+        let tree = x.query_tree(root).unwrap().reply().unwrap().children;
+        [frame, late_frame, dock, menu].map(|w| tree.iter().position(|t| *t == w).unwrap())
+    };
+    assert!(order().is_sorted(), "{:?}", order());
+    input("key alt+Tab");
+    wait("first window again", || active(a));
+    let [first, second, panel, top] = order();
+    assert!(second < first && first < panel && panel < top);
+    x.destroy_window(late)?;
+    x.destroy_window(menu)?;
     x.destroy_window(dock)?;
     wait("unreserve", || {
         words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 768])

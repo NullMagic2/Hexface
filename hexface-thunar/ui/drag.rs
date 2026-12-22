@@ -346,6 +346,7 @@ impl View {
             } else {
                 "text-x-generic"
             });
+            badge.kind = native::Kind::Places;
             badge.popup = true;
             out.push(badge);
         }

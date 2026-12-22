@@ -10291,6 +10291,12 @@ fn native_xd53_retained_selection_is_explicit_refuses_current_owner_and_preserve
         .unwrap();
     let mut wire = observe(&scene);
     let foreign = peer(&mut wire);
+    let (kind, atoms) = (atom(&mut wire, "_NET_WM_WINDOW_TYPE"), atom(&mut wire, "ATOM"));
+    let desktop = atom(&mut wire, "_NET_WM_WINDOW_TYPE_DESKTOP").id();
+    let desktop = X11PropertyData::from_words(vec![desktop]).unwrap();
+    let owner = wire.peer_window(foreign.id()).unwrap();
+    wire.change_peer_property(owner, kind, atoms, &desktop)
+        .unwrap();
     root_set(
         &mut wire,
         "NAUTILUS_DESKTOP_WINDOW_ID",

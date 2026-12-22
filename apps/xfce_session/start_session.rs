@@ -113,7 +113,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
     window.set_title(Some("Session — Hexface"))?;
     window.widget().set_name(Some("hexface-session-sheet"))?;
     window.request_decorated(false)?;
-    window.set_rounded_corners(false);
+    glass::cut_corners(&window, app)?;
     window.set_default_size(w, h)?;
     let root = Fixed::new();
     let style = root.widget().get_style_context()?;
@@ -127,6 +127,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
         prefs.opacity as f32 / 100.,
         prefs.blur,
         None,
+        app.display.is_wayland(),
     )?;
     window.widget().set_app_paintable(true)?;
     glass::underlay(&window.widget(), Rc::new(RefCell::new(bg)))?;
@@ -317,6 +318,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
     })?;
     root.widget().show_all()?;
     if let Err(e) = show_popup(&window, app, p, bounds) {
+        release_popup_grabs(app);
         widget.destroy();
         return Err(e);
     }

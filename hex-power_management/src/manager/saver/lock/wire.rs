@@ -38,6 +38,17 @@ unsafe extern "C" {
     fn recvmsg(fd: c_int, msg: *mut Msg, flags: c_int) -> isize;
     fn memfd_create(name: *const i8, flags: u32) -> c_int;
 }
+pub fn memfd(name: &std::ffi::CStr, bytes: &[u8]) -> io::Result<File> {
+    use std::io::Seek;
+    let fd = unsafe { memfd_create(name.as_ptr(), 1) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut file = unsafe { File::from_raw_fd(fd) };
+    file.write_all(bytes)?;
+    file.rewind()?;
+    Ok(file)
+}
 pub fn frame(pixels: &[u32]) -> io::Result<File> {
     let fd = unsafe { memfd_create(c"hexface-lock".as_ptr(), 1) };
     if fd < 0 {

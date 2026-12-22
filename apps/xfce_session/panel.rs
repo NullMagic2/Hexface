@@ -12,6 +12,7 @@ use hex_toolkit::desktop_panel::{
 use hex_toolkit::uri_launcher::file_uri_path;
 use hex_toolkit::x11::{X11DesktopOperation, X11DesktopResult};
 use hex_toolkit::{Entry, SpinButton};
+use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::Path;
 
@@ -31,13 +32,82 @@ struct ImportedLauncher {
 pub(super) struct PanelObservation {
     pub pointer: Option<(i64, i64, u16)>,
     pub active_bounds: Option<hex_toolkit::geometry::PixelRect>,
+    pub active_fullscreen: bool,
+    pub active_borderless: bool,
+    pub fullscreen_outputs: BTreeSet<String>,
+    pub fullscreen_global: bool,
 }
 
 impl App {
+    fn panel_property_words(
+        &self,
+        window: hex_toolkit::x11::X11PeerWindow,
+        name: &[u8],
+    ) -> Vec<u32> {
+        let Ok(atom_name) = hex_toolkit::x11::X11AtomName::new(name.to_vec()) else {
+            return Vec::new();
+        };
+        let Ok(X11DesktopResult::Property(Some(property))) =
+            self.panel_x11(X11DesktopOperation::ReadProperty {
+                window: Some(window),
+                name: atom_name,
+            })
+        else {
+            return Vec::new();
+        };
+        if property.format != 32 || property.bytes_after != 0 {
+            return Vec::new();
+        }
+        let Some(data) = property.data else {
+            return Vec::new();
+        };
+        data.encoded()
+            .chunks_exact(size_of::<u32>())
+            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .collect()
+    }
+
     pub(super) fn panel_observation(
         &self,
         snapshot: &hex_toolkit::desktop_shell::DesktopSnapshot,
     ) -> PanelObservation {
+        if self.display.is_wayland() {
+            if snapshot.showing_desktop {
+                return PanelObservation::default();
+            }
+            let mut observation = PanelObservation::default();
+            for task in snapshot.tasks.iter().filter(|t| !t.minimized) {
+                if let Some(meta) = self.backend.window_meta(task.window)
+                    && meta.visible
+                    && meta.fullscreen
+                {
+                    if meta.fullscreen_global {
+                        observation.fullscreen_global = true;
+                    } else if let Some(output) = meta.output {
+                        observation.fullscreen_outputs.insert(output);
+                    }
+                }
+            }
+            let active = snapshot.active.filter(|id| {
+                snapshot.tasks.iter().any(|t| {
+                    t.window == *id
+                        && !t.minimized
+                        && t.workspace.is_none_or(|w| w == snapshot.workspace)
+                })
+            });
+            if let Some(meta) = active.and_then(|id| self.backend.window_meta(id)) {
+                observation.active_bounds = meta.bounds;
+                if meta.fullscreen {
+                    observation.active_fullscreen = true;
+                    if meta.fullscreen_global {
+                        observation.fullscreen_global = true;
+                    } else if let Some(output) = meta.output {
+                        observation.fullscreen_outputs.insert(output);
+                    }
+                }
+            }
+            return observation;
+        }
         let observe = || -> Result<PanelObservation> {
             use hex_toolkit::geometry::PixelRect;
             use hex_toolkit::x11::X11WindowMapState;
@@ -67,12 +137,37 @@ impl App {
                             && t.workspace.is_none_or(|w| w == snapshot.workspace)
                     })
             });
+            let mut active_fullscreen = false;
+            let mut active_borderless = false;
             let active_bounds = active.and_then(|id| {
                 (|| -> Result<PixelRect> {
-                    let mut window = match self.panel_x11(X11DesktopOperation::PeerWindow { id })? {
+                    let client = match self.panel_x11(X11DesktopOperation::PeerWindow { id })? {
                         X11DesktopResult::PeerWindow(p) => p,
                         _ => return Err("missing active client".into()),
                     };
+                    let states = self.panel_property_words(client, b"_NET_WM_STATE");
+                    if !states.is_empty() {
+                        let fs = self.task_atom(b"_NET_WM_STATE_FULLSCREEN").ok().map(|a| a.id());
+                        let max_h = self
+                            .task_atom(b"_NET_WM_STATE_MAXIMIZED_HORZ")
+                            .ok()
+                            .map(|a| a.id());
+                        let max_v = self
+                            .task_atom(b"_NET_WM_STATE_MAXIMIZED_VERT")
+                            .ok()
+                            .map(|a| a.id());
+                        active_fullscreen = fs.is_some_and(|atom| states.contains(&atom));
+                        let maximized = max_h.is_some_and(|atom| states.contains(&atom))
+                            || max_v.is_some_and(|atom| states.contains(&atom));
+                        if !maximized {
+                            let extents = self.panel_property_words(client, b"_NET_FRAME_EXTENTS");
+                            active_borderless = extents.get(2).copied().unwrap_or(0) == 0;
+                        }
+                    } else {
+                        let extents = self.panel_property_words(client, b"_NET_FRAME_EXTENTS");
+                        active_borderless = extents.get(2).copied().unwrap_or(0) == 0;
+                    }
+                    let mut window = client;
                     for _ in 0..MAX_FRAME_DEPTH {
                         let tree = match self.panel_x11(X11DesktopOperation::PeerTree { window })? {
                             X11DesktopResult::Tree(tree) => tree,
@@ -107,6 +202,10 @@ impl App {
             Ok(PanelObservation {
                 pointer,
                 active_bounds,
+                active_fullscreen,
+                active_borderless,
+                fullscreen_outputs: BTreeSet::new(),
+                fullscreen_global: false,
             })
         };
         observe().unwrap_or_default()
@@ -284,29 +383,39 @@ impl App {
             _ => return Err("missing root geometry".into()),
         };
         let mut struts = [0; STRUT_WORDS];
-        if reserve && bounds.x() >= 0 && bounds.y() >= 0 {
-            match edge {
-                PanelEdge::Top if bounds.y() == 0 => {
-                    struts[2] = bounds.height();
-                    struts[8] = bounds.x() as u32;
-                    struts[9] = (bounds.right() - 1) as u32;
+        if reserve && bounds.width() > 0 && bounds.height() > 0 {
+            if self.display.is_wayland() {
+                match edge {
+                    PanelEdge::Top => struts[2] = bounds.height(),
+                    PanelEdge::Bottom => struts[3] = bounds.height(),
+                    PanelEdge::Left => struts[0] = bounds.width(),
+                    PanelEdge::Right => struts[1] = bounds.width(),
+                    PanelEdge::Floating => (),
                 }
-                PanelEdge::Bottom if bounds.bottom() == i64::from(root.height) => {
-                    struts[3] = bounds.height();
-                    struts[10] = bounds.x() as u32;
-                    struts[11] = (bounds.right() - 1) as u32;
+            } else if bounds.x() >= 0 && bounds.y() >= 0 {
+                match edge {
+                    PanelEdge::Top if bounds.y() == 0 => {
+                        struts[2] = bounds.height();
+                        struts[8] = bounds.x() as u32;
+                        struts[9] = (bounds.right() - 1) as u32;
+                    }
+                    PanelEdge::Bottom if bounds.bottom() == i64::from(root.height) => {
+                        struts[3] = bounds.height();
+                        struts[10] = bounds.x() as u32;
+                        struts[11] = (bounds.right() - 1) as u32;
+                    }
+                    PanelEdge::Left if bounds.x() == 0 => {
+                        struts[0] = bounds.width();
+                        struts[4] = bounds.y() as u32;
+                        struts[5] = (bounds.bottom() - 1) as u32;
+                    }
+                    PanelEdge::Right if bounds.right() == i64::from(root.width) => {
+                        struts[1] = bounds.width();
+                        struts[6] = bounds.y() as u32;
+                        struts[7] = (bounds.bottom() - 1) as u32;
+                    }
+                    _ => (),
                 }
-                PanelEdge::Left if bounds.x() == 0 => {
-                    struts[0] = bounds.width();
-                    struts[4] = bounds.y() as u32;
-                    struts[5] = (bounds.bottom() - 1) as u32;
-                }
-                PanelEdge::Right if bounds.right() == i64::from(root.width) => {
-                    struts[1] = bounds.width();
-                    struts[6] = bounds.y() as u32;
-                    struts[7] = (bounds.bottom() - 1) as u32;
-                }
-                _ => (),
             }
         }
         let native = if reserve && edge == PanelEdge::Top {
@@ -326,6 +435,7 @@ impl App {
             None
         });
         let cardinal = atom(b"CARDINAL")?;
+        let wayland = self.display.is_wayland();
         for (name, words) in [
             (RESERVATION_PROPERTY, record.as_slice()),
             (
@@ -335,6 +445,9 @@ impl App {
             (b"_NET_WM_STRUT_PARTIAL".as_slice(), struts.as_slice()),
             (b"_NET_WM_STRUT".as_slice(), &struts[..4]),
         ] {
+            if wayland && name != b"_NET_WM_STRUT_PARTIAL" {
+                continue;
+            }
             self.panel_x11(X11DesktopOperation::Native(
                 X11NativeDesktopOperation::PeerPropertyChange {
                     window: peer,

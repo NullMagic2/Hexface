@@ -149,7 +149,12 @@ impl DragOrigin {
 
 // The window owns the gesture, even if a refresh replaces the row under
 // the pointer. Both hosts deliver client-relative logical coordinates.
-fn bind(window: &Window, target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
+fn bind(
+    window: &Window,
+    target: &crate::EventBox,
+    model: &Rc<RefCell<View>>,
+    menus: &Rc<menu_host::Menus>,
+) -> Result<()> {
     use crate::gdk_event::{GdkEventMask as Mask, GdkScrollDirection as Dir};
     use WidgetEventKind::*;
     target.set_above_child(true)?;
@@ -172,6 +177,7 @@ fn bind(window: &Window, target: &crate::EventBox, model: &Rc<RefCell<View>>) ->
         let press = press.clone();
         let origin = origin.clone();
         let window = window.downgrade();
+        let menus = Rc::downgrade(menus);
         widget.connect_specific_event(kind, move |ev| {
             let Some(model) = weak.upgrade() else {
                 return false;
@@ -251,6 +257,10 @@ fn bind(window: &Window, target: &crate::EventBox, model: &Rc<RefCell<View>>) ->
                 }
                 _ => return false,
             }
+            drop(v);
+            if let Some(menus) = menus.upgrade() {
+                menus.present();
+            }
             true
         })?;
     }
@@ -261,9 +271,12 @@ fn sync(
     input: &crate::EventBox,
     slots: &mut Vec<Slot>,
     model: &Rc<RefCell<View>>,
+    menus: &menu_host::Menus,
 ) -> Result<()> {
     let view = model.borrow();
-    let parts = native::parts(&view);
+    menus.update(&view)?;
+    let mut parts = native::parts(&view);
+    parts.retain(|part| part.kind != native::Kind::Menu);
     let mut changed = false;
     while slots.len() > parts.len() {
         if let Some(slot) = slots.pop() {
@@ -414,23 +427,33 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     input.set_visible_window(false)?;
     input.widget().set_can_focus(true)?;
     input.add(&OwnedWidget::new(viewport))?;
-    window.set_child(Some(&OwnedWidget::new(input.clone())))?;
+    // The menu bar has a window of its own above the one that takes the scene's input. Overlay
+    // raises its windows again at each layout only when it has several, so each has one.
+    let scene = crate::overlay::Overlay::new();
+    scene.add_overlay(&OwnedWidget::new(input.clone()))?;
+    let layers = crate::overlay::Overlay::new();
+    layers.add(&OwnedWidget::new(scene))?;
+    window.set_child(Some(&OwnedWidget::new(layers.clone())))?;
     let theme = app.runtime.window_environment().icon_theme();
     if theme.current_theme().is_some() {
         view.chrome.icon_settings = None;
         view.chrome.theme = theme;
     }
-    // Let an EWMH window manager supply the frame once. An unmanaged
-    // display (e.g. a standalone X server) gets client-side buttons.
-    let root = app.display.get_default_screen().get_root_window();
-    view.own_controls = !matches!(
-        app.runtime.context().wait_future(
-            app.display
-                .window_manager_supports(root, b"_NET_CLIENT_LIST"),
-            NATIVE_TIMEOUT
-        ),
-        Ok(Ok(true))
-    );
+    // Let an EWMH window manager or Wayland compositor supply the frame once.
+    // An unmanaged X display (e.g. a standalone X server) gets client-side buttons.
+    view.own_controls = if app.display.is_wayland() {
+        false
+    } else {
+        let root = app.display.get_default_screen().get_root_window();
+        !matches!(
+            app.runtime.context().wait_future(
+                app.display
+                    .window_manager_supports(root, b"_NET_CLIENT_LIST"),
+                NATIVE_TIMEOUT
+            ),
+            Ok(Ok(true))
+        )
+    };
     let mut normal = None;
     let mut rolled_up = None;
     view.layout(width, height);
@@ -469,12 +492,26 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             }
             false
         })?;
-    bind(&window, &input, &model)?;
+    let menus = menu_host::Menus::new(&app.menus, &model, &window, &input)?;
+    let bar = menus.bar.widget();
+    for axis in [
+        crate::WidgetLayoutAxis::Horizontal,
+        crate::WidgetLayoutAxis::Vertical,
+    ] {
+        bar.set_alignment(axis, crate::WidgetAlignment::Start)?;
+    }
+    layers.add_overlay(&OwnedWidget::new(menus.bar.clone()))?;
+    // The toolkit's own F10 moves the focus to the title bar. The key handler below opens a menu.
+    app.display
+        .get_settings()?
+        .set_string_property("gtk-menu-bar-accel", Some(""), None)?;
+    bind(&window, &input, &model, &menus)?;
     let mut slots = vec![];
-    sync(&fixed, &input, &mut slots, &model)?;
+    sync(&fixed, &input, &mut slots, &model, &menus)?;
     let weak = Rc::downgrade(&model);
     let paste = Rc::new(Cell::new(false));
     let requested = paste.clone();
+    let key_menus = Rc::downgrade(&menus);
     window
         .widget()
         .connect_specific_event(WidgetEventKind::KeyPress, move |ev| {
@@ -503,6 +540,9 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             } else {
                 requested.set(false);
                 view.borrow_mut().key(&key, mods);
+                if let Some(menus) = key_menus.upgrade() {
+                    menus.present();
+                }
             }
             true
         })?;
@@ -719,7 +759,12 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 window.widget().destroy();
                 return false;
             }
-            let size = client.get();
+            // On Wayland the window also holds its own title bar.
+            let bar = window.titlebar().map_or(0, |bar| {
+                bar.widget_state().allocation().height.max(0) as u32
+            });
+            let [width, height] = client.get();
+            let size = [width, height.saturating_sub(bar)];
             if let Some(native) = window.widget().get_window() {
                 let s = native.get_scale_factor();
                 let scale = (s.numerator() * 120 / s.denominator()) as u32;
@@ -735,10 +780,13 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
                 view.layout(size[0], size[1]);
                 drop(view);
-                if let Err(e) = sync(&fixed, &input, &mut slots, &model) {
+                if let Err(e) = sync(&fixed, &input, &mut slots, &model, &menus) {
                     eprintln!("Thunar layout failed: {e}")
                 }
+            } else {
+                drop(view);
             }
+            menus.present();
             true
         })?;
     Ok(())

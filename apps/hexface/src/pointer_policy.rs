@@ -31,10 +31,13 @@ const WRITABLE: &[&str] = &[
     "Synaptics Two-Finger Scrolling",
     "Synaptics Palm Detection",
     "Synaptics Off",
+    MATRIX,
 ];
+const MATRIX: &str = "Coordinate Transformation Matrix";
 const MAX_THRESHOLD: u16 = i16::MAX as u16;
 const MAX_ACCELERATION: f64 = 100.0;
 const LIBINPUT_ACCELERATION_SCALE: f64 = 5.0;
+const DEFAULT_LIBINPUT_ACCEL_SPEED: f64 = 0.35;
 const FEEDBACK_DENOMINATOR: u16 = 100;
 const BATCH_TIMEOUT: Duration = Duration::from_secs(5);
 const GRAB_SERVER: u8 = 36;
@@ -442,6 +445,7 @@ pub struct PointerService {
     notes: BTreeMap<u16, Vec<String>>,
     pub diagnostics: Vec<String>,
     typing: Option<typing::TypingWorker>,
+    scale: f64,
 }
 impl PointerService {
     pub fn connect(display: &str) -> io::Result<Self> {
@@ -454,7 +458,19 @@ impl PointerService {
             notes: BTreeMap::new(),
             diagnostics: Vec::new(),
             typing: None,
+            scale: 1.0,
         })
+    }
+
+    /// Wayland compositors move the pointer in logical pixels, so a 1.5x screen moves it
+    /// 1.5 times as far. Scale relative pointers by the exact desktop scale to match on X11.
+    pub fn set_scale(&mut self, scale: f64) -> io::Result<()> {
+        let scale = if scale.is_finite() { scale.clamp(1.0, 4.0) } else { 1.0 };
+        if (scale - self.scale).abs() < 0.001 {
+            return Ok(());
+        }
+        self.scale = scale;
+        self.update(true)
     }
 
     pub fn refresh(&mut self) -> io::Result<()> {
@@ -544,6 +560,27 @@ impl PointerService {
                         .entry("libinput Disable While Typing Enabled".into())
                         .or_insert(value.clone());
                 }
+            }
+            // Identity at 1x, so going back to 1x also undoes an earlier scale.
+            if self.control.property(d.id, "libinput Accel Speed")?.is_some() {
+                if preferences.acceleration.is_none() {
+                    preferences
+                        .properties
+                        .entry("libinput Accel Speed".into())
+                        .or_insert(V::Double(DEFAULT_LIBINPUT_ACCEL_SPEED));
+                }
+                let (s, o) = (V::Double(self.scale), V::Double(0.0));
+                preferences.properties.entry(MATRIX.into()).or_insert(V::Array(vec![
+                    s.clone(),
+                    o.clone(),
+                    o.clone(),
+                    o.clone(),
+                    s,
+                    o.clone(),
+                    o.clone(),
+                    o,
+                    V::Double(1.0),
+                ]));
             }
             let changed = self.previous.get(&d.id).is_none_or(|(old, p)| {
                 !same_device(old, d) || old.enabled != d.enabled || *p != preferences

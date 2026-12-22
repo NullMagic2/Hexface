@@ -35,13 +35,16 @@ exec "$host" "$@" --prefix "$prefix"
 
 
 def validate_entry(path):
-    # Display managers use DesktopNames for sessions. The application
-    # desktop-file spec doesn't recognize it, so check that key separately.
-    if path.parent.name in ("xsessions", "wayland-sessions"):
-        lines = path.read_text().splitlines(keepends=True)
-        if [line for line in lines if line.startswith("DesktopNames=")] != ["DesktopNames=Hexface;\n"]:
+    # Display managers use DesktopNames for sessions, and applications that belong to this
+    # desktop name it in OnlyShowIn. The validator knows neither, so check that line here.
+    session = path.parent.name in ("xsessions", "wayland-sessions")
+    key = "DesktopNames=" if session else "OnlyShowIn="
+    lines = path.read_text().splitlines(keepends=True)
+    identity = [line for line in lines if line.startswith(key)]
+    if identity or session:
+        if identity != [f"{key}Hexface;\n"]:
             raise ValueError(f"Invalid desktop identity in {path}")
-        lines.remove("DesktopNames=Hexface;\n")
+        lines.remove(identity[0])
         with tempfile.TemporaryDirectory() as temp:
             entry = Path(temp) / path.name
             entry.write_text("".join(lines))
@@ -72,6 +75,20 @@ def stage(bundle, destination):
         launcher = programs / "hexface-login"
         launcher.write_text(LAUNCHER)
         launcher.chmod(0o755)
+        pam = tree / "etc/pam.d/hexface-screensaver"
+        pam.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "hex-power_management/pam/hexface-screensaver", pam)
+        pam.chmod(0o644)
+        for source, target in [
+            ("hexface-portal/data/hexface.portal", "xdg-desktop-portal/portals"),
+            ("hexface-portal/data/hexface-portals.conf", "xdg-desktop-portal"),
+            ("hexface-portal/data/org.freedesktop.impl.portal.desktop.hexface.service", "dbus-1/services"),
+            ("hexface-snappy/data/org.hexface.Snappy.desktop", "applications"),
+            ("hexface-snappy/data/org.hexface.Snappy.png", "icons/hicolor/512x512/apps"),
+        ]:
+            folder = tree / "usr/share" / target
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / source, folder / Path(source).name)
         # Distinct IDs prevent greeters combining X11 and Wayland by basename.
         for kind, label, folder, session_id, executable in [
             ("x11", "X11", "xsessions", "hexface-x11", "/usr/lib/hexface/hexface-login"),

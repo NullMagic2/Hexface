@@ -52,11 +52,6 @@ const RANGE_MIN_WIDTH: usize = 8;
 const RANGE_MIN_HEIGHT: usize = 10;
 const RANGE_MAX_WIDTH: usize = 12;
 const RANGE_MAX_HEIGHT: usize = 14;
-const SCREEN_SIZE_COUNT: usize = 20;
-const SCREEN_SIZE_INDEX: usize = 22;
-const SCREEN_SIZE_BYTES: usize = 8;
-const SCREEN_MM_WIDTH: usize = 4;
-const SCREEN_MM_HEIGHT: usize = 6;
 const VERSION_MAJOR: usize = 8;
 const VERSION_MINOR: usize = 12;
 const RANDR_MAJOR: u32 = 1;
@@ -70,7 +65,6 @@ const GRAB_SERVER: u8 = 36;
 const UNGRAB_SERVER: u8 = 37;
 const GET_FOCUS: u8 = 43;
 const QUERY_VERSION: u8 = 0;
-const SCREEN_INFO: u8 = 5;
 const SIZE_RANGE: u8 = 6;
 const SET_SIZE: u8 = 7;
 const OUTPUT_INFO: u8 = 9;
@@ -157,26 +151,16 @@ impl Randr {
     }
 
     pub fn snapshot(&mut self) -> io::Result<Snapshot> {
-        self.read_snapshot(true)
-    }
-
-    // Color calibration needs the current CRTC mapping, never the legacy
-    // physical dimensions returned by the hardware-probing GetScreenInfo.
-    pub(crate) fn color_topology(&mut self) -> io::Result<Snapshot> {
-        self.read_snapshot(false)
-    }
-
-    fn read_snapshot(&mut self, dimensions: bool) -> io::Result<Snapshot> {
         let previous = self.wire.batch_deadline;
         if previous.is_none() {
             self.wire.batch_deadline = Some(Instant::now() + OPERATION_TIMEOUT);
         }
-        let result = self.observe(dimensions);
+        let result = self.observe();
         self.wire.batch_deadline = previous;
         result
     }
 
-    fn observe(&mut self, dimensions: bool) -> io::Result<Snapshot> {
+    fn observe(&mut self) -> io::Result<Snapshot> {
         for _ in 0..SNAPSHOT_ATTEMPTS {
             let first = self.resources()?;
             let config = first.u32(RESOURCE_CONFIG)?;
@@ -318,21 +302,9 @@ impl Randr {
             let root_body = self.root_body();
             let geometry = self.wire.request(GET_GEOMETRY, 0, root_body)?;
             let range = self.rr(SIZE_RANGE, self.root_body())?;
-            let (width_mm, height_mm) = if dimensions {
-                let info = self.rr(SCREEN_INFO, self.root_body())?;
-                let size_id = usize::from(info.u16(SCREEN_SIZE_INDEX)?);
-                let size_at = HEADER + size_id * SCREEN_SIZE_BYTES;
-                if size_id < usize::from(info.u16(SCREEN_SIZE_COUNT)?) {
-                    (
-                        u32::from(info.u16(size_at + SCREEN_MM_WIDTH)?),
-                        u32::from(info.u16(size_at + SCREEN_MM_HEIGHT)?),
-                    )
-                } else {
-                    (0, 0)
-                }
-            } else {
-                (0, 0)
-            };
+            // GetScreenInfo would make Xorg probe every connector again.
+            let (width_mm, height_mm) = self.wire.screen_mm;
+            let (width_mm, height_mm) = (u32::from(width_mm), u32::from(height_mm));
             let last = self.resources()?;
             if last.u32(RESOURCE_CONFIG)? != config
                 || last.u32(RESOURCE_TIME)? != first.u32(RESOURCE_TIME)?
@@ -504,6 +476,7 @@ impl Randr {
             put32(&mut body, size[1]);
             self.wire.send(self.opcode, SET_SIZE, body)?;
             self.barrier()?;
+            self.wire.screen_mm = (size[0] as u16, size[1] as u16);
             for crtc in &plan.crtcs {
                 self.set_crtc(crtc)?;
             }

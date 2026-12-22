@@ -22,6 +22,16 @@ const POLL: Duration = hexface_display::pointer::POLL_INTERVAL;
 /// Idle wait: compositor events wake the loop at once, other work is checked this often.
 const IDLE: Duration = Duration::from_millis(100);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct BackdropKey {
+    logical: [u32; 2],
+    pixels: [u32; 2],
+    transform: u32,
+    scale_120: u32,
+    background: [u8; 4],
+    image_ptr: Option<usize>,
+}
+
 struct Host {
     client: Client,
     worker: super::backdrop_loader::Worker,
@@ -32,6 +42,7 @@ struct Host {
     tickets: BTreeMap<u32, Configure>,
     assigned: BTreeMap<u32, u32>,
     images: BTreeMap<PathBuf, std::sync::Arc<crate::image::ImagePixels>>,
+    wallpapers: BTreeMap<u32, (BackdropKey, super::wayland_color::WorkingFrame)>,
     dirty: bool,
     pending: BTreeSet<u32>,
     quitting: bool,
@@ -56,6 +67,7 @@ impl Host {
         self.background = RgbaPixel::new((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255);
         self.worker.cancel();
         self.images.clear();
+        self.wallpapers.clear();
         self.image_errors.clear();
         self.worker.submit(
             self.policy
@@ -137,7 +149,7 @@ impl Host {
                 && !self.tickets.is_empty()
                 && super::wayland_session::admit(&self.client).is_ok()
         );
-        json!({"component":"hex-desktop","process_id":std::process::id(),"backend":"wayland","role":"native-desktop","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else if !self.pending.is_empty(){"waiting-for-buffers"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"debug":self.debug,"interaction":self.interaction.snapshot(&self.client),"seats":self.client.seats().iter().map(|s|json!({"id":s.id,"name":s.name,"pointer":s.pointer,"keyboard":s.keyboard,"keymap_ready":s.keymap_ready,"keyboard_focus":s.keyboard_focus,"pointer_focus":s.pointer_focus})).collect::<Vec<_>>(),"native_windows":{"available":self.client.toplevels_supported(),"items":self.client.toplevels().iter().map(|t|json!({"id":t.receipt.identity(),"title":t.title,"app_id":t.app_id,"outputs":t.outputs,"states":t.states,"geometry":null,"workspace":null})).collect::<Vec<_>>()},"native_workspaces":{"available":self.client.workspaces_supported(),"items":self.client.workspaces().iter().map(|w|json!({"id":w.receipt.identity(),"persistent_id":w.persistent_id,"name":w.name,"coordinates":w.coordinates,"state":w.state,"capabilities":w.capabilities})).collect::<Vec<_>>(),"groups":self.client.workspace_groups().iter().map(|g|json!({"id":g.receipt.identity(),"outputs":g.outputs,"workspaces":g.workspaces,"capabilities":g.capabilities})).collect::<Vec<_>>()},"pending_buffers":self.pending,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["general-native-preferences-toplevel","native-arrangement-persistence","XWayland-bridge-unqualified","cross-output-spanning-placement"],"workarea_source":"compositor layer configure; no X11 root coordinates","wallpaper_placement":{"style":"zoomed","cross_output_spanning_available":false,"reason":"Per-output default placement; no compositor logical-union spanning policy is claimed"},"color":{"working_profile":"sRGB","buffer_format":"premultiplied ARGB8888","output_owner":"compositor","client_output_icc_encode":false,"x11_root_publication":false,"protocol":color.protocol,"capabilities_complete":color.capabilities_complete,"encoding":match color.encoding{crate::wayland::color::Encoding::CompositorDefault=>"compositor-default-unqualified",crate::wayland::color::Encoding::ExplicitSrgb=>"declared-sRGB-relative-colorimetric"},"working_generation":color.generation,"pending":color.pending,"error":color.error,"outputs":color.outputs.iter().map(|output|json!({"output":output.output,"generation":output.generation,"description_identity":output.identity,"error":output.error})).collect::<Vec<_>>(),"unified_available":!self.stopped && color.unified_available(),"physical_output_qualified":false}})
+        json!({"component":"hex-desktop","process_id":std::process::id(),"backend":"wayland","role":"native-desktop","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else if !self.pending.is_empty(){"waiting-for-buffers"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"debug":self.debug,"interaction":self.interaction.snapshot(&self.client),"seats":self.client.seats().iter().map(|s|json!({"id":s.id,"name":s.name,"pointer":s.pointer,"keyboard":s.keyboard,"keymap_ready":s.keymap_ready,"keyboard_focus":s.keyboard_focus,"pointer_focus":s.pointer_focus})).collect::<Vec<_>>(),"native_windows":{"available":self.client.toplevels_supported(),"items":self.client.toplevels().iter().map(|t|json!({"id":t.receipt.identity(),"title":t.title,"app_id":t.app_id,"outputs":t.outputs,"states":t.states,"geometry":null,"workspace":null})).collect::<Vec<_>>()},"native_workspaces":{"available":self.client.workspaces_supported(),"items":self.client.workspaces().iter().map(|w|json!({"id":w.receipt.identity(),"persistent_id":w.persistent_id,"name":w.name,"coordinates":w.coordinates,"state":w.state,"capabilities":w.capabilities})).collect::<Vec<_>>(),"groups":self.client.workspace_groups().iter().map(|g|json!({"id":g.receipt.identity(),"outputs":g.outputs,"workspaces":g.workspaces,"capabilities":g.capabilities})).collect::<Vec<_>>()},"pending_buffers":self.pending,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["general-native-preferences-toplevel","XWayland-bridge-unqualified","cross-output-spanning-placement"],"workarea_source":"compositor layer configure; no X11 root coordinates","wallpaper_placement":{"style":"zoomed","cross_output_spanning_available":false,"reason":"Per-output default placement; no compositor logical-union spanning policy is claimed"},"color":{"working_profile":"sRGB","buffer_format":"premultiplied ARGB8888","output_owner":"compositor","client_output_icc_encode":false,"x11_root_publication":false,"protocol":color.protocol,"capabilities_complete":color.capabilities_complete,"encoding":match color.encoding{crate::wayland::color::Encoding::CompositorDefault=>"compositor-default-unqualified",crate::wayland::color::Encoding::ExplicitSrgb=>"declared-sRGB-relative-colorimetric"},"working_generation":color.generation,"pending":color.pending,"error":color.error,"outputs":color.outputs.iter().map(|output|json!({"output":output.output,"generation":output.generation,"description_identity":output.identity,"error":output.error})).collect::<Vec<_>>(),"unified_available":!self.stopped && color.unified_available(),"physical_output_qualified":false}})
     }
     fn publish(&mut self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -163,39 +175,70 @@ impl Host {
                 Event::Configure(t) => {
                     if self.client.is_current(&t) {
                         self.interaction.configure(&self.client, &t)?;
-                        self.tickets.insert(t.surface, t);
-                        self.dirty = true;
+                        let surface = t.surface;
+                        self.tickets.insert(surface, t);
+                        self.pending.insert(surface);
                     }
                 }
                 Event::Removed(output) => {
                     self.tickets.retain(|_, t| t.output != output);
                     self.assigned.remove(&output);
                     self.pending.retain(|id| self.tickets.contains_key(id));
+                    self.wallpapers.retain(|id, _| self.tickets.contains_key(id));
                     self.dirty = true;
                 }
                 Event::Closed(id) => {
                     self.tickets.remove(&id);
                     self.pending.remove(&id);
+                    self.wallpapers.remove(&id);
                 }
                 Event::Output(_) => (),
-                Event::Color(_) => self.dirty = true,
+                Event::Color(_) => {
+                    self.wallpapers.clear();
+                    self.dirty = true;
+                }
                 Event::Input(event) => {
-                    let mut repaint = !self.interaction.hover_only(&event);
-                    if let Err(error) = self.interaction.input(&mut self.client, event) {
-                        self.interaction.error = Some(error.to_string());
-                        repaint = true;
+                    let target = match &event {
+                        crate::wayland::input::InputEvent::Enter { surface, .. }
+                        | crate::wayland::input::InputEvent::Motion { surface, .. }
+                        | crate::wayland::input::InputEvent::Button { surface, .. }
+                        | crate::wayland::input::InputEvent::Key { surface, .. }
+                        | crate::wayland::input::InputEvent::Axis { surface, .. } => Some(*surface),
+                        _ => None,
+                    };
+                    let hover = self.interaction.hover_only(&event);
+                    match self.interaction.input(&mut self.client, event) {
+                        Ok(Some(surface)) => {
+                            if !hover {
+                                self.pending.insert(surface);
+                            }
+                        }
+                        Ok(None) => (),
+                        Err(error) => {
+                            self.interaction.error = Some(error.to_string());
+                            if let Some(surface) = target {
+                                self.pending.insert(surface);
+                            } else {
+                                self.dirty = true;
+                            }
+                        }
                     }
-                    self.dirty |= repaint;
                 }
                 Event::Data(event) => {
+                    let hovering = matches!(
+                        event,
+                        crate::wayland::data_device::DataEvent::DragMotion { .. }
+                    );
                     if let Err(error) = self.interaction.data(&mut self.client, event) {
                         self.interaction.error = Some(error.to_string());
                     }
-                    self.dirty = true;
+                    // The compositor moves the drag picture; hovering repaints nothing.
+                    self.dirty |= !hovering;
                 }
                 Event::Desktop(_) => {
-                    self.interaction.reconcile(&self.client)?;
-                    self.dirty = true;
+                    if self.interaction.reconcile(&self.client)? {
+                        self.dirty = true;
+                    }
                 }
             }
         }
@@ -214,6 +257,7 @@ impl Host {
         }
         if let Some(completion) = self.worker.poll() {
             self.images.clear();
+            self.wallpapers.clear();
             self.image_errors.clear();
             for image in completion.images {
                 match image.result {
@@ -229,9 +273,15 @@ impl Host {
         self.tickets
             .retain(|_, ticket| self.client.is_current(ticket));
         self.pending.retain(|id| self.tickets.contains_key(id));
+        self.wallpapers.retain(|id, _| self.tickets.contains_key(id));
         if self.interaction.reload_requested {
             self.interaction.reload_requested = false;
             self.reload()?;
+        }
+        if self.interaction.placed && !self.policy.manual_positions {
+            self.policy.manual_positions = true;
+            self.policy
+                .save(&super::policy::Policy::path_for(&self.config))?;
         }
         if self.dirty {
             self.pending.extend(self.tickets.keys().copied());
@@ -262,16 +312,37 @@ impl Host {
                     None => None,
                 };
                 let receipt = self.client.color_receipt(ticket)?;
-                let mut frame = super::wayland_color::render(
-                    ticket,
-                    popup_background.unwrap_or(self.background),
-                    if popup_background.is_some() {
-                        None
+                let mut frame = if let Some(bg) = popup_background {
+                    super::wayland_color::render(ticket, bg, None, super::backdrop::ImageStyle::Zoomed)?
+                } else {
+                    let key = BackdropKey {
+                        logical: ticket.geometry.logical,
+                        pixels: ticket.geometry.pixels,
+                        transform: ticket.geometry.transform,
+                        scale_120: ticket.geometry.scale_120,
+                        background: [
+                            self.background.red,
+                            self.background.green,
+                            self.background.blue,
+                            self.background.alpha,
+                        ],
+                        image_ptr: image.map(|p| std::sync::Arc::as_ptr(p) as usize),
+                    };
+                    if let Some((cached_key, cached_frame)) = self.wallpapers.get(&ticket.surface)
+                        && *cached_key == key
+                    {
+                        cached_frame.clone()
                     } else {
-                        image.map(|p| p.as_ref())
-                    },
-                    super::backdrop::ImageStyle::Zoomed,
-                )?;
+                        let rendered = super::wayland_color::render(
+                            ticket,
+                            self.background,
+                            image.map(|p| p.as_ref()),
+                            super::backdrop::ImageStyle::Zoomed,
+                        )?;
+                        self.wallpapers.insert(ticket.surface, (key, rendered.clone()));
+                        rendered
+                    }
+                };
                 if let Err(error) = self.interaction.paint(&self.client, ticket, &mut frame) {
                     self.interaction.error = Some(format!("Native rendering failed: {error}"));
                 }
@@ -300,6 +371,7 @@ impl Host {
         self.client.shutdown();
         self.tickets.clear();
         self.pending.clear();
+        self.wallpapers.clear();
         self.stopped = true;
         let _ = self.publish();
     }
@@ -382,6 +454,7 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
         tickets: BTreeMap::new(),
         assigned: BTreeMap::new(),
         images: BTreeMap::new(),
+        wallpapers: BTreeMap::new(),
         dirty: true,
         pending: BTreeSet::new(),
         quitting: false,

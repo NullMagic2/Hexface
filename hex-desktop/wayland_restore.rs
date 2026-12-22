@@ -35,6 +35,10 @@ impl Clients {
             restored: 0,
         }
     }
+    /// Where this login keeps its session settings.
+    pub fn channel(&self) -> &'static str {
+        self.channel
+    }
     fn allowed(&self) -> Result<bool> {
         let mut policy = SessionPolicy::connect(
             &std::env::var("DBUS_SESSION_BUS_ADDRESS")?,

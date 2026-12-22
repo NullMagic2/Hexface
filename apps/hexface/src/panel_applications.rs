@@ -4,6 +4,7 @@
 //! Architecture: Bounded XDG file observations feed pure menu/Exec policy. Native adapters
 //! own widgets and drops; std processes and installed SDK codecs perform explicit launches.
 
+use crate::snappy::launch;
 use crate::uri_launcher::{DesktopDirectories, UriLaunchRequest, file_uri_path};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -414,6 +415,12 @@ impl ApplicationCatalog {
                 entry.hash(&mut hasher);
                 entries.insert(id, entry);
             }
+        }
+        // Both entries open the same program here; the one that users pinned stays.
+        if entries.get(launch::STANDALONE_ENTRY).is_some_and(|entry| entry.visible)
+            && let Some(own) = entries.get_mut(launch::ENTRY)
+        {
+            own.visible = false;
         }
         Ok(Self {
             entries,
@@ -1378,7 +1385,7 @@ pub fn launch_plan(
         .launch_plans(&fields)?
         .into_iter()
         .map(|argv| CommandPlan {
-            argv,
+            argv: launch::application(argv),
             directory: app.directory.clone(),
             terminal: app.terminal,
         })
@@ -1411,6 +1418,7 @@ pub fn execute_plan_wayland(plan: LaunchPlan) -> io::Result<()> {
 }
 
 #[cfg(feature = "native-wayland")]
+#[allow(dead_code)]
 pub(crate) fn watch_wayland(
     plan: LaunchPlan,
     token: Option<String>,

@@ -14,6 +14,10 @@ const KEYBOARD_HEADER: u32 = 62;
 const KEYBOARD_PAD: u32 = 14;
 const HIDE_CONTROL: u32 = 8 + 44;
 const KEYBOARD_ICON:&[u8]=br##"<svg viewBox="0 0 24 24" fill="none" stroke="#282039" stroke-width="1.7" stroke-linecap="round"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M5 12h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M8 15h8"/></svg>"##;
+const KEYBOARD_ICON_WHITE:&[u8]=br##"<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M5 12h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3m3.2 0h.3M8 15h8"/></svg>"##;
+const WIFI_ICON:&[u8]=br##"<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="19" r=".7" fill="#ffffff"/></svg>"##;
+const VOLUME_ICON:&[u8]=br##"<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>"##;
+const POWER_ICON:&[u8]=br##"<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9M6.6 5.5a9 9 0 1 0 10.8 0"/></svg>"##;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Action {
     Type(char),
@@ -109,6 +113,7 @@ pub(super) struct Prompt {
     pub menu: Option<usize>,
     pub selection: Option<usize>,
     pub clock: String,
+    pub clock_short: String,
     pub allow_status: bool,
     pub status: String,
     pub caps: bool,
@@ -312,9 +317,17 @@ impl Prompt {
             ([left + 279, field, 49, 50].map(|v| c.px(v)), Action::Submit),
         );
 
-        let mut right = w - 14;
+        let mut right = w - 20;
+        if !self.keyboard && !self.logout && !self.switch {
+            // Subtle top-right status indicators matching the lock screen design.
+            for (i, icon) in [POWER_ICON, VOLUME_ICON, WIFI_ICON].into_iter().enumerate() {
+                let ix = w.saturating_sub(42 + i as u32 * 36);
+                c.symbol(ix, 16, icon)?;
+                right = ix.saturating_sub(12);
+            }
+        }
         if self.logout {
-            right -= 148;
+            right = right.saturating_sub(148);
             self.button(
                 &mut c,
                 [right, 7, 148, 42],
@@ -326,10 +339,10 @@ impl Prompt {
                 Action::Logout,
                 14,
             )?;
-            right -= 8;
+            right = right.saturating_sub(8);
         }
         if self.switch {
-            right -= 138;
+            right = right.saturating_sub(138);
             self.button(
                 &mut c,
                 [right, 7, 138, 42],
@@ -338,9 +351,14 @@ impl Prompt {
                 14,
             )?;
         }
+        let clock_text = if (self.keyboard || w < 900) && !self.clock_short.is_empty() {
+            &self.clock_short
+        } else {
+            &self.clock
+        };
         c.text(
-            [20, 6, 196.min(right - 28), 42],
-            &self.clock,
+            [24, 6, 360.min(right.saturating_sub(28)), 42],
+            clock_text,
             15,
             0xffffff,
             0.,
@@ -472,28 +490,30 @@ impl Prompt {
             c.round(
                 target,
                 22,
-                if focused { 0x992f63 } else { 0xf6f3ff },
-                if focused { 256 } else { 48 },
+                if focused { 0x992f63 } else { 0x2a2444 },
+                if focused { 256 } else { 176 },
             );
             c.symbol(kx-11,footer+11,br##"<svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8 8 8-8"/></svg>"##)?;
         } else if self.keyboard_allowed {
             let x = if self.layout.is_empty() {
                 cx - 25
             } else {
-                cx - 136
+                cx - 102
             };
             let target = [x, footer, 50, 44];
             let focused = self.track(&c, target, Action::Keyboard);
             if focused {
                 c.round([x - 3, footer - 3, 56, 50], 15, 0x992f63, 256);
+                c.round(target, 12, 0xfffbff, 236);
+                c.symbol(x + 14, footer + 11, KEYBOARD_ICON)?;
+            } else {
+                c.symbol(x + 14, footer + 11, KEYBOARD_ICON_WHITE)?;
             }
-            c.round(target, 12, 0xfffbff, 230);
-            c.symbol(x + 14, footer + 11, KEYBOARD_ICON)?;
         }
         let lx = if self.keyboard {
             kx - span / 2 + 4
         } else if self.keyboard_allowed {
-            cx - 74
+            cx - 54
         } else {
             cx - 105
         };
@@ -509,22 +529,23 @@ impl Prompt {
             if selected || self.menu.is_some() {
                 c.round([lx - 3, ly + 1, 216, 42], 14, 0x992f63, 256);
             }
-            c.round([lx, ly + 4, 210, 36], 11, 0xfffbff, 230);
-            c.symbol(lx + 6, ly + 11, KEYBOARD_ICON)?;
-            c.text([lx + 37, ly, 146, 44], &self.layout, 15, 0x211e38, 0.)?;
+            c.round([lx, ly + 4, 210, 36], 11, 0xfffbff, 245);
+            c.symbol(lx + 8, ly + 11, KEYBOARD_ICON)?;
+            c.text([lx + 38, ly, 145, 44], &self.layout, 15, 0x211e38, 0.)?;
             if multiple {
                 c.label([lx + 182, ly, 24, 44], "▾", 16, 0x211e38)?;
             }
         } else if self.layouts.len() > 1 {
-            self.button(
-                &mut c,
-                layout,
-                &format!("{}  ▾", self.layout),
-                Action::Layouts,
-                15,
-            )?;
+            let selected = self.track(&c, layout, Action::Layouts);
+            if selected {
+                c.round([lx - 3, ly - 3, 216, 50], 15, 0x992f63, 256);
+                c.round(layout, 12, 0xfffbff, 236);
+                c.text([lx + 10, ly, 190, 44], &format!("{}  ▾", self.layout), 15, 0x211e38, 0.)?;
+            } else {
+                c.text([lx + 8, ly, 194, 44], &self.layout, 15, 0xffffff, 0.)?;
+            }
         } else {
-            c.label(layout, &self.layout, 15, 0xffffff)?;
+            c.text([lx + 8, ly, 194, 44], &self.layout, 15, 0xffffff, 0.)?;
         }
         if let Some(cursor) = self.menu {
             let lx = if self.keyboard {

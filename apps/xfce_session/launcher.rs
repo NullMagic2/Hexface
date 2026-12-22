@@ -66,9 +66,10 @@ impl App {
     // ownership, including a running standalone client on this display.
     pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {
         let mut cmd = finder::x11_command(collapsed)?;
+        if !self.display.is_wayland() {
+            cmd.arg("--display").arg(self.display.get_name());
+        }
         let mut child = cmd
-            .arg("--display")
-            .arg(self.display.get_name())
             .arg("--config")
             .arg(&self.config)
             .stdin(std::process::Stdio::null())

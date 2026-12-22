@@ -117,7 +117,7 @@ def main():
         if not args.desktop:
             verify(directory, receipt)
     name = "hexface" if args.desktop else THUNAR
-    version = VERSION + ("-12." if args.desktop else "-3.") + args.target
+    version = VERSION + ("-30." if args.desktop else "-3.") + args.target
     run = []
     if args.runtime:
         lib = args.runtime.resolve(strict=True)
@@ -166,6 +166,9 @@ def main():
             raise SystemExit("File listing check failed")
         doc = tree / "usr/share/doc" / name
         notices(doc / "licenses")
+        if args.desktop:
+            for notice in (ROOT / "hexface-snappy/assets").glob("*-license.txt"):
+                shutil.copyfile(notice, doc / "licenses" / notice.name)
         shutil.copyfile((ROOT if args.desktop else HERE.parent) / "README.md", doc / "README.md")
         shutil.copyfile(HERE / "README.md", doc / "INSTALL.md")
         shutil.copyfile(ROOT / "COPYING", doc / "COPYING.LGPL-2")
@@ -180,11 +183,18 @@ notices. The release includes corresponding source and build instructions.
 """)
         control = tree / "DEBIAN/control"
         control.parent.mkdir()
+        if args.desktop and (tree / "etc/pam.d/hexface-screensaver").is_file():
+            (tree / "DEBIAN/conffiles").write_text("/etc/pam.d/hexface-screensaver\n")
         recommends = ["gvfs-backends", "udisks2", "adwaita-icon-theme", "shared-mime-info", "xdg-utils"]
         if args.desktop:
             # The Wayland login entry starts Sway, so it must be installed with the package.
             deps.update(["xfconf", "dbus-bin", "libwayland-client0", "libx11-6", "sway"])
             recommends.extend(["xserver-xorg", "x11-xserver-utils"])
+            # Screen sharing, recording and text recognition of the capture tools.
+            recommends.extend(["xdg-desktop-portal", "xdg-desktop-portal-gtk", "pipewire", "ffmpeg"])
+            recommends.extend(["gstreamer1.0-tools", "gstreamer1.0-pipewire"])
+            recommends.extend(["gstreamer1.0-plugins-good", "gstreamer1.0-plugins-bad", "gstreamer1.0-libav"])
+            recommends.extend(["tesseract-ocr", "curl"])
         else:
             recommends.append("xfconf")
         control.write_text(f"""Package: {name}

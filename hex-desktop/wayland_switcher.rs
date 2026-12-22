@@ -1,32 +1,44 @@
 //! Alt+Tab on the dedicated Sway login. Native "focus next" operates on
 //! siblings, which leaves floating windows and nested layouts unreachable.
 use super::{IO_TIMEOUT, MAX_STATUS, Result, Value};
+use crate::window_requests::send;
 use std::{
     io::{Read, Write},
     net::Shutdown,
     os::unix::net::UnixStream,
-    path::Path,
+    path::{Path, PathBuf},
     thread,
 };
 
-const COMMAND: u32 = 0;
+pub(super) const COMMAND: u32 = 0;
 const SUBSCRIBE: u32 = 2;
-const TREE: u32 = 4;
+pub(super) const TREE: u32 = 4;
+const GET_INPUTS: u32 = 100;
+const WORKSPACE: u32 = 0x80000000;
+const OUTPUT: u32 = 0x80000001;
+const WINDOW: u32 = 0x80000003;
 const BINDING: u32 = 0x80000005;
+/// The binding of a shortcut that snaps the focused window, before its key.
+pub(super) const SNAP: &str = "nop hexface-snap ";
 
-fn receive(stream: &mut UnixStream, expected: u32) -> Result<Value> {
+fn message(stream: &mut UnixStream) -> Result<(u32, Value)> {
     let mut header = [0; 14];
     stream.read_exact(&mut header)?;
     let len = u32::from_ne_bytes(header[6..10].try_into()?) as usize;
-    if &header[..6] != b"i3-ipc"
-        || header[10..] != expected.to_ne_bytes()
-        || len > MAX_STATUS as usize
-    {
+    if &header[..6] != b"i3-ipc" || len > MAX_STATUS as usize {
         return Err("Invalid compositor response".into());
     }
     let mut bytes = vec![0; len];
     stream.read_exact(&mut bytes)?;
-    Ok(serde_json::from_slice(&bytes)?)
+    let kind = u32::from_ne_bytes(header[10..].try_into()?);
+    Ok((kind, serde_json::from_slice(&bytes)?))
+}
+
+fn receive(stream: &mut UnixStream, expected: u32) -> Result<Value> {
+    match message(stream)? {
+        (kind, value) if kind == expected => Ok(value),
+        _ => Err("Invalid compositor response".into()),
+    }
 }
 
 pub(crate) fn request(stream: &mut UnixStream, kind: u32, body: &str) -> Result<Value> {
@@ -38,7 +50,7 @@ pub(crate) fn request(stream: &mut UnixStream, kind: u32, body: &str) -> Result<
     receive(stream, kind)
 }
 
-fn children(node: &Value) -> impl Iterator<Item = &Value> {
+pub(super) fn children(node: &Value) -> impl Iterator<Item = &Value> {
     ["nodes", "floating_nodes"]
         .into_iter()
         .filter_map(|key| node[key].as_array())
@@ -102,17 +114,163 @@ fn switch(path: &Path, reverse: bool) -> Result<()> {
     Ok(())
 }
 
+fn evdev_id_map() -> Vec<(String, String)> {
+    let rules = std::fs::read_to_string("/usr/share/X11/xkb/rules/evdev.lst").unwrap_or_default();
+    let mut names = Vec::new();
+    for section in rules.split("! ") {
+        let (kind, body) = section.split_once('\n').unwrap_or_default();
+        for line in body.lines() {
+            let Some((key, name)) = line.trim().split_once(char::is_whitespace) else {
+                continue;
+            };
+            let name = name.trim();
+            match kind.trim() {
+                "layout" => names.push((key.to_owned(), name.to_owned())),
+                "variant" => {
+                    if let Some((layout, name)) = name.split_once(": ") {
+                        names.push((format!("{layout}+{key}"), name.to_owned()));
+                    }
+                }
+                _ => (),
+            }
+        }
+    }
+    names
+}
+
+/// The keyboard's layouts by id, and the index of the one in use.
+fn layouts(
+    commands: &mut UnixStream,
+    names_table: &[(String, String)],
+) -> Result<(Vec<String>, usize)> {
+    let inputs = request(commands, GET_INPUTS, "")?;
+    let mut layout_names: Vec<String> = Vec::new();
+    let mut active = 0usize;
+    for device in inputs
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| d["type"] == "keyboard")
+    {
+        if let Some(arr) = device["xkb_layout_names"].as_array()
+            && arr.len() > layout_names.len()
+        {
+            layout_names = arr
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect();
+            active = device["xkb_active_layout_index"].as_u64().unwrap_or(0) as usize;
+        }
+    }
+    let ids = layout_names
+        .iter()
+        .map(|name| {
+            names_table
+                .iter()
+                .find(|(_, n)| n == name)
+                .map_or_else(|| name.clone(), |(id, _)| id.clone())
+        })
+        .collect();
+    Ok((ids, active))
+}
+
+fn use_layout(commands: &mut UnixStream, index: usize) -> Result<()> {
+    let reply = request(
+        commands,
+        COMMAND,
+        &format!("input type:keyboard xkb_switch_layout {index}"),
+    )?;
+    if reply[0]["success"] != true {
+        return Err("Compositor could not switch keyboard layout".into());
+    }
+    Ok(())
+}
+
+pub(super) fn connect(path: &Path) -> Result<UnixStream> {
+    let commands = UnixStream::connect(path)?;
+    commands.set_read_timeout(Some(IO_TIMEOUT))?;
+    commands.set_write_timeout(Some(IO_TIMEOUT))?;
+    Ok(commands)
+}
+
+/// Gives a focused window back the layout it was left with.
+fn restore_layout(
+    path: &Path,
+    window: u64,
+    windows: &mut crate::keyway_config::WindowLayouts,
+    names_table: &[(String, String)],
+) -> Result<()> {
+    let mut commands = connect(path)?;
+    let (ids, active) = layouts(&mut commands, names_table)?;
+    let restored = ids
+        .get(active)
+        .and_then(|active| windows.focus(window, active))
+        .and_then(|id| ids.iter().position(|known| *known == id));
+    match restored {
+        Some(index) => use_layout(&mut commands, index),
+        None => Ok(()),
+    }
+}
+
+fn switch_layout(
+    path: &Path,
+    action: &str,
+    cycle: &mut crate::keyway_config::LayoutCycle,
+    names_table: &[(String, String)],
+) -> Result<()> {
+    let mut commands = connect(path)?;
+    let (ids, active) = layouts(&mut commands, names_table)?;
+    if ids.len() < 2 {
+        return Ok(());
+    }
+    let cfg = crate::keyway_config::KeywayConfig::load();
+    let target = if action == "nop hexface-keyway-next" {
+        cycle.step(&ids, active, false, &cfg)
+    } else if action == "nop hexface-keyway-prev" {
+        cycle.step(&ids, active, true, &cfg)
+    } else if let Some(want) = action.strip_prefix("nop hexface-keyway-select ") {
+        let idx = ids.iter().position(|id| id == want.trim());
+        if let Some(i) = idx {
+            cycle.observe(&ids[i]);
+        }
+        idx
+    } else {
+        None
+    };
+    match target {
+        Some(index) => use_layout(&mut commands, index),
+        None => Ok(()),
+    }
+}
+
+/// Passes on what may leave a window at the wrong place or size.
+fn tell(windows: &Path, kind: u32, event: &Value) {
+    let id = event["container"]["id"].to_string();
+    let sent = match (kind, event["change"].as_str()) {
+        (WINDOW, Some(change @ ("new" | "close"))) => send(windows, &[change, "con", &id]),
+        (WINDOW, Some("focus" | "fullscreen_mode")) | (WORKSPACE | OUTPUT, _) => {
+            send(windows, &["layout"])
+        }
+        _ => Ok(()),
+    };
+    if let Err(error) = sent {
+        eprintln!("Window change not delivered: {error}");
+    }
+}
+
 pub(super) struct Switcher {
     events: UnixStream,
     reader: Option<thread::JoinHandle<()>>,
 }
 
 impl Switcher {
-    pub(super) fn start(path: &Path) -> Result<Self> {
+    /// Starts the shortcuts. Changes to windows are also reported to `windows`.
+    pub(super) fn start(path: &Path, windows: Option<PathBuf>) -> Result<Self> {
         let mut events = UnixStream::connect(path)?;
         events.set_read_timeout(Some(IO_TIMEOUT))?;
         events.set_write_timeout(Some(IO_TIMEOUT))?;
-        if request(&mut events, SUBSCRIBE, r#"["binding"]"#)?["success"] != true {
+        if request(&mut events, SUBSCRIBE, r#"["binding","window","workspace","output"]"#)?["success"] != true {
             return Err("Compositor rejected shortcut events".into());
         }
         events.set_read_timeout(None)?;
@@ -121,14 +279,56 @@ impl Switcher {
         let reader = thread::Builder::new()
             .name("window-switcher".into())
             .spawn(move || {
-                while let Ok(event) = receive(&mut input, BINDING) {
-                    let reverse = match event["binding"]["command"].as_str() {
-                        Some("nop hexface-next-window") => false,
-                        Some("nop hexface-previous-window") => true,
-                        _ => continue,
+                let mut cycle = crate::keyway_config::LayoutCycle::default();
+                let names_table = evdev_id_map();
+                let mut list = crate::keyboard_layout::LayoutList::connect().ok();
+                let mut layouts = crate::keyway_config::WindowLayouts::default();
+                while let Ok((kind, event)) = message(&mut input) {
+                    if let Some(windows) = &windows {
+                        tell(windows, kind, &event);
+                    }
+                    if kind == WINDOW && event["change"] == "focus" {
+                        let per_window = list.as_mut().is_some_and(|list| {
+                            list.update();
+                            list.per_window()
+                        });
+                        if !per_window {
+                            layouts = Default::default();
+                        } else if let Some(id) = event["container"]["id"].as_u64()
+                            && let Err(e) = restore_layout(&path, id, &mut layouts, &names_table)
+                        {
+                            eprintln!("Keyboard layout restore failed: {e}");
+                        }
+                    }
+                    if kind != BINDING {
+                        continue;
+                    }
+                    let Some(cmd) = event["binding"]["command"].as_str() else {
+                        continue;
                     };
-                    if let Err(e) = switch(&path, reverse) {
-                        eprintln!("Window switch failed: {e}");
+                    match cmd {
+                        "nop hexface-next-window" => {
+                            if let Err(e) = switch(&path, false) {
+                                eprintln!("Window switch failed: {e}");
+                            }
+                        }
+                        "nop hexface-previous-window" => {
+                            if let Err(e) = switch(&path, true) {
+                                eprintln!("Window switch failed: {e}");
+                            }
+                        }
+                        c if c.starts_with("nop hexface-keyway-") => {
+                            if let Err(e) = switch_layout(&path, c, &mut cycle, &names_table) {
+                                eprintln!("Keyboard layout switch failed: {e}");
+                            }
+                        }
+                        c => {
+                            if let (Some(key), Some(windows)) = (c.strip_prefix(SNAP), &windows)
+                                && let Err(e) = send(windows, &["snap", key])
+                            {
+                                eprintln!("Window shortcut not delivered: {e}");
+                            }
+                        }
                     }
                 }
             })?;
@@ -153,7 +353,7 @@ impl Drop for Switcher {
 #[ignore = "requires tools/run_wayland_fixture.py with native hexface-thunar"]
 fn private_wayland_window_switching() {
     assert_eq!(std::env::var("HEXTK_WAYLAND_PRIVATE").as_deref(), Ok("1"));
-    let _switcher = Switcher::start(Path::new(&std::env::var_os("SWAYSOCK").unwrap())).unwrap();
+    let _switcher = Switcher::start(Path::new(&std::env::var_os("SWAYSOCK").unwrap()), None).unwrap();
     let binaries = std::env::current_exe().unwrap();
     assert!(
         std::process::Command::new("/usr/bin/python3")

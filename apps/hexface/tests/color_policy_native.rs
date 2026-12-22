@@ -248,6 +248,26 @@ fn chunked_large_profiles_invalid_snapshot_rejection_and_recovery_are_generation
     );
 }
 #[test]
+fn a_closed_client_connection_is_replaced_instead_of_failing_every_later_frame() {
+    use x11rb::{connection::Connection, protocol::xproto::ConnectionExt};
+    let f = Fixture::new();
+    let mut p = publisher(&f);
+    p.reconcile().unwrap();
+    let (x, screen) = x11rb::connect(Some(&f.server.name())).unwrap();
+    let root = x.setup().roots[screen].root;
+    let children = || x.query_tree(root).unwrap().reply().unwrap().children;
+    let before = children();
+    let mut c = client(&f, "reconnecting");
+    let observer = *children().iter().find(|w| !before.contains(w)).unwrap();
+    c.refresh().unwrap();
+    let token = c.current.as_ref().unwrap().token;
+    x.kill_client(observer).unwrap().check().unwrap();
+    // The first read may only find the connection closed.
+    let _ = c.refresh();
+    c.refresh().unwrap();
+    assert_eq!(c.current.as_ref().unwrap().token, token);
+}
+#[test]
 fn malformed_catalog_retains_last_valid_intent_but_missing_assets_never_remain_active() {
     let f = Fixture::new();
     let id = asset(&f, None, 0);

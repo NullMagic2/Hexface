@@ -237,19 +237,40 @@ pub struct Supervisor {
     roles: [Role; 2],
     next: Instant,
 }
+fn default_dir(prefix: &Path) -> Option<PathBuf> {
+    let candidates = [
+        Some(prefix.join("bin")),
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(Path::to_path_buf)),
+    ];
+    candidates.into_iter().flatten().find(|dir| {
+        ROLES.iter().all(|role| {
+            dir.join(role)
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.mode() & 0o111 != 0)
+        })
+    })
+}
+
 impl Supervisor {
     pub fn open(prefix: &Path, address: &str) -> io::Result<Option<Self>> {
         let root = directory(prefix)?;
-        if !root.try_exists()? {
-            return Ok(None);
-        }
-        private(&root)?;
-        let [current, previous] = selection(&root)?;
-        let active = resolve(&root, &current).or_else(|e| {
-            eprintln!("Incomplete managed power pair, using previous selection: {e}");
-            resolve(&root, &previous)
-        })?;
-        let Some(dir) = active else { return Ok(None) };
+        let dir = if !root.try_exists()? {
+            let Some(fallback) = default_dir(prefix) else {
+                return Ok(None);
+            };
+            fallback
+        } else {
+            private(&root)?;
+            let [current, previous] = selection(&root)?;
+            let active = resolve(&root, &current).or_else(|e| {
+                eprintln!("Incomplete managed power pair, using previous selection: {e}");
+                resolve(&root, &previous)
+            })?;
+            let Some(dir) = active else { return Ok(None) };
+            dir
+        };
         Ok(Some(Self {
             dir,
             bus: Bus::connect_address(address).map_err(other)?,

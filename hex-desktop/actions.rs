@@ -175,8 +175,8 @@ pub(super) struct Actions {
     launcher_job: Option<LauncherJob>,
     launcher_serial: u64,
     launcher_outcomes: VecDeque<Value>,
+    /// Positions before and after the moves that are not on disk yet.
     pending_drag: Option<(
-        u64,
         super::icon_positions::Document,
         super::icon_positions::Document,
     )>,
@@ -726,14 +726,14 @@ impl Actions {
             changed = true;
         }
         if let Some(update) = self.position_worker.poll() {
-            if let Some((ticket, before, expected)) = self.pending_drag.take() {
+            if let Some((before, expected)) = self.pending_drag.take() {
                 let drag_changed = drag_keys(&before, &expected);
                 if update.saved
                     && drag_changed.iter().all(|key| {
                         drag_locations(&update.document, key) == drag_locations(&expected, key)
                     })
                 {
-                    self.dnd.finish_move(ticket, Ok(()));
+                    // Saved; nothing is left to undo.
                 } else if update.read_only || update.error.is_some() {
                     if let Some(current) = &mut self.positions {
                         for c in &mut current.configs {
@@ -751,18 +751,15 @@ impl Actions {
                             }
                         }
                     }
-                    self.dnd.finish_move(
-                        ticket,
-                        Err(std::io::Error::other(
-                            update
-                                .error
-                                .clone()
-                                .unwrap_or_else(|| "Position save failed".into()),
-                        )),
+                    self.input_failure(
+                        update
+                            .error
+                            .clone()
+                            .unwrap_or_else(|| "Position save failed".into()),
                     );
                     changed = true;
                 } else {
-                    self.pending_drag = Some((ticket, before, expected));
+                    self.pending_drag = Some((before, expected));
                 }
             }
             self.position_backup = update.backup;
@@ -1630,10 +1627,21 @@ impl Actions {
                 let mut cell = if let Some(index) = reusable {
                     old.remove(index)
                 } else {
-                    let cell = crate::widget_box::WidgetBox::new(
-                        crate::box_layout::BoxOrientation::Vertical,
-                        4,
-                    );
+                    let fallback = if item.directory {
+                        "folder"
+                    } else {
+                        "text-x-generic"
+                    };
+                    let (cell, label, icon) = super::caption::icon_cell_widget(
+                        &theme,
+                        &item.icons,
+                        fallback,
+                        item.custom.as_ref(),
+                        &item.emblems,
+                        &item.label,
+                        icon_size,
+                        [placement.bounds.width as i32, placement.bounds.height as i32],
+                    )?;
                     cell.widget()
                         .set_name(Some(&format!("hex-desktop-icon-{}", item.id)))?;
                     super::accessibility::name(
@@ -1644,58 +1652,6 @@ impl Actions {
                     cell.widget()
                         .get_accessible()?
                         .set_description(Some(&item.tooltip));
-                    cell.widget().set_size_request(
-                        placement.bounds.width as i32,
-                        placement.bounds.height as i32,
-                    )?;
-                    let chosen = item
-                        .icons
-                        .iter()
-                        .find(|n| theme.has_icon(n))
-                        .cloned()
-                        .unwrap_or_else(|| "image-missing".into());
-                    let image = if let Some(pixels) = &item.custom {
-                        Image::new_from_scaled_pixels(
-                            pixels.clone(),
-                            crate::geometry::PixelDimensions::new(
-                                icon_size as u32,
-                                icon_size as u32,
-                            )?,
-                        )?
-                    } else {
-                        let image = Image::new_from_icon_name(
-                            Some(&chosen),
-                            crate::icon_set::IconSize::DIALOG,
-                            Rc::new(theme.clone()),
-                        )?;
-                        image.set_pixel_size(icon_size)?;
-                        image
-                    };
-                    let art = crate::fixed::Fixed::new();
-                    art.widget().set_size_request(icon_size, icon_size)?;
-                    // Center the image over its label.
-                    art.widget().set_alignment(
-                        crate::WidgetLayoutAxis::Horizontal,
-                        crate::WidgetAlignment::Center,
-                    )?;
-                    art.put(&OwnedWidget::new(image), 0, 0)?;
-                    for (index, emblem) in item.emblems.iter().take(4).enumerate() {
-                        let size = (icon_size / 2).clamp(12, 32);
-                        let image = Image::new_from_icon_name(
-                            Some(emblem),
-                            crate::icon_set::IconSize::MENU,
-                            Rc::new(theme.clone()),
-                        )?;
-                        image.set_pixel_size(size)?;
-                        art.put(
-                            &OwnedWidget::new(image),
-                            if index % 2 == 0 { icon_size - size } else { 0 },
-                            if index < 2 { icon_size - size } else { 0 },
-                        )?;
-                    }
-                    let label = super::caption::label(&item.label, true)?;
-                    cell.pack_start(OwnedWidget::new(art), false, true, 0)?;
-                    cell.pack_start(OwnedWidget::new(label.clone()), false, true, 0)?;
                     cell.widget().set_tooltip_text(if show_tooltips {
                         Some(&item.tooltip)
                     } else {
@@ -1704,11 +1660,7 @@ impl Actions {
                     IconCell {
                         item: item.clone(),
                         cell,
-                        icon: if item.custom.is_some() {
-                            "file-content".into()
-                        } else {
-                            chosen
-                        },
+                        icon,
                         size: icon_size,
                         theme: revision,
                         tooltip: show_tooltips,
@@ -1826,6 +1778,7 @@ impl Actions {
             outputs,
             service: self.file_caps.xfce_available(),
             owner: self.file_caps.owner.clone(),
+            icon_size: self.icon_size(),
         });
     }
     fn poll_dnd(&mut self) -> Result<()> {
@@ -1851,17 +1804,11 @@ impl Actions {
         }
         self.poll_launchers()?;
         for m in self.dnd.moves() {
-            match self.commit_drag(&m) {
-                Ok(wait) => {
-                    if !wait {
-                        self.dnd.finish_move(m.ticket, Ok(()));
-                    }
-                }
-                Err(e) => self
-                    .dnd
-                    .finish_move(m.ticket, Err(std::io::Error::other(e.to_string()))),
-            }
+            let result = self
+                .commit_drag(&m)
+                .map_err(|e| std::io::Error::other(e.to_string()));
             self.refresh_icons(false)?;
+            self.dnd.finish_move(m.ticket, result);
         }
         for error in self.dnd.errors() {
             self.input_failure(error);
@@ -2692,7 +2639,7 @@ impl Actions {
         self.refresh_icons(false)?;
         Ok(())
     }
-    fn commit_drag(&mut self, m: &super::dnd_native::MoveDrop) -> Result<bool> {
+    fn commit_drag(&mut self, m: &super::dnd_native::MoveDrop) -> Result<()> {
         if self.icon_mode() != m.mode {
             return Err("Drag icon mode retired".into());
         }
@@ -2746,27 +2693,34 @@ impl Actions {
                     .insert(i.item.uri.clone(), m.cells[&i.item.id]);
             }
         } else {
-            if !self.policy.manual_positions {
-                return Err("Icons are arranged on the grid. Choose “Allow manual icon placement” from the desktop menu to move them freely".into());
-            }
             if self.position_read_only {
                 return Err("Desktop positions are read-only".into());
             }
+            // Dragging an icon is the wish to place icons by hand. The others then
+            // stay where the grid had put them.
+            let first = !self.policy.manual_positions;
+            let others = target
+                .icons
+                .iter()
+                .filter(|c| first && c.placement.page == 0)
+                .filter(|c| !m.cells.contains_key(&c.item.id))
+                .map(|c| (&c.item, c.placement.cell));
+            let moved = m
+                .icons
+                .iter()
+                .filter_map(|i| Some((&i.item, *m.cells.get(&i.item.id)?)));
             // Ubuntu Desktop keeps file positions in global logical pixels.
-            let shared: Vec<_> = target
-                .grid
-                .as_ref()
-                .map(|grid| {
-                    m.icons
-                        .iter()
-                        .filter_map(|i| {
-                            let [x, y] = grid.origin(*m.cells.get(&i.item.id)?);
-                            let g = &target.geometry;
-                            Some((i.item.path.clone()?, [x + g.x as i32, y + g.y as i32]))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let shared: Vec<_> = match &target.grid {
+                Some(grid) => others
+                    .chain(moved)
+                    .filter_map(|(item, cell)| {
+                        let [x, y] = grid.origin(cell);
+                        let g = &target.geometry;
+                        Some((item.path.clone()?, [x + g.x as i32, y + g.y as i32]))
+                    })
+                    .collect(),
+                None => vec![],
+            };
             let index = *self
                 .assignments
                 .live
@@ -2793,27 +2747,31 @@ impl Actions {
                         },
                     );
             }
-            if self.pending_drag.is_some() {
-                return Err("Another position transaction is pending".into());
-            }
-            let before = self.positions.clone().ok_or("Position receipt retired")?;
-            if before == doc {
-                return Ok(false);
+            let current = self.positions.clone().ok_or("Position receipt retired")?;
+            if first {
+                self.save_manual_positions(true)?;
+            } else if current == doc {
+                return Ok(());
             }
             self.position_worker.submit(doc.clone())?;
-            self.pending_drag = Some((m.ticket, before, doc.clone()));
+            // A second move before the first is saved keeps the older way back.
+            let before = self.pending_drag.take().map_or(current, |(old, _)| old);
+            self.pending_drag = Some((before, doc.clone()));
             self.positions = Some(doc);
-            for (path, point) in shared {
-                super::shared_positions::write(&path, point);
-            }
+            super::shared_positions::write(shared);
         }
-        Ok(m.mode == 2)
+        Ok(())
     }
-    fn set_manual_positions(&mut self, enabled: bool) -> Result<()> {
+    fn save_manual_positions(&mut self, enabled: bool) -> Result<()> {
         let mut next = Policy::load(&self.path)?;
         next.manual_positions = enabled;
         next.save(&self.path)?;
         self.policy = next;
+        Ok(())
+    }
+
+    fn set_manual_positions(&mut self, enabled: bool) -> Result<()> {
+        self.save_manual_positions(enabled)?;
         self.refresh_icons(true)
     }
     pub(super) fn arrange(&mut self) -> Result<()> {

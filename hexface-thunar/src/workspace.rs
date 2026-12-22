@@ -671,6 +671,14 @@ impl Pane {
         self.selection = s;
         self.reveal_focus = true;
     }
+    /// Forgets the saved view of this folder and shows it as a new one.
+    pub fn forget_view(&mut self) -> io::Result<()> {
+        view::Layout::forget(&self.prefs, &self.path)?;
+        self.layout = view::Layout::load(&self.prefs, &self.path);
+        self.order = self.layout.order(self.rows());
+        self.reveal_focus = true;
+        Ok(())
+    }
     pub fn save_view(&mut self) -> io::Result<()> {
         if !self.pending() {
             self.loading = None;

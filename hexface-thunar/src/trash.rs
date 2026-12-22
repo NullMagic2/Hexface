@@ -178,6 +178,20 @@ impl Bin {
         }
         Err(error("Too many Trash name collisions"))
     }
+    /// Moves an item of this bin back to where it was.
+    pub(super) fn take(&self, item: &Target) -> io::Result<PathBuf> {
+        item.check()?;
+        let mut leaf = item
+            .path
+            .file_name()
+            .ok_or_else(|| error("Missing Trash entry"))?
+            .to_owned();
+        leaf.push(".trashinfo");
+        let row = self.read(self.root.join("info").join(leaf))?;
+        rename(&item.path, &row.original, false)?;
+        row.finish()?;
+        Ok(row.original)
+    }
     fn read(&self, info: PathBuf) -> io::Result<Trashed> {
         let name = info
             .file_stem()

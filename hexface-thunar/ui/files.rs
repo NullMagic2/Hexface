@@ -16,6 +16,9 @@ use hexface_thunar::{
     exchange::{Destination, DropAction, Files as Offer},
     jobs::trash::{Bin, Trashed},
 };
+/// How long a context menu waits for the actions of the selected files.
+const CONTEXT_WAIT: Duration = Duration::from_millis(400);
+
 pub(super) enum Clipboard {
     Text(String),
     Claim(Offer, Vec<Target>),
@@ -91,7 +94,12 @@ pub(super) enum Op {
     Wallpaper(usize),
     Copy(bool),
     Paste(bool),
+    Duplicate,
+    LinkDesktop,
     Trash,
+    EmptyTrash,
+    Toolbar,
+    About,
     Bin,
     Restore(usize),
     Erase,
@@ -136,6 +144,8 @@ enum Sheet {
     Run(Prompt),
     Text(Vec<String>),
     Jobs,
+    Toolbar,
+    About,
 }
 enum Reply {
     Network(Option<hexface_thunar::remote::Folder>, String),
@@ -160,7 +170,7 @@ pub(super) struct Files {
     waiting: VecDeque<Sheet>,
     task: Option<Task<Reply>>,
     opening: Option<std::time::Instant>,
-    context: Option<Task<Reply>>,
+    context: Option<(Instant, Task<Reply>)>,
     items: Vec<Target>,
     access: Access,
     remember: bool,
@@ -290,6 +300,7 @@ impl Files {
         settings: &preferences::Settings,
         options: hexface_thunar::view::Options,
         side: u8,
+        chrome: &hexface_thunar::chrome::Chrome,
     ) -> Option<Vec<Control>> {
         let dialog = self.sheet.as_ref()?;
         // Avoid flashing a full-window loading sheet for a quick open.
@@ -469,6 +480,19 @@ impl Files {
                 self.board.rows(&mut rows);
                 "Transfers"
             }
+            Sheet::Toolbar => {
+                rows.extend(View::toolbar_rows(chrome));
+                "Edit toolbar"
+            }
+            Sheet::About => {
+                rows.push(vec![info(&format!(
+                    "Hexface Thunar {}",
+                    env!("CARGO_PKG_VERSION")
+                ))]);
+                rows.push(vec![info("The file manager of the Hexface desktop")]);
+                rows.push(vec![info("Based on Thunar 4.20.7 from the Xfce project")]);
+                "About Hexface Thunar"
+            }
         };
         let mut out = vec![];
         self.page = (h.saturating_sub(42) / 36).clamp(1, 18) as usize;
@@ -480,7 +504,7 @@ impl Files {
             bar.extend([op("Previous", Op::More(false)), op("Next", Op::More(true))])
         }
         bar.push(op(
-            if matches!(dialog, Sheet::Jobs) {
+            if matches!(dialog, Sheet::Jobs | Sheet::Toolbar | Sheet::About) {
                 "Close"
             } else {
                 "Cancel"
@@ -570,6 +594,20 @@ impl View {
             cursor: 0,
         });
         Ok(())
+    }
+    /// Asks for the name of a new document that starts as a copy of a template.
+    pub(super) fn document_form(&mut self, template: &Path) -> io::Result<()> {
+        self.files.items = vec![Target::new(template)?];
+        self.edit_extra(Form::Template, caption(template));
+        if let Some(ed) = self.editor.as_mut() {
+            ed.caret = template.file_stem().map_or(ed.text.len(), OsStr::len);
+        }
+        Ok(())
+    }
+    pub(super) fn inspect_path(&mut self, path: &Path) -> io::Result<()> {
+        self.files.items = vec![Target::new(path)?];
+        self.files.access = Access::default();
+        self.inspect()
     }
     pub(super) fn file_accept(&mut self, form: Form, text: String) -> io::Result<()> {
         let p = self.work.pane();
@@ -726,6 +764,13 @@ impl View {
                 _ => (),
             }
         }
+        // One folder opens where the user is, as with Enter. Several get tabs of their own.
+        if action == Op::Open(false)
+            && let Some(folder) = self.picked().folder
+        {
+            self.files.sheet = None;
+            return self.work.pane_mut().route(Route::Open(folder));
+        }
         let files = &mut self.files;
         match action {
             Op::Network(a) => {
@@ -782,6 +827,22 @@ impl View {
                     files.drop_files(items, dest, action)?
                 }
             }
+            Op::Duplicate => {
+                let items = self.capture(false)?.0;
+                self.files.submit(Job::Duplicate(items))?
+            }
+            Op::LinkDesktop => {
+                let desktop = self.desktop().ok_or_else(|| err("No desktop folder"))?;
+                let items = self.capture(false)?.0;
+                let folder = Destination::new(&desktop)?;
+                self.files.drop_files(items, folder, DropAction::Link)?
+            }
+            Op::EmptyTrash => {
+                files.extra.empty = true;
+                return self.operation(Op::Bin);
+            }
+            Op::Toolbar => files.show(Sheet::Toolbar),
+            Op::About => files.show(Sheet::About),
             Op::Trash => {
                 let items = self.capture(false)?.0;
                 let bin = Bin::current(&self.work.pane().path)?;
@@ -889,6 +950,10 @@ impl View {
                     Ok(Reply::Plan(activation::activate(items, ask, stop)?))
                 })?);
                 self.files.opening = Some(std::time::Instant::now());
+            }
+            Op::Info if self.work.pane().selection.names.is_empty() => {
+                let folder = self.work.pane().path.clone();
+                return self.inspect_path(&folder);
             }
             Op::Info => {
                 self.files.items = self.capture(false)?.0;
@@ -1010,21 +1075,20 @@ impl View {
             }
             self.dirty = true;
         }
-        if !matches!(
-            self.menu.as_ref().map(|v| &v.menu),
-            Some(Menu::Selection(_))
-        ) {
-            f.context = None;
-        }
-        if let Some(reply) = f.context.as_ref().and_then(|t| t.rx.try_recv().ok()) {
-            f.context = None;
-            if let Ok(Reply::Context(providers, actions, outputs)) = reply {
-                f.extra.providers = providers;
-                f.extra.actions = actions;
-                f.extra.outputs = outputs;
-                self.dirty = true;
+        // The menu waits for the actions of the selection, but not for a slow folder.
+        if let Some((start, reader)) = &f.context {
+            let reply = reader.rx.try_recv().ok();
+            if reply.is_some() || start.elapsed() >= CONTEXT_WAIT {
+                f.context = None;
+                if let Some(Ok(Reply::Context(providers, actions, outputs))) = reply {
+                    f.extra.providers = providers;
+                    f.extra.actions = actions;
+                    f.extra.outputs = outputs;
+                }
+                self.open_menu(Menu::Selection);
             }
         }
+        let f = &mut self.files;
         if let Some(done) = f.task.as_ref().and_then(|task| match task.rx.try_recv() {
             Ok(v) => Some(v),
             Err(std::sync::mpsc::TryRecvError::Empty) => None,

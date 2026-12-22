@@ -14,12 +14,13 @@ from build_hexface import (APPLICATION, BINARIES as BASE, metadata, ROOT,
                            WAYLAND, wayland_inputs, prepare_wayland_cache,
                            prepare_sdk_cache, sdk_inputs, sdk_receipt, verify_static_hextk)
 
-BINARIES = (*BASE, "hexface-wm")
+BINARIES = (*BASE, "hexface-wm", "hexface-portal")
 HOST = "hextk-desktop-session"
 LINKS = ("hextk-display-scaling", "hexface-session-logout", "hexface-session-settings",
          "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications",
          "hexface-notifications-settings", "hex-power-manager-settings",
-         "hex-screensaver-settings", "hexface-thunar", "hexface-wm")
+         "hex-screensaver-settings", "hexface-thunar", "hexface-wm",
+         "hexface-portal")
 SEPARATE = tuple(b for b in BINARIES if b not in LINKS and b != HOST)
 
 

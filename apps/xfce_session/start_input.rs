@@ -216,7 +216,7 @@ impl View {
                     || pt.x >= v.layout.get().w as f64
                     || pt.y >= v.layout.get().h as f64)
             {
-                let _ = v.window.widget().hide();
+                v.dismiss();
                 return true;
             }
             false
@@ -433,7 +433,7 @@ impl View {
                     self.query.set_text("")?;
                     self.tabs[active].widget().grab_focus()?;
                 } else {
-                    self.window.widget().hide()?;
+                    self.dismiss();
                 }
             }
             47 if !search => {

@@ -1,0 +1,62 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -237,6 +237,8 @@
+     viewport: Option<u32>,
+     fractional: Option<u32>,
+     scale: u32,
++    /// The serial and logical size the compositor asked for last.
++    asked: Option<(u32, [u32; 2])>,
+     configured: Option<Configure>,
+     closed: bool,
+     generation: u64,
+@@ -673,9 +675,8 @@
+                 }
+                 if let Some(s) = self.surfaces.get_mut(&surface) {
+                     s.scale = scale;
+-                    let old = s.configured.clone();
+-                    if let Some(old) = old {
+-                        self.configure(surface, old.serial, Some(old.geometry.logical))?;
++                    if let Some((serial, logical)) = s.asked {
++                        self.configure(surface, serial, Some(logical))?;
+                     }
+                 }
+             }
+@@ -736,9 +737,8 @@
+             .map(|(id, _)| *id)
+             .collect::<Vec<_>>();
+         for id in ids {
+-            let old = self.surfaces[&id].configured.clone();
+-            if let Some(old) = old {
+-                self.configure(id, old.serial, Some(old.geometry.logical))?;
++            if let Some((serial, logical)) = self.surfaces[&id].asked {
++                self.configure(id, serial, Some(logical))?;
+             }
+         }
+         Ok(())
+@@ -774,7 +774,17 @@
+         } else {
+             o.integer_scale * SCALE_UNIT
+         };
+-        let geometry = Geometry::new(logical, scale, o.transform, fractional)?;
++        s.asked = Some((serial, logical));
++        let geometry = match Geometry::new(logical, scale, o.transform, fractional) {
++            Ok(geometry) => geometry,
++            // The size and the scale of a changed output arrive one after the other. A new size
++            // with the old scale can be too large; the scale that follows settles it.
++            Err(error) if fractional => {
++                eprintln!("Wayland surface waits for its scale: {error}");
++                return Ok(());
++            }
++            Err(error) => return Err(error),
++        };
+         s.generation = s
+             .generation
+             .checked_add(1)
+@@ -926,6 +936,7 @@
+                 viewport,
+                 fractional,
+                 scale: self.outputs[&output].integer_scale * SCALE_UNIT,
++                asked: None,
+                 configured: None,
+                 closed: false,
+                 generation: 0,

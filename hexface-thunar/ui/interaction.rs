@@ -90,7 +90,7 @@ impl View {
     pub(super) fn middle_click(&mut self, index: usize, mods: u32) {
         self.input.last = None;
         self.input.hover = None;
-        if self.menu.is_some() || self.files.showing() || self.drag.is_some() {
+        if self.files.showing() || self.drag.is_some() {
             return;
         }
         self.reload_options();
@@ -346,20 +346,6 @@ impl View {
         true
     }
     pub(super) fn pointer_motion(&mut self, point: Point) -> bool {
-        if let Some(state) = &mut self.menu {
-            if let Some(index) = self
-                .controls
-                .iter()
-                .rev()
-                .find(|c| c.popup && inside(c.bounds, point))
-                .and_then(|c| c.menu_index)
-                && state.cursor != index
-            {
-                state.cursor = index;
-                self.dirty = true;
-            }
-            return true;
-        }
         if let Some(mut capture) = self.input.capture.take() {
             self.update_capture(&mut capture, point);
             self.input.capture = Some(capture);
@@ -368,7 +354,6 @@ impl View {
         if self.input.options.hover
             && self.drag.is_none()
             && self.gesture.is_none()
-            && self.menu.is_none()
             && self.editor.is_none()
         {
             let hit = self
@@ -603,7 +588,6 @@ impl View {
             if let Some((expected, _)) = self.input.hover.take()
                 && let Some((s, i)) = self.point_item(self.drag_point)
                 && self.item(s, i) == Some(expected)
-                && self.menu.is_none()
                 && self.editor.is_none()
                 && !self.files.showing()
             {

@@ -8,7 +8,6 @@ use std::{any::TypeId, sync::Arc};
 pub(super) enum Kind {
     Command,
     Menu,
-    Popup,
     Tools,
     Places,
     Heading,
@@ -69,9 +68,7 @@ pub(super) fn parts(v: &View) -> Vec<Part> {
     let mut result: Vec<Part> = vec![];
     for (i, c) in v.controls.iter().enumerate() {
         let [x, y, w, h] = c.bounds;
-        let kind = if c.popup && c.name != "menu-border" {
-            Kind::Popup
-        } else if c.name == "menu-border" || c.name.starts_with("rubber-") {
+        let kind = if c.name.starts_with("rubber-") {
             Kind::Blank
         } else if matches!(c.kind, Kind::Command)
             && (c.label.starts_with("✓ ") || c.label.starts_with("□ "))
@@ -89,7 +86,7 @@ pub(super) fn parts(v: &View) -> Vec<Part> {
                     b == y && (x + w == a || a + u == x)
                 }
                 Kind::Scroll(..) => true,
-                Kind::Places | Kind::Compact(_) | Kind::Popup => x == a && w == u && y == b + z,
+                Kind::Places | Kind::Compact(_) => x == a && w == u && y == b + z,
                 Kind::Details(_) => y < b + z || (y == b + z && x >= a && x < a + u),
                 _ => false,
             };
@@ -238,6 +235,9 @@ fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
             if c.numeric {
                 text.set_xalign(1.)?;
             }
+            if row[0].active {
+                apply_style(&text.widget())?;
+            }
             cell.pack_start(OwnedWidget::new(text), true, true, 4)?;
             cell.widget().set_size_request(w as i32, h as i32)?;
             line.add(OwnedWidget::new(cell))?;
@@ -245,11 +245,19 @@ fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
         let item = list.insert(OwnedWidget::new(line), -1)?;
         identify(&item.widget(), &row[0])?;
         if row[0].active {
+            apply_style(&item.widget())?;
             list.select_row(Some(&item))?;
         }
     }
     Ok(OwnedWidget::new(list))
 }
+
+/// Gives a selected item of a list, and its text, the selection's colours.
+fn show_selected(item: &crate::widget::WidgetState, text: &crate::widget::WidgetState) -> Result<()> {
+    apply_style(item)?;
+    apply_style(text)
+}
+
 // One FlowBox per visible row. Unlike the pixbuf cell, native Image can
 // retain the source density independently of its logical allocation.
 fn icons(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
@@ -270,12 +278,13 @@ fn icons(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         let name = crate::Label::new(&c.label);
         name.set_xalign(0.5)?;
         name.set_justify(crate::LabelJustification::Center)?;
-        tile.pack_start(OwnedWidget::new(name), false, true, 0)?;
+        tile.pack_start(OwnedWidget::new(name.clone()), false, true, 0)?;
         tile.widget()
             .set_size_request(w.saturating_sub(1) as i32, h as i32)?;
         let child = grid.insert(OwnedWidget::new(tile), -1)?;
         identify(&child.widget(), c)?;
         if c.active {
+            show_selected(&child.widget(), &name.widget())?;
             grid.select_child(&child)?;
         }
     }
@@ -296,11 +305,12 @@ fn places(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         }
         let text = label(&c.label)?;
         text.set_max_width_chars(1)?;
-        line.pack_start(OwnedWidget::new(text), true, true, 0)?;
+        line.pack_start(OwnedWidget::new(text.clone()), true, true, 0)?;
         let row = list.insert(OwnedWidget::new(line), -1)?;
         row.widget().set_size_request(-1, c.bounds[3] as i32)?;
         identify(&row.widget(), c)?;
         if c.active {
+            show_selected(&row.widget(), &text.widget())?;
             list.select_row(Some(&row))?;
         }
     }
@@ -355,82 +365,146 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     Ok(OwnedWidget::new(notebook))
 }
 
-fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWidget> {
-    let bar = crate::MenuBar::new(&crate::menu::MenuEnvironment::default());
-    let popup = crate::ListBox::new();
-    // The vertical list hosts individual menu items outside MenuShell.
-    // Reserve the same native check/radio column for all its rows.
-    let mut column = Vec::new();
-    let mut toggle = 0;
-    for (i, c) in cells.iter().enumerate() {
-        let item = if let Some(checked) = c.checked {
-            let check = crate::CheckMenuItem::new_with_label(&c.label)?;
-            check.set_draw_as_radio(matches!(c.cmd, Cmd::View(_) | Cmd::DefaultView(_)))?;
-            check.set_active(checked)?;
-            check.item().clone()
-        } else {
-            crate::menu::MenuItem::new_with_label(&c.label)?
-        };
-        identify(&item.widget(), c)?;
-        item.widget()
-            .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
-        item.widget().set_sensitive(c.cmd != Cmd::None)?;
-        if c.active {
-            item.widget().get_style_context()?.add_class("chosen")?;
-        }
-        let act = activate.clone();
-        item.connect_activate(move |_| act(i));
-        if vertical {
-            toggle = toggle.max(item.toggle_size_request(0)?);
-            column.push(item.clone());
-            let slot = crate::overlay::Overlay::new();
-            slot.widget()
-                .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
-            slot.add_overlay(&OwnedWidget::new(item))?;
-            let row = popup.insert(OwnedWidget::new(slot), -1)?;
-            row.widget().set_size_request(-1, c.bounds[3] as i32)?;
-            if c.active {
-                popup.select_row(Some(&row))?;
-            }
-        } else {
-            bar.shell().append(&item)?;
+/// The key that a shortcut's text names, so the menu shows it as the toolkit writes it.
+fn accelerator(text: &str) -> Option<crate::accelerator::AcceleratorKey> {
+    use crate::accelerator::{ACCEL_ALT, ACCEL_CONTROL, ACCEL_SHIFT, AcceleratorKey};
+    let mut name = text;
+    let mut modifiers = 0;
+    for (prefix, bit) in [
+        ("Ctrl+", ACCEL_CONTROL),
+        ("Alt+", ACCEL_ALT),
+        ("Shift+", ACCEL_SHIFT),
+    ] {
+        if let Some(rest) = name.strip_prefix(prefix) {
+            name = rest;
+            modifiers |= bit;
         }
     }
-    if vertical {
-        for item in column {
-            item.toggle_size_allocate(toggle)?;
-        }
-        Ok(OwnedWidget::new(popup))
-    } else {
-        Ok(OwnedWidget::new(bar))
-    }
+    let lower = name.to_lowercase();
+    let name = match name {
+        "←" => "Left",
+        "→" => "Right",
+        "↑" => "Up",
+        "+" => "plus",
+        "−" => "minus",
+        "Enter" => "Return",
+        _ if name.chars().count() == 1 => &lower,
+        _ => name,
+    };
+    let keyval = crate::keyval_from_name(name);
+    crate::keyval_name(keyval)?;
+    Some(AcceleratorKey { keyval, modifiers })
 }
 
-fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
+/// The least room between the name of a menu row and its shortcut.
+const SHORTCUT_GAP: &str = "   ";
+
+/// One row of a popup menu, without its action or submenu.
+pub(super) fn menu_row(c: &Control) -> Result<crate::menu::MenuItem> {
+    let (name, keys) = menus::split_label(c);
+    let key = keys.and_then(accelerator);
+    // The widest row would join its shortcut to its name.
+    let text = match key {
+        Some(_) => format!("{name}{SHORTCUT_GAP}"),
+        None => name.into(),
+    };
+    let item = if c.kind == Kind::Rule {
+        crate::menu::SeparatorMenuItem::new()?.menu_item()
+    } else if let Some(checked) = c.checked {
+        let check = crate::CheckMenuItem::new_with_label(&text)?;
+        check.set_draw_as_radio(menus::exclusive(&c.cmd))?;
+        check.set_active(checked)?;
+        check.item().clone()
+    } else {
+        crate::menu::MenuItem::new_with_label(&text)?
+    };
+    if let Some(key) = key
+        && let Some(caption) = item.button().get_child()
+        && let Some(caption) = caption.downcast_ref::<crate::accelerator::AcceleratorLabel>()
+    {
+        caption.set_accel(key)?;
+    }
+    let widget = item.widget();
+    widget.set_name(Some(&c.name))?;
+    settings_access::name(&widget, name)?;
+    widget.set_sensitive(c.cmd != Cmd::None || c.kind == Kind::Rule)?;
+    apply_style(&widget)?;
+    Ok(item)
+}
+
+pub(super) fn menu_bar(env: &crate::menu::MenuEnvironment) -> Result<crate::MenuBar> {
+    let bar = crate::MenuBar::new(env);
+    apply_style(&bar.widget())?;
+    Ok(bar)
+}
+
+pub(super) fn menu_title() -> Result<crate::menu::MenuItem> {
+    let item = crate::menu::MenuItem::new_with_mnemonic("")?;
+    apply_style(&item.widget())?;
+    Ok(item)
+}
+
+/// Gives a title of the menu bar its text, its place and the letter that opens it.
+pub(super) fn update_title(
+    item: &crate::menu::MenuItem,
+    c: &Control,
+    letter: &str,
+) -> Result<()> {
+    let start = c.label.to_lowercase().find(letter);
+    let mut text = c.label.clone();
+    if let Some(start) = start.filter(|&i| text.is_char_boundary(i)) {
+        text.insert(start, '_');
+    }
+    item.set_label(&text)?;
+    let widget = item.widget();
+    identify(&widget, c)?;
+    widget.set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+    Ok(())
+}
+
+/// The colours of GTK 3's Adwaita theme, which the title bar has as well. A sheet reaches only the
+/// widget it is added to, with the parts that the widget draws itself.
+const STYLE: &str = "
+* { color: #2e3436; }
+box, fixed, label, list, row, flowbox, flowboxchild, treeview, notebook, check, separator { background-color: #ffffff; }
+selection, list row:selected, list row:selected *, flowboxchild:selected, flowboxchild:selected *, treeview:selected, treeview:active { background-color: #3584e4; color: #ffffff; }
+entry { background-color: #ffffff; border: 1px solid #cdc7c2; border-radius: 5px; padding: 0 8px; }
+entry:focus { border-color: #3584e4; }
+entry image.left { margin-right: 6px; }
+button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; background-color: transparent; }
+button.flat { border-radius: 5px; }
+button:hover, button.flat:hover, button.flat:focus, menubar menuitem:hover { background-color: #e6e3e1; }
+button.flat:active { background-color: #d6d1cd; }
+button.flat.window-close:hover, button.flat.window-close:active { background-color: #f3b5b0; }
+.chosen, button.flat.chosen { background-color: #d5d0cc; }
+button.tab-close { padding: 0; }
+.toolbar, toolbar, menubar { background-color: #f6f5f4; }
+label.toolbar { padding: 0 12px; }
+menubar { border: 0px solid transparent; padding: 0; }
+menu { background-color: #ffffff; border: 1px solid #cdc7c2; padding: 4px 0; }
+menuitem { background-color: transparent; min-height: 16px; padding: 4px 8px; }
+menu menuitem:hover, menu menuitem:hover > label, menu menuitem:hover > arrow, menu menuitem:hover > check, menu menuitem:hover > radio { background-color: #3584e4; color: #ffffff; }
+menu separator { background-color: #e1dedb; min-height: 1px; margin: 4px 0; padding: 0; }
+scrollbar, scrollbar.toolbar { background-color: #e1dedb; }
+scrollbar trough { background-color: transparent; border: 0px solid transparent; }
+scrollbar slider { background-color: #8b8e8f; border: 0px solid transparent; border-radius: 6px; min-width: 6px; min-height: 6px; margin: 3px; }
+scrollbar slider:hover { background-color: #5f6466; }
+scrollbar slider:active { background-color: #3584e4; }
+.pane-strip { background-color: #cdc7c2; }
+.pane-strip.focused, .band { background-color: #3584e4; }
+.pane-strip.target { background-color: #2ec27e; }
+.grip { background-color: #d5d0cc; }
+.cursor { border: 1px solid #3584e4; }
+*:disabled { color: #929595; }
+";
+
+pub(super) fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
     let style = widget.get_style_context()?;
     thread_local! {
-        static STYLE: Result<Arc<crate::css::CssStylesheet>> = crate::css::CssStylesheet::parse(
-            "* { color: #192d45; background-color: #ffffff; }
-             entry selection { background-color: #2865ae; color: #ffffff; }
-             button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
-             button:hover, menuitem:hover { background-color: #d6e6fa; }
-             .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
-             button.flat { border: 0px solid transparent; border-radius: 5px; background-color: #f4f6f9; }
-             button.flat:hover, button.flat:focus { background-color: #d6e6fa; }
-             button.flat:active { background-color: #bdd5f2; }
-             button.flat.window-close:hover, button.flat.window-close:active { background-color: #ffb9b9; }
-             button.flat.chosen, .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
-             button.tab-close { padding: 0; border: 0px solid transparent; border-radius: 0; background-color: transparent; }
-             button.tab-close:hover { background-color: #d6e6fa; }
-             .pane-strip { background-color: #c8d3dd; }
-             .pane-strip.focused { background-color: #3378ce; }
-             .pane-strip.target { background-color: #11917b; }
-             .grip { background-color: #cad6e0; }
-             .band { background-color: #388ae5; }
-             .cursor { border: 1px solid #4883ba; }
-             *:disabled { color: #8d9bad; }",650).map(Arc::new).map_err(Into::into);
+        static SHEET: Result<Arc<crate::css::CssStylesheet>> =
+            crate::css::CssStylesheet::parse(STYLE, 650).map(Arc::new).map_err(Into::into);
     }
-    style.add_provider(STYLE.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
+    style.add_provider(SHEET.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
     Ok(())
 }
 
@@ -441,7 +515,15 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     bar.set_button_relief(crate::ButtonRelief::None)?;
     bar.set_style(crate::ToolbarStyle::BothHorizontal)?;
     for (i, c) in cells.iter().enumerate() {
-        let icon = image(c)?.map(OwnedWidget::new);
+        // A tool button would show each pixel of a bare image as a whole logical one.
+        let icon = match image(c)? {
+            Some(icon) => {
+                let holder = crate::WidgetBox::new(BoxOrientation::Horizontal, 0);
+                holder.pack_start(OwnedWidget::new(icon), true, true, 0)?;
+                Some(OwnedWidget::new(holder))
+            }
+            None => None,
+        };
         let name = icon.is_none().then_some(c.label.as_str());
         let tool = crate::ToolButton::new(&env, icon, name)?;
         tool.button().set_relief(crate::ButtonRelief::None)?;
@@ -538,7 +620,15 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         }
         Kind::Places => places(cells, activate)?,
         Kind::Tabs(_) | Kind::Pages => tabs(cells, activate)?,
-        Kind::Popup | Kind::Menu => menu(cells, part.kind == Kind::Popup, activate)?,
+        Kind::Menu => {
+            let bar = menu_bar(&crate::menu::MenuEnvironment::default())?;
+            for (c, letter) in cells.iter().zip(v.mnemonics()) {
+                let title = menu_title()?;
+                update_title(&title, c, letter)?;
+                bar.shell().append(&title)?;
+            }
+            OwnedWidget::new(bar)
+        }
         Kind::Tools => tools(cells, activate)?,
         Kind::Progress => {
             let bar = crate::ProgressBar::new();
@@ -551,6 +641,12 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         Kind::Status => {
             let status = crate::Statusbar::new()?;
             status.push(status.get_context_id("folder")?, &c.label)?;
+            // The bar itself has no background, so its text has one over the whole bar.
+            let text = status.label().widget().clone();
+            apply_style(&text)?;
+            text.get_style_context()?.add_class("toolbar")?;
+            text.set_size_request(w as i32, h as i32)?;
+            status.label().set_xalign(0.)?;
             OwnedWidget::new(status)
         }
         Kind::Scroll(horizontal, r) => {
@@ -567,7 +663,14 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
                 r.length as f64,
                 r.length as f64,
             )?;
-            OwnedWidget::new(crate::Scrollbar::new(axis, Some(adjustment))?)
+            let bar = crate::Scrollbar::new(axis, Some(adjustment))?;
+            // As in GTK's theme, a bar has no arrows at its ends.
+            bar.set_steppers(crate::ScrollbarSteppers {
+                backward_leading: false,
+                forward_trailing: false,
+                ..Default::default()
+            });
+            OwnedWidget::new(bar)
         }
         Kind::Editor => {
             let entry = crate::Entry::new("")?;
@@ -640,7 +743,12 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
     if c.tinted() {
         style.add_class("toolbar")?;
     }
-    if c.active && cells.len() == 1 {
+    // The lists show their selected rows themselves.
+    let lists = matches!(
+        part.kind,
+        Kind::Details(_) | Kind::Icons(_) | Kind::Compact(_) | Kind::Places
+    );
+    if c.active && cells.len() == 1 && !lists {
         style.add_class("chosen")?;
     }
     if c.cursor && cells.len() == 1 {
@@ -655,27 +763,26 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             style.add_class("target")?;
         }
     }
-    if matches!(c.cmd, Cmd::Resize(..)) {
-        widget.set_margin_start(2)?;
-        widget.set_margin_end(2)?;
-    }
-    if matches!(part.kind, Kind::Grip | Kind::Rule) || c.name == "menu-border" {
+    // A handle takes the pointer over its whole width and shows a thin line in the middle.
+    let margin = if part.kind == Kind::Grip {
+        w.saturating_sub(1) / 2
+    } else {
+        0
+    };
+    widget.set_margin_start(margin as i16)?;
+    widget.set_margin_end(margin as i16)?;
+    if matches!(part.kind, Kind::Grip | Kind::Rule) {
         style.add_class("grip")?;
     }
     if c.name.starts_with("rubber-") {
         style.add_class("band")?;
     }
-    let width = if matches!(c.cmd, Cmd::Resize(..)) {
-        w.saturating_sub(4)
-    } else {
-        w
-    };
-    widget.set_size_request(width.max(1) as i32, h.max(1) as i32)?;
+    widget.set_size_request((w - 2 * margin).max(1) as i32, h.max(1) as i32)?;
     widget.show_all()?;
     Ok(object)
 }
 
-#[cfg(any(feature = "native-wayland", test))]
+#[cfg(test)]
 pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
     v.field.replace(None);
     let surface = crate::OffscreenWindow::new()?;
@@ -787,8 +894,10 @@ mod tests {
                 for c in v.controls.iter().filter(|c| c.kind == Kind::Tools) {
                     if let Some((edge, image)) = &c.tool {
                         icons += 1;
-                        assert_eq!(image.dimensions().width(), *edge);
-                        assert_eq!(image.dimensions().height(), *edge);
+                        // The image has the pixels of the screen's scale.
+                        let pixels = edge * scale / 120;
+                        assert_eq!(image.dimensions().width(), pixels);
+                        assert_eq!(image.dimensions().height(), pixels);
                         assert!(*edge + 8 <= c.bounds[2].min(c.bounds[3]));
                     }
                 }
@@ -824,12 +933,9 @@ mod tests {
                 }
             }
         }
-        v.handle(Cmd::Menu(Menu::Main(2)), 0);
-        v.layout(1060, 610);
-        assert!(v.controls.iter().any(|c| c.name == "view-preview"
+        assert!(v.menu_items(&Menu::SidePane).iter().any(|c| c.name == "view-preview"
             && c.checked == Some(v.input.options.preview)
             && !c.label.contains('✓')));
-        raster(&v, 1060, 610, 150)?;
         v.controls.clear();
         let mut mixed = scene::button(
             "owner-read",
@@ -1013,6 +1119,8 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         let mut v = View::new(Tab::single(p), dir.clone(), prefs.clone());
+        // The status text is compared in English.
+        v.settings.lang.pt = false;
         let bounds =
             |v: &View, name: &str| v.controls.iter().find(|c| c.name == name).unwrap().bounds;
         v.layout(800, 600);
@@ -1042,9 +1150,10 @@ mod tests {
                 && mixed.contains("1 folder")
                 && mixed.contains("1 file (5 bytes)")
         );
-        v.handle(Cmd::Menu(Menu::Main(2)), 0);
+        let row = scene::button("views", "", Cmd::Menu(Menu::Views), false);
+        v.hint = Some(menus::command_help(&row, &v.settings.lang));
         assert!(v.status_text().contains("display files"));
-        v.key("Escape", 0);
+        v.hint = None;
         assert_eq!(v.status_text(), mixed);
         v.handle(Cmd::Preview, 0);
         v.handle(Cmd::Split, 0);

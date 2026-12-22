@@ -21,6 +21,26 @@ const PENDING: u32 = 1;
 const PLACED: u32 = 2;
 const PARTS_PER_AXIS: u32 = 2;
 pub const SNAP_DRAG_ACTIVATION_LOGICAL: i64 = 4;
+/// Keysyms of the navigation keys.
+const SNAP_KEY_HOME: u32 = 0xff50;
+const SNAP_KEY_LEFT: u32 = 0xff51;
+const SNAP_KEY_UP: u32 = 0xff52;
+const SNAP_KEY_RIGHT: u32 = 0xff53;
+pub const SNAP_KEY_DOWN: u32 = 0xff54;
+const SNAP_KEY_PAGE_UP: u32 = 0xff55;
+const SNAP_KEY_PAGE_DOWN: u32 = 0xff56;
+const SNAP_KEY_END: u32 = 0xff57;
+/// The same keys by the names that keymaps give them.
+pub const SNAP_KEYS: [(&str, u32); 8] = [
+    ("Home", SNAP_KEY_HOME),
+    ("Left", SNAP_KEY_LEFT),
+    ("Up", SNAP_KEY_UP),
+    ("Right", SNAP_KEY_RIGHT),
+    ("Down", SNAP_KEY_DOWN),
+    ("Page_Up", SNAP_KEY_PAGE_UP),
+    ("Page_Down", SNAP_KEY_PAGE_DOWN),
+    ("End", SNAP_KEY_END),
+];
 const SNAP_EDGE_LOGICAL: i64 = 8;
 const SNAP_CORNER_LOGICAL: i64 = 32;
 const SNAP_PREVIEW_BORDER_LOGICAL: i64 = 3;
@@ -372,6 +392,43 @@ impl DesktopSnapLayout {
             _ if horizontal_edge => Some(Self::RightHalf),
             _ => Some(Self::BottomHalf),
         }
+    }
+
+    /// The layout for a navigation key held with Super, on X11 and on Wayland. Shift keeps the
+    /// other axis of the current layout. Down alone has none, since it restores or minimizes.
+    pub fn for_key(key: u32, shift: bool, current: Option<Self>) -> Option<Self> {
+        use DesktopSnapLayout::*;
+        Some(match (key, shift) {
+            // Home, Page Up, End and Page Down mirror the four corners.
+            (SNAP_KEY_HOME, _) => TopLeft,
+            (SNAP_KEY_PAGE_UP, _) => TopRight,
+            (SNAP_KEY_END, _) => BottomLeft,
+            (SNAP_KEY_PAGE_DOWN, _) => BottomRight,
+            (SNAP_KEY_UP, false) => Maximize,
+            (SNAP_KEY_LEFT, false) => LeftHalf,
+            (SNAP_KEY_RIGHT, false) => RightHalf,
+            (SNAP_KEY_LEFT, true) => match current {
+                Some(TopHalf | TopLeft | TopRight) => TopLeft,
+                Some(BottomHalf | BottomLeft | BottomRight) => BottomLeft,
+                _ => LeftHalf,
+            },
+            (SNAP_KEY_RIGHT, true) => match current {
+                Some(TopHalf | TopLeft | TopRight) => TopRight,
+                Some(BottomHalf | BottomLeft | BottomRight) => BottomRight,
+                _ => RightHalf,
+            },
+            (SNAP_KEY_UP, true) => match current {
+                Some(LeftHalf | TopLeft | BottomLeft) => TopLeft,
+                Some(RightHalf | TopRight | BottomRight) => TopRight,
+                _ => TopHalf,
+            },
+            (SNAP_KEY_DOWN, true) => match current {
+                Some(LeftHalf | TopLeft | BottomLeft) => BottomLeft,
+                Some(RightHalf | TopRight | BottomRight) => BottomRight,
+                _ => BottomHalf,
+            },
+            _ => return None,
+        })
     }
 
     /// Half-open physical partitions share one split edge. Odd pixels belong to right/bottom.

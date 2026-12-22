@@ -16,7 +16,11 @@ mod address;
 mod chrome;
 mod drag;
 mod notebook;
-use chrome::{Menu, MenuState};
+mod menus;
+use menus::Menu;
+#[cfg(test)]
+#[path = "../tests/ui/menus.rs"]
+mod menu_tests;
 use notebook::{Gesture, TabAction};
 mod files;
 mod host;
@@ -26,6 +30,7 @@ use files::Clipboard;
 use files::{Files, Form, Op};
 use hexface_thunar::exchange;
 mod interaction;
+mod menu_host;
 mod native;
 mod previews;
 mod scene;
@@ -33,8 +38,6 @@ mod viewport;
 use hexface_thunar::viewport::{Rail, Viewport};
 mod sidebar;
 mod trash;
-#[cfg(feature = "native-wayland")]
-mod wayland;
 mod x11;
 use scene::Control;
 pub(crate) use x11::browser_targets;
@@ -107,13 +110,7 @@ fn show_trash() -> Result<()> {
         true,
     )
 }
-pub(super) fn run(
-    location: String,
-    hidden: bool,
-    app: Option<&Rc<App>>,
-    duration: Option<u64>,
-    status: Option<PathBuf>,
-) -> Result<()> {
+pub(super) fn run(location: String, hidden: bool, app: &Rc<App>) -> Result<()> {
     let path = local_path(Path::new("/"), location.as_ref())?;
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -124,22 +121,7 @@ pub(super) fn run(
         .unwrap_or_else(|| home.join(".config"))
         .join("hexface/thunar");
     let view = View::initial(path, hidden, home, prefs)?;
-    if let Some(app) = app {
-        x11::open(app, view)
-    } else {
-        #[cfg(not(feature = "native-wayland"))]
-        {
-            let _ = (duration, status);
-            Err(
-                "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
-                    .into(),
-            )
-        }
-        #[cfg(feature = "native-wayland")]
-        {
-            wayland::run(view, duration, status)
-        }
-    }
+    x11::open(app, view)
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Edit {
@@ -154,7 +136,6 @@ enum Cmd {
     Trash(trash::Command),
     Sidebar(sidebar::Command),
     Menu(Menu),
-    DismissMenu,
     Tool(usize, i8),
     ResetTools,
     WindowControl(crate::WindowControlRequest),
@@ -192,6 +173,8 @@ enum Cmd {
     Tab(usize),
     New,
     Close,
+    CloseWindow,
+    CloseAll,
     ShiftTab(bool),
     Window,
     Split,
@@ -204,8 +187,11 @@ enum Cmd {
     Complete,
     Insert(String),
     Open(PathBuf),
+    Inspect(PathBuf),
+    Document(PathBuf),
     Branch(PathBuf),
     Bookmark,
+    BookmarkFolder(PathBuf),
     Manage(usize),
     Remove(usize),
     MoveMark(usize, bool),
@@ -224,6 +210,8 @@ enum Cmd {
     Multi,
     Invert,
     All,
+    Unselect,
+    ForgetView,
     Stop,
     None,
 }
@@ -258,7 +246,9 @@ struct View {
     gesture: Option<Gesture>,
     drag_point: [f64; 2],
     chrome: chrome::ChromeState,
-    menu: Option<MenuState>,
+    menu: Option<menus::Request>,
+    /// What the highlighted menu row does, for the status bar.
+    hint: Option<String>,
     context_anchor: Option<[u32; 2]>,
     prefs: PathBuf,
     home: PathBuf,
@@ -318,6 +308,7 @@ impl View {
             drag_point: [0.; 2],
             chrome: chrome::ChromeState::new(&prefs),
             menu: None,
+            hint: None,
             context_anchor: None,
             sidebar,
             submitted: None,
@@ -551,18 +542,15 @@ impl View {
         self.dirty = true;
         self.keyboard = None;
         self.sidebar.cursor = None;
-        if !matches!(
-            c,
-            Cmd::Menu(_) | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
-        ) {
-            self.menu = None;
-        }
+        self.menu = None;
+        self.hint = None;
+        self.files.forget_context();
         if !matches!(c, Cmd::Menu(_) | Cmd::File(Op::Context)) {
             self.context_anchor = None
         }
         if !matches!(
             c,
-            Cmd::Menu(_) | Cmd::DismissMenu | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
+            Cmd::Menu(_) | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
         ) {
             self.submitted = None;
             self.work.pane_mut().message.clear();
@@ -645,6 +633,14 @@ impl View {
             Close => {
                 self.tab_action(active, self.work.active, TabAction::Close)?;
             }
+            CloseWindow => {
+                self.window_action = Some(crate::WindowControlRequest::Close);
+            }
+            CloseAll => host::close_all(),
+            Inspect(path) => self.inspect_path(&path)?,
+            Document(path) => self.document_form(&path)?,
+            Unselect => self.work.pane_mut().selection = Default::default(),
+            ForgetView => self.work.pane_mut().forget_view()?,
             Window => {
                 self.spawn = Some(hexface_thunar::workspace::Tab::single(
                     self.work.pane().duplicate()?,
@@ -803,13 +799,16 @@ impl View {
                     }
                 }
             }
-            Bookmark => {
-                let path = self.work.pane().path.clone();
+            Bookmark | BookmarkFolder(_) => {
+                let path = match c {
+                    BookmarkFolder(path) => path,
+                    _ => self.work.pane().path.clone(),
+                };
                 if !self.marks.iter().any(|b| b.path == path) {
                     let mut marks = self.marks.clone();
                     marks.push(hexface_thunar::navigation::Bookmark {
                         label: caption(&path),
-                        path,
+                        path: path.clone(),
                     });
                     save_bookmarks(&self.prefs, &marks)?;
                     self.refresh_places()
@@ -818,7 +817,7 @@ impl View {
                 if let Some(i) = self
                     .places
                     .iter()
-                    .position(|r| r.bookmark.is_some() && r.path == self.work.pane().path)
+                    .position(|r| r.bookmark.is_some() && r.path == path)
                 {
                     self.side_top = (i + 2).saturating_sub(self.side_len)
                 }
@@ -937,14 +936,11 @@ impl View {
         let ctrl = mods & 4 != 0;
         let shift = mods & 1 != 0 || key == "ISO_Left_Tab";
         let key = if key == "ISO_Left_Tab" { "Tab" } else { key };
-        if self.menu.is_some()
-            || (self.editor.is_none()
-                && !self.files.showing()
-                && (mods & 8 != 0 || key == "F10" && !shift))
+        if !self.files.showing()
+            && let Some(title) = self.title_key(key, mods)
         {
-            if self.menu_key(key, mods | u32::from(shift)) {
-                return;
-            }
+            self.handle(Cmd::Menu(Menu::Main(title)), 0);
+            return;
         }
         if self
             .editor
@@ -1095,7 +1091,9 @@ impl View {
                 Cmd::File(Op::Open(false))
             }
             "t" | "T" if ctrl => Cmd::New,
+            "w" | "W" if ctrl && shift => Cmd::CloseAll,
             "w" | "W" if ctrl => Cmd::Close,
+            "q" | "Q" if ctrl => Cmd::CloseWindow,
             "n" | "N" if ctrl => Cmd::Window,
             "l" | "L" if ctrl => Cmd::Start(Edit::Location),
             "f" | "F" if ctrl => Cmd::Start(Edit::Search),

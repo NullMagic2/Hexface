@@ -77,21 +77,6 @@ pub fn observe(
                 .map(|o| o.id.native_id())
                 .collect::<Vec<_>>(),
         ),
-        Err(crate::x11::X11Error::Invalid("RandR screen size records")) => {
-            // An all-off RandR server legitimately reports zero legacy screen sizes.
-            // The installed SDK rejects that record, so independently qualify the
-            // zero-output case through the existing Rust RandR resource observer.
-            let mut probe = crate::display_modes::Randr::connect(&display.get_name())?;
-            let snapshot = probe.snapshot()?;
-            if snapshot
-                .crtcs
-                .iter()
-                .any(|c| c.mode != 0 && !c.outputs.is_empty())
-            {
-                return Err("Invalid RandR screen information while outputs are active".into());
-            }
-            Some(vec![])
-        }
         Err(crate::x11::X11Error::Unsupported(_)) => None,
         Err(error) => return Err(error.into()),
     };

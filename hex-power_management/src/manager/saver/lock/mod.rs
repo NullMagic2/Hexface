@@ -13,6 +13,7 @@ mod backdrop;
 mod keyboard;
 mod layout;
 pub mod keycaps;
+pub mod virtual_keyboard;
 mod policy;
 mod prompt;
 mod wayland;
@@ -406,6 +407,7 @@ impl Backend {
         }
     }
 }
+#[cfg(test)]
 fn clock(
     now: i64,
     zone: &hexface_core::local_time::LocalTimeZone,
@@ -420,6 +422,22 @@ fn clock(
         minutes / 60,
         minutes % 60
     )
+}
+fn clock_display(
+    now: i64,
+    zone: &hexface_core::local_time::LocalTimeZone,
+    locale: &hexface_core::local_time::LocaleTime,
+) -> (String, String) {
+    let local = now.saturating_add(i64::from(zone.offset_at(now)));
+    let date = hexface_core::local_time::CivilDate::from_days_since_epoch(local.div_euclid(86400));
+    let minutes = local.rem_euclid(86400) / 60;
+    let time = format!("{:02}:{:02}", minutes / 60, minutes % 60);
+    let long = format!(
+        "{}   {time}",
+        locale.format_date("%A, %B %e", date).replace("  ", " ")
+    );
+    let short = format!("{}   {time}", locale.format_date("%e %b", date).trim());
+    (long, short)
 }
 pub fn run() -> io::Result<()> {
     if !std::fs::metadata("/proc/self/fd/1")?
@@ -443,6 +461,7 @@ pub fn run() -> io::Result<()> {
         });
     c.prompt.render(800, 600, 120)?;
     c.cancel();
+    c.prompt.visible = true;
     let mut backend = if std::env::var_os("WAYLAND_DISPLAY").is_some()
         || std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland")
     {
@@ -559,9 +578,10 @@ pub fn run() -> io::Result<()> {
         }
         if confirmed && Instant::now() >= next {
             dirty |= policy::refresh(&mut c.prompt, c.started.elapsed());
-            let value = clock(unix_now(), &LocalTimeZone::local(), &locale);
-            if c.prompt.clock != value {
-                c.prompt.clock = value;
+            let (long, short) = clock_display(unix_now(), &LocalTimeZone::local(), &locale);
+            if c.prompt.clock != long || c.prompt.clock_short != short {
+                c.prompt.clock = long;
+                c.prompt.clock_short = short;
                 dirty = true
             }
             next = Instant::now() + Duration::from_secs(3);

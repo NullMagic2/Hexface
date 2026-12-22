@@ -1005,7 +1005,6 @@ fn manager_checkpoint_bundles_two_real_applications_and_arms_named_layout_before
     let mut service = ManagerService::acquire(
         SessionAdmission::load(&configuration, &f.server.name(), &address).unwrap(),
         f.bus(),
-        None,
     )
     .unwrap();
     service.transition(ManagerState::Idle).unwrap();
@@ -1095,7 +1094,6 @@ fn manager_checkpoint_bundles_two_real_applications_and_arms_named_layout_before
     let mut service = ManagerService::acquire(
         SessionAdmission::load(&configuration, &f.server.name(), &address).unwrap(),
         f.bus(),
-        None,
     )
     .unwrap();
     service.select_saved_session(observed).unwrap();

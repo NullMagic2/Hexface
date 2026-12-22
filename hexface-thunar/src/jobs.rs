@@ -121,6 +121,8 @@ pub enum Job {
     Permissions(Vec<Target>, Access),
     Paste(Files, Destination, Vec<Target>),
     Drop(Vec<Target>, Destination, DropAction),
+    /// Copies each item beside itself under a free name.
+    Duplicate(Vec<Target>),
     Batch(crate::bulk::Batch, bool),
     Trash(Vec<Target>, Bin),
     Restore(Trashed, bool),
@@ -544,11 +546,21 @@ enum Step {
         path: PathBuf,
         recipe: Recipe,
     },
+    Trash {
+        bin: Bin,
+        item: Target,
+    },
+    Untrash {
+        bin: Bin,
+        prior: Stamp,
+        item: Target,
+    },
 }
 impl Step {
     fn target(&self) -> &Path {
         match self {
             Self::Move { from, .. } => from,
+            Self::Trash { item, .. } | Self::Untrash { item, .. } => &item.path,
             Self::Remove { path, .. } | Self::Restore { path, .. } => path,
         }
     }
@@ -594,6 +606,44 @@ impl Step {
                     },
                 ))
             }
+            Self::Trash { bin, item } => {
+                let step = Step::Untrash {
+                    bin: bin.clone(),
+                    prior: item.stamp.clone(),
+                    item: Target::new(&bin.put(item)?)?,
+                };
+                Ok((item.path.clone(), step))
+            }
+            Self::Untrash { bin, item, .. } => {
+                let path = bin.take(item)?;
+                let step = Step::Trash {
+                    bin: bin.clone(),
+                    item: Target::new(&path)?,
+                };
+                Ok((path, step))
+            }
+        }
+    }
+    /// What the item itself looked like before the step, and what it looks like after it.
+    fn change<'a>(&'a self, inverse: &'a Step) -> Option<[&'a Stamp; 2]> {
+        let prior = match self {
+            Self::Move { prior, .. } | Self::Restore { prior, .. } => prior.get(Path::new(""))?,
+            Self::Untrash { prior, .. } => prior,
+            _ => return None,
+        };
+        let current = match inverse {
+            Self::Move { guard, .. } | Self::Remove { guard, .. } => guard.get(Path::new(""))?,
+            Self::Trash { item, .. } => &item.stamp,
+            _ => return None,
+        };
+        Some([prior, current])
+    }
+    /// The state of the item itself that this step expects.
+    fn expected(&mut self) -> Option<&mut Stamp> {
+        match self {
+            Self::Move { guard, .. } | Self::Remove { guard, .. } => guard.get_mut(Path::new("")),
+            Self::Trash { item, .. } => Some(&mut item.stamp),
+            _ => None,
         }
     }
 }
@@ -612,6 +662,13 @@ struct Journal {
     redo: VecDeque<Vec<Step>>,
 }
 impl Journal {
+    /// An item that left the Trash in another way cannot be taken back from it.
+    fn forget(&mut self, trashed: &Path) {
+        self.undo.retain_mut(|steps| {
+            steps.retain(|s| !matches!(s, Step::Untrash { .. }) || s.target() != trashed);
+            !steps.is_empty()
+        });
+    }
     fn replay(&mut self, undo: bool, c: &Control, out: &mut Outcome) {
         let (source, target) = if undo {
             (&mut self.undo, &mut self.redo)
@@ -645,7 +702,19 @@ impl Journal {
                         && guard == prior
                     {
                         guard.clone_from(current);
+                    } else if let Some([prior, current]) = step.change(&inverse)
+                        && let Some(stamp) = source
+                            .iter_mut()
+                            .rev()
+                            .flatten()
+                            .find(|s| s.target() == path)
+                            .and_then(Step::expected)
+                        && stamp == prior
+                    {
+                        // Moving to the Trash or back leaves the contents alone.
+                        stamp.clone_from(current);
                     }
+                    out.refresh_bin |= matches!(step, Step::Trash { .. } | Step::Untrash { .. });
                     out.completed.push(path);
                     done.push(inverse)
                 }
@@ -890,6 +959,21 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 }
             }
         }
+        Job::Duplicate(items) => {
+            let mut names = Some(Choice::Rename);
+            for src in items {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                c.lock().current = src.path.clone();
+                let result = parent(&src.path).and_then(|folder| {
+                    transfer_one(&src, None, folder, false, c, &mut names, &mut steps, out)
+                });
+                if let Err(e) = result {
+                    out.fail(&src.path, e)
+                }
+            }
+        }
         Job::Batch(mut batch, back) => {
             let result = batch.execute(back, |p| {
                 c.lock().current = p.into();
@@ -918,8 +1002,15 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                     break;
                 }
                 c.lock().current = src.path.clone();
-                match bin.put(&src) {
-                    Ok(p) => out.completed.push(p),
+                match bin.put(&src).and_then(|path| Target::new(&path)) {
+                    Ok(item) => {
+                        out.completed.push(item.path.clone());
+                        steps.push(Step::Untrash {
+                            bin: bin.clone(),
+                            prior: src.stamp,
+                            item,
+                        });
+                    }
                     Err(e) => out.fail(&src.path, e),
                 }
             }
@@ -956,6 +1047,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 out,
             )?;
             if !out.completed.is_empty() {
+                journal.forget(&row.item.path);
                 row.finish()?;
             }
         }
@@ -972,7 +1064,10 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                     .and_then(|_| erase(t, c))
                     .and_then(|_| row.finish())
                 {
-                    Ok(()) => out.completed.push(t.path.clone()),
+                    Ok(()) => {
+                        journal.forget(&t.path);
+                        out.completed.push(t.path.clone())
+                    }
                     Err(e) => out.fail(&t.path, e),
                 }
             }
@@ -1117,6 +1212,7 @@ impl Job {
                 },
                 items.len(),
             ),
+            Self::Duplicate(items) => ("Duplicate", items.len()),
             Self::Batch(b, _) => ("Bulk rename", b.rows.len()),
             Self::Trash(items, _) => ("Trash", items.len()),
             Self::Restore(..) => ("Restore", 1),

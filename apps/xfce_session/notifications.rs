@@ -91,6 +91,8 @@ struct Bubble {
     size: (u32, u32),
     provider: hex_toolkit::css::CssProvider,
     current: Rc<Cell<Ticket>>,
+    /// The notice has a "default" action: clicking the bubble runs it.
+    default: Rc<Cell<bool>>,
     home: Option<(PixelRect, PixelRect)>,
     bounds: Option<PixelRect>,
     clipped: bool,
@@ -428,9 +430,13 @@ impl NotificationHost {
             add(&actions, OwnedWidget::new(button), false)
         };
         if notice.hints.value.is_none() {
+            // "default" is what clicking the bubble does, never a button of its own.
             for (index, (key, caption)) in notice.actions.iter().enumerate() {
                 if key.is_empty() {
                     break;
+                }
+                if key == "default" {
+                    continue;
                 }
                 add_button(
                     if appearance.fields == content::Fields::Application {
@@ -470,7 +476,8 @@ impl NotificationHost {
         };
         let home = old.as_ref().and_then(|b| b.home);
         let clipped = old.as_ref().is_some_and(|b| b.clipped);
-        let (window, current) = match old {
+        let has_default = notice.actions.iter().any(|(key, _)| key == "default");
+        let (window, current, default) = match old {
             Some(old) => {
                 old.resource_epoch.retire();
                 old.window
@@ -478,7 +485,8 @@ impl NotificationHost {
                     .get_style_context()?
                     .remove_css_provider(&old.provider);
                 old.current.set(ticket);
-                (old.window, old.current)
+                old.default.set(has_default);
+                (old.window, old.current, old.default)
             }
             None => {
                 let window = Window::with_environment(&app.runtime.window_environment())?;
@@ -496,6 +504,7 @@ impl NotificationHost {
                         .union(GdkEventMask::BUTTON_RELEASE),
                 )?;
                 let current = Rc::new(Cell::new(ticket));
+                let default = Rc::new(Cell::new(has_default));
                 let live = current.clone();
                 let pressed = Rc::new(Cell::new(None));
                 let arm = pressed.clone();
@@ -507,12 +516,17 @@ impl NotificationHost {
                     },
                 )?;
                 let sender = self.sender.clone();
+                let runs_default = default.clone();
                 window.widget().connect_specific_event_after(
                     WidgetEventKind::ButtonRelease,
                     move |event| {
                         if let Some(t) = pressed.take() {
                             if event.event.get_button() == Some(1) {
-                                let _ = sender.send(Command::Close(t, REASON_DISMISSED));
+                                let _ = sender.send(if runs_default.get() {
+                                    Command::Action(t, "default".into())
+                                } else {
+                                    Command::Close(t, REASON_DISMISSED)
+                                });
                                 return true;
                             }
                         }
@@ -565,7 +579,7 @@ impl NotificationHost {
                         let _ = sender.send(Command::Close(live.get(), REASON_DISMISSED));
                     }
                 })?;
-                (window, current)
+                (window, current, default)
             }
         };
         // ATK_ROLE_NOTIFICATION is the stable ATK role 99. Expose only
@@ -582,6 +596,8 @@ impl NotificationHost {
         content::apply(&window.widget(), &provider)?;
         let viewport = hex_toolkit::ScrolledWindow::new()?;
         viewport.widget().set_name(Some("notification-viewport"))?;
+        // The bubble has no window frame: its outer edge carries the outline.
+        viewport.widget().get_style_context()?.add_class("notification-frame")?;
         content::apply(&viewport.widget(), &provider)?;
         viewport.set_child(Some(OwnedWidget::new(root)))?;
         if let Some(view) = viewport.viewport() {
@@ -607,6 +623,7 @@ impl NotificationHost {
             size,
             provider,
             current,
+            default,
             home,
             bounds: None,
             clipped,

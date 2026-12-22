@@ -25,8 +25,11 @@ pub struct SessionFixture {
 }
 impl SessionFixture {
     pub fn new(address: &str) -> Self {
+        Self::named(address, SERVICE)
+    }
+    pub fn named(address: &str, service: &str) -> Self {
         let mut bus = DesktopBusConnection::connect_address(address).unwrap();
-        assert_eq!(bus.request_name(SERVICE, 4).unwrap(), 1);
+        assert_eq!(bus.request_name(service, 4).unwrap(), 1);
         assert_eq!(
             bus.request_name("org.freedesktop.ScreenSaver", 4).unwrap(),
             1

@@ -182,6 +182,14 @@ impl Layout {
         }
         out
     }
+    pub fn forget(dir: &Path, path: &Path) -> io::Result<()> {
+        let file = dir.join("views.json");
+        let mut db = read_json(&file);
+        match db.as_object_mut().and_then(|all| all.remove(&uri(path).ok()?)) {
+            Some(_) => write_json(&file, &db),
+            None => Ok(()),
+        }
+    }
     pub fn save(&self, dir: &Path, path: &Path) -> io::Result<()> {
         let file = dir.join("views.json");
         let mut db = read_json(&file);

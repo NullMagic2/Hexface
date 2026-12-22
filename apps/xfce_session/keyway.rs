@@ -1,13 +1,21 @@
 //! Keyway in Hexface. All widgets use the installed static HexTk SDK.
 //! Unlike the extension UI this window never receives typing from other apps.
 use super::{App, Menu, MenuItem};
+use crate::keyway_config::KeywayConfig;
 use hextk::{
-    Button, Entry, GdkNativeDisplayManager, Label, OwnedWidget, Window,
-    application::ApplicationRuntime, box_layout::BoxOrientation, css::CssStylesheet,
-    toolkit_init::GtkInitialization, widget_box::WidgetBox, widget_layout::WidgetMargins,
+    Button, GdkNativeDisplayManager, Image, Label, OwnedWidget, Window,
+    application::ApplicationRuntime,
+    box_layout::BoxOrientation,
+    css::CssStylesheet,
+    icon_set::IconSize,
+    icon_theme::IconTheme,
+    toolkit_init::GtkInitialization,
+    widget_box::WidgetBox,
+    widget_layout::WidgetMargins,
 };
 use serde_json::Value;
 use std::{process::Command, rc::Rc};
+use text::{Language, Message, text};
 use x11rb::{
     connection::Connection,
     protocol::{
@@ -17,10 +25,21 @@ use x11rb::{
     rust_connection::RustConnection,
 };
 const CORE: u16 = 256;
+#[path = "keyway_code_pages.rs"]
+mod code_pages;
+#[path = "keyway_labels.rs"]
+mod labels;
+#[path = "keyway_settings.rs"]
+mod settings;
+#[path = "keyway_text.rs"]
+mod text;
 #[path = "virtual_keyboard.rs"]
 mod virtual_keyboard;
 
 fn agent(display: &str, args: &[&str]) -> Result<Value> {
+    if display.is_empty() {
+        return Err("Keyway X11 agent unavailable on Wayland".into());
+    }
     let reply = Command::new("keyway")
         .arg("desktop-v1")
         .args(args)
@@ -45,13 +64,54 @@ fn agent(display: &str, args: &[&str]) -> Result<Value> {
     Ok(state)
 }
 
+/// The keyboard layouts: X11 keeps them in XKB; in the Wayland session Sway keeps them.
 struct Layouts {
-    conn: RustConnection,
+    conn: Option<RustConnection>,
     root: u32,
     names: u32,
     display: String,
+    /// Sway IPC `input` event subscription (Wayland only), avoiding periodic GET_INPUTS polling.
+    sway_watch: std::cell::RefCell<Option<crate::desktop_shell::SwayEventWatch>>,
+    /// Sway's layouts as last seen, to notice changes (Wayland only).
+    seen: std::cell::RefCell<Option<(Vec<String>, u8)>>,
+    #[cfg(feature = "native-wayland")]
+    labels: labels::Labels,
 }
 impl Layouts {
+    /// Sway's keyboard groups, as Keyway layout ids, and the active one.
+    #[cfg(feature = "native-wayland")]
+    fn sway(&self) -> Result<(Vec<String>, u8)> {
+        let (names, active) = wayland::groups()?;
+        let ids = names
+            .iter()
+            .map(|name| self.labels.id_of(name).unwrap_or_else(|| name.clone()))
+            .collect();
+        Ok((ids, active as u8))
+    }
+    #[cfg(not(feature = "native-wayland"))]
+    fn sway(&self) -> Result<(Vec<String>, u8)> {
+        Err("Wayland is unavailable in the X11-only build".into())
+    }
+    fn open_sway() -> Result<Self> {
+        let layouts = Self {
+            conn: None,
+            root: 0,
+            names: 0,
+            display: String::new(),
+            sway_watch: std::cell::RefCell::new(crate::desktop_shell::SwayEventWatch::connect(&[
+                "input",
+            ])),
+            seen: Default::default(),
+            #[cfg(feature = "native-wayland")]
+            labels: labels::Labels::load(Language::English),
+        };
+        let state = layouts.sway()?;
+        layouts.seen.replace(Some(state));
+        Ok(layouts)
+    }
+    fn conn(&self) -> Result<&RustConnection> {
+        self.conn.as_ref().ok_or_else(|| "XKB unavailable".into())
+    }
     fn open(display: &str) -> Result<Self> {
         let (conn, screen) = x11rb::connect(Some(display))?;
         if !xkb::use_extension(&conn, 1, 0)?.reply()?.supported {
@@ -80,16 +140,33 @@ impl Layouts {
         )?
         .check()?;
         Ok(Self {
-            conn,
+            conn: Some(conn),
             root,
             names,
             display: display.to_owned(),
+            sway_watch: Default::default(),
+            seen: Default::default(),
+            #[cfg(feature = "native-wayland")]
+            labels: labels::Labels::load(Language::English),
         })
     }
     fn changed(&self) -> Result<bool> {
         use x11rb::protocol::Event;
+        if self.conn.is_none() {
+            let mut watch = self.sway_watch.borrow_mut();
+            if let Some(sub) = watch.as_mut() {
+                match sub.changed() {
+                    Some(false) => return Ok(false),
+                    Some(true) => (),
+                    None => *watch = crate::desktop_shell::SwayEventWatch::connect(&["input"]),
+                }
+            }
+            drop(watch);
+            let state = Some(self.sway()?);
+            return Ok(self.seen.replace(state.clone()) != state);
+        }
         let mut changed = false;
-        while let Some(event) = self.conn.poll_for_event()? {
+        while let Some(event) = self.conn()?.poll_for_event()? {
             changed |= match event {
                 Event::XkbStateNotify(e) => e.changed.contains(xkb::StatePart::GROUP_STATE),
                 Event::XkbNewKeyboardNotify(_)
@@ -102,15 +179,21 @@ impl Layouts {
         Ok(changed)
     }
     fn group(&self) -> Result<u8> {
-        Ok(xkb::get_state(&self.conn, CORE)?.reply()?.group.into())
+        if self.conn.is_none() {
+            return Ok(self.sway()?.1);
+        }
+        Ok(xkb::get_state(self.conn()?, CORE)?.reply()?.group.into())
     }
     fn ids(&self) -> Result<Vec<String>> {
-        let count = xkb::get_controls(&self.conn, CORE)?
+        if self.conn.is_none() {
+            return Ok(self.sway()?.0);
+        }
+        let count = xkb::get_controls(self.conn()?, CORE)?
             .reply()?
             .num_groups
             .min(4);
         let names = self
-            .conn
+            .conn()?
             .get_property(false, self.root, self.names, AtomEnum::STRING, 0, 4096)?
             .reply()?;
         let mut fields = std::str::from_utf8(&names.value)?.split('\0');
@@ -131,11 +214,16 @@ impl Layouts {
             .iter()
             .position(|s| s == id)
             .ok_or("Layout no longer available")?;
+        #[cfg(feature = "native-wayland")]
+        if self.conn.is_none() {
+            let (names, _) = wayland::groups()?;
+            return wayland::select(index, names.get(index).ok_or("Layout no longer available")?);
+        }
         if integrated {
             agent(&self.display, &["select", id])?;
         } else {
             xkb::latch_lock_state(
-                &self.conn,
+                self.conn()?,
                 CORE,
                 Default::default(),
                 Default::default(),
@@ -151,12 +239,13 @@ impl Layouts {
     }
 }
 
-fn launch(display: &str, keyboard: bool) -> Result<()> {
+/// Starts another part of the desktop, such as `--keyway` or `--keyway --keyboard`.
+fn launch(display: &str, arguments: &[&str]) -> Result<()> {
     let mut command =
         Command::new(std::env::current_exe()?.with_file_name("hextk-desktop-session"));
-    command.arg("--keyway").env("DISPLAY", display);
-    if keyboard {
-        command.arg("--keyboard");
+    command.args(arguments);
+    if !display.is_empty() {
+        command.env("DISPLAY", display);
     }
     let mut child = command.spawn()?;
     std::thread::Builder::new()
@@ -167,11 +256,23 @@ fn launch(display: &str, keyboard: bool) -> Result<()> {
     Ok(())
 }
 
+fn language(config: &KeywayConfig) -> Language {
+    Language::current(config.interface_language.as_deref())
+}
+
+/// Checks passed over after a failed one, about a second.
+const RETRY_TICKS: u32 = 8;
+
 pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
-    let Ok(layouts) = Layouts::open(app.display.get_name()) else {
+    let display = (!app.display.is_wayland()).then(|| app.display.get_name().to_owned());
+    let open = move || match &display {
+        Some(name) => Layouts::open(name),
+        None => Layouts::open_sway(),
+    };
+    let Ok(layouts) = open() else {
         return Ok(());
     };
-    let layouts = Rc::new(layouts);
+    let layouts = Rc::new(std::cell::RefCell::new(Rc::new(layouts)));
     let button = Button::new("");
     button.widget().set_name(Some("keyway-switcher"))?;
     button.widget().set_no_show_all(true)?;
@@ -183,31 +284,56 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
         .get_accessible()?
         .set_name(Some("Switch keyboard layout"));
     row.pack_start(OwnedWidget::new(button.clone()), false, true, 0)?;
-    let update = |button: &Button, layouts: &Layouts| -> Result<()> {
+    let labels = std::cell::RefCell::new(None);
+    let theme = app.runtime.window_environment().icon_theme();
+    let cfg_mtime = std::cell::Cell::new(crate::keyway_config::config_mtime());
+    // The active layout's flag and code, such as PT-BR, as Keyway's own switcher shows it.
+    let update = move |button: &Button, layouts: &Layouts| -> Result<()> {
         let ids = layouts.ids()?;
         let enabled = ids.len() > 1;
         if enabled {
+            let config = KeywayConfig::load();
+            let show_flags = config.indicator_flags;
+            let language = language(&config);
+            let mut labels = labels.borrow_mut();
+            if labels.as_ref().is_none_or(|(known, _)| *known != language) {
+                *labels = Some((language, labels::Labels::load(language)));
+            }
+            let (_, names) = labels.as_ref().unwrap();
             let id = ids
                 .get(layouts.group()? as usize)
                 .ok_or("Unknown XKB group")?;
-            button.set_label(id.split('+').next().unwrap_or(id).to_uppercase())?;
+            let content = WidgetBox::new(BoxOrientation::Horizontal, 6);
+            if show_flags && let Some(flag) = names.flag(&theme, id) {
+                content.pack_start(OwnedWidget::new(flag), false, false, 0)?;
+            }
+            content.pack_start(
+                OwnedWidget::new(Label::new(&names.code(id))),
+                false,
+                false,
+                0,
+            )?;
+            content.widget().show_all()?;
+            button.set_child(Some(&OwnedWidget::new(content)))?;
             button
                 .widget()
-                .set_tooltip_text(Some(&format!("Keyboard layout · {id}")))?;
+                .set_tooltip_text(Some(&format!("Keyway · {}", names.name(id))))?;
         }
         button.widget().set_visible(enabled)?;
         Ok(())
     };
-    update(&button, &layouts)?;
+    update(&button, &layouts.borrow())?;
     let anchor = button.downgrade();
     let weak = Rc::downgrade(app);
     let state = layouts.clone();
     button.connect_clicked(move |_| {
         if let (Some(app), Some(button)) = (weak.upgrade(), anchor.upgrade()) {
-            app.report(popup(&app, &button, &state));
+            app.report(popup(&app, &button, &state.borrow().clone()));
         }
     })?;
     let anchor = button.downgrade();
+    let stale = std::cell::Cell::new(false);
+    let pause = std::cell::Cell::new(0);
     app.session_application
         .main_loop()
         .timeout_add(120, move || {
@@ -217,12 +343,30 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
             if button.widget().is_destroyed() {
                 return false;
             }
-            match layouts.changed() {
-                Ok(true) => {
-                    let _ = update(&button, &layouts);
-                }
-                Ok(false) => (),
-                Err(_) => return false,
+            let now_mtime = crate::keyway_config::config_mtime();
+            let config_changed = now_mtime != cfg_mtime.get();
+            if config_changed {
+                cfg_mtime.set(now_mtime);
+            }
+            stale.set(stale.get() || config_changed);
+            if pause.get() > 0 {
+                pause.set(pause.get() - 1);
+                return true;
+            }
+            // A late reply or a lost connection must not leave an old layout on the panel.
+            let current = layouts.borrow().clone();
+            let drawn = match current.changed() {
+                Ok(changed) if !changed && !stale.get() => return true,
+                Ok(_) => update(&button, &current),
+                Err(_) => open().and_then(|fresh| {
+                    let fresh = Rc::new(fresh);
+                    layouts.replace(fresh.clone());
+                    update(&button, &fresh)
+                }),
+            };
+            stale.set(drawn.is_err());
+            if drawn.is_err() {
+                pause.set(RETRY_TICKS);
             }
             true
         })?;
@@ -242,45 +386,56 @@ fn popup(app: &Rc<App>, button: &Button, layouts: &Rc<Layouts>) -> Result<()> {
     }
     let menu = Menu::new(&app.menus)?;
     let active = layouts.group()? as usize;
-    let snapshot = agent(&layouts.display, &[]).ok();
-    let integrated = snapshot.is_some();
-    for (i, id) in ids.into_iter().enumerate() {
-        let label = snapshot
-            .as_ref()
-            .and_then(|s| {
-                s["sources"]
-                    .as_array()?
-                    .iter()
-                    .find(|source| source["id"] == id)?["name"]
-                    .as_str()
-            })
-            .unwrap_or(&id);
-        let item = MenuItem::new_with_label(&format!(
-            "{}  {label}",
-            if i == active { "✓" } else { "  " }
-        ))?;
-        let layouts = layouts.clone();
+    let integrated = agent(&layouts.display, &[]).is_ok();
+    let config = KeywayConfig::load();
+    let language = language(&config);
+    let names = labels::Labels::load(language);
+    let theme = app.runtime.window_environment().icon_theme();
+    let on_activate = |item: &MenuItem, action: Box<dyn Fn() -> Result<()>>| {
         let weak = Rc::downgrade(app);
         item.connect_activate(move |_| {
             if let Some(app) = weak.upgrade() {
-                app.report(layouts.select(&id, integrated));
+                app.report(action());
             }
         });
+    };
+    for (i, id) in ids.into_iter().enumerate() {
+        // With flags on, a layout without one keeps an empty space, so the names line up.
+        let flag = config
+            .indicator_flags
+            .then(|| names.flag(&theme, &id).unwrap_or_default());
+        let item = menu_choice(&theme, flag, &names.name(&id), i == active)?;
+        let layouts = layouts.clone();
+        on_activate(&item, Box::new(move || layouts.select(&id, integrated)));
         menu.shell().append(&item)?;
     }
     menu.shell()
         .append(&hextk::menu::SeparatorMenuItem::new()?.menu_item())?;
-    for (title, keyboard) in [("On-screen keyboard", true), ("Keyboard settings…", false)] {
-        let item = MenuItem::new_with_label(title)?;
+    let open = |message, arguments: &'static [&'static str]| -> Result<()> {
+        let item = menu_row(None, text(language, message), None)?;
         let display = layouts.display.clone();
-        let weak = Rc::downgrade(app);
-        item.connect_activate(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.report(launch(&display, keyboard));
-            }
-        });
-        menu.shell().append(&item)?;
+        on_activate(&item, Box::new(move || launch(&display, arguments)));
+        Ok(menu.shell().append(&item)?)
+    };
+    open(Message::MenuKeyboard, &["--keyway", "--keyboard"])?;
+    let languages = Menu::new(&app.menus)?;
+    for (known, name) in Language::ALL {
+        let item = menu_choice(&theme, None, name, known == language)?;
+        on_activate(
+            &item,
+            Box::new(move || {
+                let mut config = KeywayConfig::load();
+                config.interface_language = Some(known.tag().into());
+                Ok(config.save()?)
+            }),
+        );
+        languages.shell().append(&item)?;
     }
+    languages.widget().show_all()?;
+    let item = MenuItem::new_with_label(text(language, Message::MenuLanguage))?;
+    item.set_submenu(Some(&languages))?;
+    menu.shell().append(&item)?;
+    open(Message::MenuSettings, &["--keyway"])?;
     menu.widget().show_all()?;
     menu.popup_at_widget(
         button.widget(),
@@ -290,6 +445,46 @@ fn popup(app: &Rc<App>, button: &Button, layouts: &Rc<Layouts>) -> Result<()> {
     app.plugin_menus.borrow_mut().push(menu);
     Ok(())
 }
+
+/// A menu row with an optional picture before its text and an optional mark at the far edge.
+fn menu_row(flag: Option<Image>, label: &str, mark: Option<Image>) -> Result<MenuItem> {
+    let row = WidgetBox::new(BoxOrientation::Horizontal, 8);
+    if let Some(flag) = flag {
+        flag.widget().set_size_request(24, 18)?;
+        row.pack_start(OwnedWidget::new(flag), false, false, 0)?;
+    }
+    let caption = Label::new(label);
+    caption.set_xalign(0.)?;
+    row.pack_start(OwnedWidget::new(caption), true, true, 0)?;
+    if let Some(mark) = mark {
+        mark.widget().set_margins(WidgetMargins {
+            left: 12,
+            ..Default::default()
+        })?;
+        row.pack_start(OwnedWidget::new(mark), false, false, 0)?;
+    }
+    let item = MenuItem::new()?;
+    item.button().set_child(Some(&OwnedWidget::new(row)))?;
+    item.widget().get_accessible()?.set_name(Some(label));
+    Ok(item)
+}
+
+/// A row of a group in which one is chosen, marked as a radio button is.
+fn menu_choice(
+    theme: &IconTheme,
+    flag: Option<Image>,
+    label: &str,
+    chosen: bool,
+) -> Result<MenuItem> {
+    let icon = if chosen {
+        "radio-checked-symbolic"
+    } else {
+        "radio-symbolic"
+    };
+    let mark = Image::new_from_icon_name(Some(icon), IconSize::MENU, Rc::new(theme.clone()))?;
+    menu_row(flag, label, Some(mark))
+}
+
 use std::{sync::Arc, time::Duration};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const STYLE: &str = r#"
@@ -304,249 +499,49 @@ button.active, button.save {background-color:#992f63;color:#ffffff;border-color:
 button.active:hover, button.save:hover {background-color:#ad3e76;}
 entry:focus,button:focus {border-color:#af5182;}
 "#;
-fn add(
-    parent: &WidgetBox,
-    child: OwnedWidget,
-    height: i32,
-    class: &str,
-    style: &Arc<CssStylesheet>,
-) -> Result<()> {
-    let w = child.widget_state();
-    let ctx = w.get_style_context()?;
-    ctx.add_provider(style.clone());
-    if !class.is_empty() {
-        ctx.add_class(class)?;
-    }
-    w.set_size_request(-1, height)?;
-    parent.pack_start(child, false, true, 0)?;
-    Ok(())
-}
-fn caption(
-    parent: &WidgetBox,
-    text: &str,
-    height: i32,
-    class: &str,
-    style: &Arc<CssStylesheet>,
-) -> Result<Label> {
-    let label = Label::new(text);
-    label.set_xalign(0.)?;
-    add(
-        parent,
-        OwnedWidget::new(label.clone()),
-        height,
-        class,
-        style,
-    )?;
-    Ok(label)
-}
 #[cfg(feature = "native-wayland")]
 #[path = "keyway_wayland.rs"]
 mod wayland;
 pub fn command(options: &[String]) -> Result<()> {
+    let is_wayland = std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland")
+        || (std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_some());
     #[cfg(feature = "native-wayland")]
-    if std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland")
-        || (std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_some())
+    if is_wayland
+        && options
+            .iter()
+            .any(|s| matches!(s.as_str(), "--bar" | "--keyboard"))
     {
         return wayland::run(options);
     }
-    let display = std::env::var("DISPLAY")?;
-    let layouts = Rc::new(Layouts::open(&display)?);
-    if std::env::var_os("HEXTK_GPU").is_none()
-        && !layouts.conn.query_extension(b"DRI3")?.reply()?.present
-    {
-        hextk::gpu::set_gpu_preference(hextk::gpu::GpuPreference::Cpu);
-    }
+    let (display, layouts) = if is_wayland {
+        (String::new(), Rc::new(Layouts::open_sway()?))
+    } else {
+        let display = std::env::var("DISPLAY")?;
+        let layouts = Rc::new(Layouts::open(&display)?);
+        if std::env::var_os("HEXTK_GPU").is_none()
+            && !layouts.conn()?.query_extension(b"DRI3")?.reply()?.present
+        {
+            hextk::gpu::set_gpu_preference(hextk::gpu::GpuPreference::Cpu);
+        }
+        (display, layouts)
+    };
     let manager = GdkNativeDisplayManager::new();
     let runtime = ApplicationRuntime::with_display_manager(&manager);
-    let compact = options.iter().any(|s| s == "--switcher");
     let mut args = std::env::args().take(1).collect();
-    if !runtime.context().wait_future(
-        GtkInitialization::new(&runtime).init_check(&mut args),
-        Duration::from_secs(8),
-    )? {
+    let initialization = GtkInitialization::new(&runtime);
+    if !runtime
+        .context()
+        .wait_future(initialization.init_check(&mut args), Duration::from_secs(8))?
+    {
         return Err("Hexface display unavailable".into());
     }
     if options.iter().any(|s| s == "--keyboard") {
         return virtual_keyboard::run(&runtime, layouts);
     }
-    let window = Window::with_environment(&runtime.window_environment())?;
-    let main_loop = runtime.main_loop();
-    window.set_title(Some("Keyway — Hexface"))?;
-    let style = Arc::new(CssStylesheet::parse(STYLE, 600)?);
-    window
-        .widget()
-        .get_style_context()?
-        .add_provider(style.clone());
-    let root = WidgetBox::new(BoxOrientation::Vertical, 10);
-    root.widget().set_margins(WidgetMargins {
-        left: 24,
-        right: 24,
-        top: 20,
-        bottom: 20,
-    })?;
-    root.widget()
-        .get_style_context()?
-        .add_provider(style.clone());
-
-    let snapshot = agent(&display, &[]).ok();
-    let ids = layouts.ids()?;
-    let count = ids.len();
-    let active = layouts.group()? as usize;
-    window.set_default_size(486, if compact { 210 } else { 370 } + count as i32 * 54)?;
-    caption(&root, "Keyboard layouts", 36, "title", &style)?;
-    let message = Label::new("");
-    message.set_xalign(0.)?;
-    let mut buttons = Vec::new();
-    for (i, id) in ids.iter().enumerate() {
-        let name = snapshot
-            .as_ref()
-            .and_then(|s| {
-                s["sources"]
-                    .as_array()?
-                    .iter()
-                    .find(|row| row["id"] == *id)?["name"]
-                    .as_str()
-            })
-            .unwrap_or(id);
-        let button = Button::new(name);
-        let status = message.clone();
-        let (source, layouts, integrated, quit) = (
-            id.clone(),
-            layouts.clone(),
-            snapshot.is_some(),
-            main_loop.clone(),
-        );
-        button.connect_clicked(move |_| match layouts.select(&source, integrated) {
-            Ok(()) if compact => quit.main_quit(),
-            Ok(()) => (),
-            Err(e) => {
-                let _ = status.set_text(e.to_string());
-            }
-        })?;
-        buttons.push(button.widget().get_style_context()?);
-        add(
-            &root,
-            OwnedWidget::new(button),
-            44,
-            if i == active { "active" } else { "" },
-            &style,
-        )?;
-    }
-    let status = message.clone();
-    main_loop.timeout_add(150, move || {
-        if layouts.changed().unwrap_or(false) {
-            if layouts.ids().ok().as_ref() != Some(&ids) {
-                let _ = status.set_text("Layouts changed. Reopen to refresh.");
-            } else if let Ok(group) = layouts.group() {
-                for (i, ctx) in buttons.iter().enumerate() {
-                    if i == group as usize {
-                        let _ = ctx.add_class("active");
-                    } else {
-                        ctx.remove_class("active");
-                    }
-                }
-            }
-        }
-        true
-    })?;
-    let keyboard = Button::new("On-screen keyboard");
-    let target = display.clone();
-    let status = message.clone();
-    keyboard.connect_clicked(move |_| {
-        if let Err(e) = launch(&target, true) {
-            let _ = status.set_text(e.to_string());
-        }
-    })?;
-    add(&root, OwnedWidget::new(keyboard), 42, "", &style)?;
-    if compact {
-        let options = Button::new("Keyboard settings…");
-        let quit = main_loop.clone();
-        options.connect_clicked(move |_| {
-            if launch(&display, false).is_ok() {
-                quit.main_quit()
-            }
-        })?;
-        add(&root, OwnedWidget::new(options), 42, "", &style)?;
-        add(&root, OwnedWidget::new(message), 28, "note", &style)?;
-    } else if let Some(config) = snapshot {
-        caption(&root, "Switching shortcuts", 28, "section", &style)?;
-        let field = |title: &str, value: String| -> Result<Entry> {
-            let line = WidgetBox::new(BoxOrientation::Horizontal, 12);
-            let name = Label::new(title);
-            name.set_xalign(0.)?;
-            name.widget().set_size_request(166, 40)?;
-            name.widget()
-                .get_style_context()?
-                .add_provider(style.clone());
-            line.pack_start(OwnedWidget::new(name), false, true, 0)?;
-            let entry = Entry::new(&value)?;
-            entry
-                .widget()
-                .get_style_context()?
-                .add_provider(style.clone());
-            line.pack_start(OwnedWidget::new(entry.clone()), true, true, 0)?;
-            add(&root, OwnedWidget::new(line), 40, "", &style)?;
-            Ok(entry)
-        };
-        let next = field(
-            "Next layout",
-            config["next"].as_str().unwrap_or_default().into(),
-        )?;
-        let previous = field(
-            "Previous layout",
-            config["previous"].as_str().unwrap_or_default().into(),
-        )?;
-        message.set_text("Leave Previous layout empty to disable its shortcut.")?;
-        message.set_line_wrap(true)?;
-        add(&root, OwnedWidget::new(message.clone()), 38, "note", &style)?;
-        let row = WidgetBox::new(BoxOrientation::Horizontal, 12);
-        let close = Button::new("Close");
-        let quit = main_loop.clone();
-        close.connect_clicked(move |_| quit.main_quit())?;
-        let save = Button::new("Save shortcuts");
-        save.connect_clicked(move |_| {
-            let result = (|| -> Result<()> {
-                agent(
-                    &display,
-                    &["shortcuts", &next.get_text()?, &previous.get_text()?],
-                )?;
-                Ok(())
-            })();
-            let _ = message.set_text(match result {
-                Ok(()) => "Shortcuts saved.".into(),
-                Err(e) => e.to_string(),
-            });
-        })?;
-        for (button, class) in [(close, "secondary"), (save, "save")] {
-            let ctx = button.widget().get_style_context()?;
-            ctx.add_provider(style.clone());
-            ctx.add_class(class)?;
-            row.pack_start(OwnedWidget::new(button), true, true, 0)?;
-        }
-        add(&root, OwnedWidget::new(row), 44, "", &style)?;
-    } else {
-        caption(
-            &root,
-            "Install a Keyway version with desktop-v1 to edit shortcuts.",
-            46,
-            "note",
-            &style,
-        )?;
-    }
-    let scroll = hextk::ScrolledWindow::new()?;
-    scroll.set_child(Some(OwnedWidget::new(root)))?;
-    window.set_child(Some(&OwnedWidget::new(scroll)))?;
-    let quit = main_loop.clone();
-    window.widget().connect_changed(move |change| {
-        if matches!(change, hextk::widget::WidgetChange::Destroyed) {
-            quit.main_quit();
-        }
-    })?;
-    window.widget().show_all()?;
-    if let Some(err) = window.take_native_error() {
-        return Err(err.into());
-    }
-    main_loop.main()?;
-    window.widget().destroy();
-    Ok(())
+    settings::run(
+        &runtime,
+        &initialization.style_environment(),
+        display,
+        layouts,
+    )
 }

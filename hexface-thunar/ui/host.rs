@@ -14,6 +14,8 @@ struct Host {
     restore: bool,
     quit: bool,
     next: u64,
+    /// Every window up to this registration has to close.
+    closing: u64,
 }
 thread_local! {static HOST:RefCell<Host>=RefCell::new(Host::default());}
 pub(super) struct Registration(pub(super) u64);
@@ -33,6 +35,11 @@ impl Drop for Registration {
         });
     }
 }
+/// Closes the windows that are open now. The file service stays.
+pub(super) fn close_all() {
+    HOST.with_borrow_mut(|h| h.closing = h.next);
+}
+
 pub fn launch(o: Options, trash: bool) -> Result<()> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -259,6 +266,8 @@ impl View {
             }
             if h.quit {
                 self.work.tabs.clear()
+            } else if self.registration.0 <= h.closing {
+                self.window_action = Some(crate::WindowControlRequest::Close);
             }
         });
         if self.work.tabs.is_empty() {

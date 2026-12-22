@@ -135,37 +135,38 @@ fn group_placements_preserve_offsets_reject_collisions_and_keep_input_unchanged(
     };
     let selected = vec![item(1, 0, 0), item(2, 1, 0)];
     let before = selected.clone();
-    let map = dnd::placement(&selected, 1, &grid, (Cell { row: 2, col: 2 }, 0), &[]).unwrap();
-    assert_eq!(
-        map,
-        BTreeMap::from([(1, Cell { row: 2, col: 2 }), (2, Cell { row: 3, col: 2 })])
-    );
-    assert!(
-        dnd::placement(
-            &selected,
-            1,
-            &grid,
-            (Cell { row: 2, col: 2 }, 0),
-            &[item(3, 3, 2)]
-        )
-        .is_err()
-    );
-    assert!(
-        dnd::placement(
-            &selected,
-            1,
-            &grid,
-            (
-                Cell {
-                    row: grid.rows - 1,
-                    col: 0
-                },
-                0
-            ),
-            &[]
-        )
-        .is_err()
-    );
+    let cell = |row, col| Cell { row, col };
+    let place = |corner, others: &[dnd::Icon]| {
+        dnd::placement(&selected, 1, &grid, corner, others).unwrap()
+    };
+    let [x, y] = grid.origin(cell(2, 2));
+    // Anywhere near a cell counts as that cell, also in the gaps between them.
+    for shift in [-20, 0, 20] {
+        assert_eq!(
+            place([x + shift, y - shift], &[]),
+            BTreeMap::from([(1, cell(2, 2)), (2, cell(3, 2))])
+        );
+    }
+    // Icons already there stay, and the dropped one takes the nearest free place.
+    let crowded = place([x, y], &[item(3, 3, 2)]);
+    assert_eq!(crowded[&1], cell(2, 2));
+    assert_ne!(crowded[&2], cell(3, 2));
+    let [left, top] = grid.origin(crowded[&2]);
+    let [near, below] = grid.origin(cell(3, 2));
+    let pitch = i64::from(grid.slot[0] + grid.gap[0]).max(i64::from(grid.slot[1] + grid.gap[1]));
+    assert!(i64::from((left - near).abs() + (top - below).abs()) <= pitch);
+    // A group let go beyond the edge still lands on the desktop.
+    let edge = place(grid.origin(cell(grid.rows - 1, 0)), &[]);
+    assert_eq!(edge[&1], cell(grid.rows - 1, 0));
+    assert!(edge[&2].row < grid.rows && edge[&2] != edge[&1]);
+    // No room at all is the one reason to refuse.
+    let full: Vec<_> = grid
+        .cells()
+        .iter()
+        .enumerate()
+        .map(|(n, c)| item(n as u64 + 10, c.row, c.col))
+        .collect();
+    assert!(dnd::placement(&selected, 1, &grid, [x, y], &full).is_err());
     assert_eq!(selected, before);
     assert!(dnd::cell_at(&grid, [0.0, 0.0]).is_none());
     assert!(dnd::cell_at(&grid, [f64::NAN, 0.0]).is_none());

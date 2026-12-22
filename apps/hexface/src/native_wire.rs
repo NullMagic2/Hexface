@@ -10,6 +10,7 @@ use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 pub(crate) const IO_TIMEOUT: Duration = Duration::from_secs(2);
 pub(crate) const HEADER: usize = 32;
+const MAX_BATCH: usize = 16 * 1024;
 const PACKET_SEQUENCE: usize = 2;
 const PACKET_LENGTH: usize = 4;
 const PACKET_REPLY: u8 = 1;
@@ -86,6 +87,8 @@ pub(crate) fn put32(bytes: &mut Vec<u8>, value: u32) {
 pub(crate) struct NativeWire {
     pub(crate) stream: UnixStream,
     pub(crate) captured_events: Option<Vec<Vec<u8>>>,
+    /// Requests held back until the next reply or `flush`, for callers that send many.
+    pub(crate) batch: Option<Vec<u8>>,
     sequence: u64,
     pub(crate) root: u32,
     pub(crate) visual: u32,
@@ -93,6 +96,8 @@ pub(crate) struct NativeWire {
     pub(crate) minimum_keycode: u8,
     pub(crate) maximum_keycode: u8,
     pub(crate) screen: u16,
+    /// Screen size from the connection setup, which the server keeps current.
+    pub(crate) screen_mm: (u16, u16),
     pub(crate) resource_base: u32,
     pub(crate) resource_mask: u32,
     maximum_request: usize,
@@ -114,12 +119,18 @@ impl NativeWire {
         let this = Self {
             stream,
             captured_events: None,
+            batch: None,
             sequence: sdk
                 .request_serial_snapshot()
                 .map_err(io::Error::other)?
                 .next_sequence()
                 - 1,
             root: sdk.screen().root,
+            screen_mm: sdk
+                .setup()
+                .screen_metadata
+                .get(usize::from(native.screen))
+                .map_or((0, 0), |screen| (screen.width_mm, screen.height_mm)),
             visual: sdk.screen().visual.id,
             depth: sdk.screen().visual.depth,
             minimum_keycode: sdk.setup().minimum_keycode,
@@ -150,11 +161,36 @@ impl NativeWire {
         );
         data.extend(body);
         self.sequence += 1;
-        if let Err(error) = self.stream.write_all(&data) {
-            let _ = self.stream.shutdown(std::net::Shutdown::Both);
-            return Err(error);
+        match &mut self.batch {
+            Some(batch) => {
+                batch.extend(data);
+                if batch.len() >= MAX_BATCH {
+                    self.flush()?;
+                }
+            }
+            None => self.write(&data)?,
         }
         Ok(self.sequence as u16)
+    }
+
+    pub(crate) fn flush(&mut self) -> io::Result<()> {
+        let Some(mut batch) = self.batch.take() else {
+            return Ok(());
+        };
+        let result = if batch.is_empty() {
+            Ok(())
+        } else {
+            self.write(&batch)
+        };
+        batch.clear();
+        self.batch = Some(batch);
+        result
+    }
+
+    fn write(&mut self, data: &[u8]) -> io::Result<()> {
+        self.stream.write_all(data).inspect_err(|_| {
+            let _ = self.stream.shutdown(std::net::Shutdown::Both);
+        })
     }
 
     pub(crate) fn request(&mut self, major: u8, minor: u8, body: Vec<u8>) -> io::Result<Reply> {
@@ -167,6 +203,7 @@ impl NativeWire {
     }
 
     pub(crate) fn reply(&mut self, wanted: u16) -> io::Result<Reply> {
+        self.flush()?;
         let deadline = self
             .batch_deadline
             .unwrap_or(Instant::now() + IO_TIMEOUT)

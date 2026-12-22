@@ -9,7 +9,7 @@ pub mod window_placement;
 pub mod wm_session;
 pub mod workarea;
 pub use manager::{key_modifiers, run, run_managed, run_on, run_with_services};
-mod title;
+pub mod title_bar;
 
 /// Logical pixels, before per-output scaling.
 pub use hexface_display::pointer::DEFAULT_CURSOR_SIZE;

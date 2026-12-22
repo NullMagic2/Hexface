@@ -14,7 +14,7 @@ use crate::{
     desktop_bus::DesktopBusConnection,
     wayland::{
         Client,
-        data_device::{COPY, DataEvent, DataReceipt, MOVE, Offer, Transfer},
+        data_device::{COPY, DataEvent, DataReceipt, DragIcon, MOVE, Offer, Transfer},
         input::InputReceipt,
     },
 };
@@ -36,6 +36,18 @@ fn bad(message: impl ToString) -> io::Error {
     io::Error::other(message.to_string())
 }
 
+fn representations(offer: &clipboard::Offer) -> io::Result<BTreeMap<String, Vec<u8>>> {
+    let mut mime = BTreeMap::new();
+    for (name, kind) in [
+        (clipboard::COPIED, clipboard::COPIED),
+        (clipboard::URI_LIST, clipboard::URI_LIST),
+        ("text/plain;charset=utf-8", clipboard::UTF8),
+    ] {
+        mime.insert(name.into(), offer.representation(kind)?);
+    }
+    Ok(mime)
+}
+
 struct ReadOffer {
     transfer: Transfer,
     mime: String,
@@ -48,7 +60,8 @@ pub struct NativeTransfers {
     worker: Worker,
     job: Option<DataReceipt>,
     valid: Arc<AtomicBool>,
-    destination: BTreeMap<u32, (Offer, Target)>,
+    /// What each seat hovers; no target means a place on the desktop itself.
+    destination: BTreeMap<u32, (Offer, Option<Target>)>,
     consumed: Vec<DataReceipt>,
     owned: BTreeMap<u32, (u32, clipboard::Offer)>,
     pub state: String,
@@ -82,38 +95,53 @@ impl NativeTransfers {
         receipt: &InputReceipt,
         targets: Vec<Target>,
         cut: bool,
-        drag: bool,
     ) -> io::Result<()> {
         let offer = clipboard::Offer::new(targets, cut)?;
-        let mime = BTreeMap::from([
-            (
-                clipboard::COPIED.into(),
-                offer.representation(clipboard::COPIED)?,
-            ),
-            (
-                clipboard::URI_LIST.into(),
-                offer.representation(clipboard::URI_LIST)?,
-            ),
-            (
-                "text/plain;charset=utf-8".into(),
-                offer.representation(clipboard::UTF8)?,
-            ),
-        ]);
-        let source = if drag {
-            client.start_drag(receipt, mime)?
-        } else {
-            client.set_selection(receipt, mime)?
-        };
+        let source = client.set_selection(receipt, representations(&offer)?)?;
         self.owned.insert(receipt.seat(), (source, offer));
-        self.state = if drag {
-            "dragging"
-        } else if cut {
-            "cut"
-        } else {
-            "copied"
-        }
-        .into();
+        self.state = if cut { "cut" } else { "copied" }.into();
         self.error = None;
+        Ok(())
+    }
+
+    /// Start dragging icons. Returns the drag's identity and whether folders can take
+    /// them; icons that are no plain files, such as the trash, only move about.
+    pub fn drag(
+        &mut self,
+        client: &mut Client,
+        receipt: &InputReceipt,
+        targets: Vec<Target>,
+        icon: Option<DragIcon>,
+    ) -> io::Result<(u32, bool)> {
+        let mut mime = BTreeMap::from([(dnd::INTERNAL.into(), vec![])]);
+        let offer = clipboard::Offer::new(targets, false).ok();
+        if let Some(offer) = &offer {
+            mime.extend(representations(offer)?);
+        }
+        let source = client.start_drag_with_icon(receipt, mime, icon)?;
+        let files = offer.is_some();
+        if let Some(offer) = offer {
+            self.owned.insert(receipt.seat(), (source, offer));
+        }
+        self.state = "dragging".into();
+        self.error = None;
+        Ok((source, files))
+    }
+
+    /// Accept a drag that this desktop finishes itself, without any file transfer.
+    pub fn hold(&mut self, client: &mut Client, offer: &Offer) -> io::Result<()> {
+        client.accept_drag(&offer.receipt, dnd::INTERNAL, MOVE)?;
+        self.destination
+            .insert(offer.receipt.seat(), (offer.clone(), None));
+        Ok(())
+    }
+
+    pub fn finish(&mut self, client: &mut Client, offer: &Offer) -> io::Result<()> {
+        self.destination.remove(&offer.receipt.seat());
+        if client.finish_drop(&offer.receipt).is_err() {
+            client.cancel_offer(&offer.receipt)?;
+        }
+        self.state = "completed".into();
         Ok(())
     }
 
@@ -160,7 +188,7 @@ impl NativeTransfers {
             };
             client.accept_drag(&offer.receipt, clipboard::URI_LIST, action)?;
             self.destination
-                .insert(offer.receipt.seat(), (offer.clone(), destination));
+                .insert(offer.receipt.seat(), (offer.clone(), Some(destination)));
             Ok(())
         })();
         if result.is_err() {
@@ -174,10 +202,9 @@ impl NativeTransfers {
     }
 
     pub fn validate_destination(&self, seat: u32, target: &Target) -> io::Result<()> {
-        let (_, old) = self
-            .destination
-            .get(&seat)
-            .ok_or_else(|| bad("Native drop has no current hover destination"))?;
+        let Some((_, Some(old))) = self.destination.get(&seat) else {
+            return Err(bad("Native drop has no current hover destination"));
+        };
         old.current()?;
         target.current()?;
         if old.uri != target.uri || old.path != target.path {
@@ -201,6 +228,7 @@ impl NativeTransfers {
                 let (admitted, destination) = self
                     .destination
                     .remove(&offer.receipt.seat())
+                    .and_then(|(offer, target)| Some((offer, target?)))
                     .ok_or_else(|| bad("Drop has no admitted destination"))?;
                 if admitted.receipt != offer.receipt {
                     return Err(bad("Drop destination receipt changed"));

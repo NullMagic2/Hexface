@@ -422,6 +422,13 @@ enum ClientLayer {
     Fullscreen,
 }
 
+fn covers_rect(bounds: PixelRect, target: PixelRect) -> bool {
+    bounds.x() <= target.x()
+        && bounds.y() <= target.y()
+        && bounds.right() >= target.right()
+        && bounds.bottom() >= target.bottom()
+}
+
 struct Client {
     window: X11PeerWindow,
     frame: X11Window,
@@ -1768,7 +1775,9 @@ impl DesktopWindowManager {
         } else {
             bounds
         };
-        let bounds = if automatic_place {
+        let bounds = if dock || desktop || (!decorated && covers_rect(bounds, output.bounds)) {
+            bounds
+        } else if automatic_place {
             let (mode, ratio) = self.preferences.placement.expect("Configured placement");
             let obstacles = self
                 .clients
@@ -1805,8 +1814,6 @@ impl DesktopWindowManager {
                     &obstacles,
                 ))
             }
-        } else if dock || desktop {
-            bounds
         } else {
             extents.inner(position_frame(
                 extents.outer(bounds),
@@ -2119,6 +2126,7 @@ impl DesktopWindowManager {
             } else if !client.dock
                 && !client.desktop
                 && self.drag.is_none_or(|drag| drag.client != id)
+                && !(!client.decorated && covers_rect(client.bounds, output.bounds))
             {
                 // A monitor change recomputes physical borders; clients retain physical sizes.
                 // Client toolkits follow scale independently, without a second WM size writer.
@@ -2174,6 +2182,9 @@ impl DesktopWindowManager {
             if visible != client.mapped {
                 if visible {
                     self.connection.map_window(client.frame)?;
+                    // Mapping raises the frame to the top of the X11 stack; force the next
+                    // restack() to restore true layer order even if the logical order is unchanged.
+                    self.published.remove(b"_NET_CLIENT_LIST_STACKING".as_slice());
                 } else {
                     self.connection
                         .window_core_operation(client.frame, X11CoreWindowOperation::Unmap)?;
@@ -2861,10 +2872,20 @@ impl DesktopWindowManager {
         self.restack()
     }
 
+    fn is_fullscreen_client(&self, c: &Client) -> bool {
+        c.fullscreen
+            || (!c.dock
+                && !c.desktop
+                && !c.decorated
+                && !c.horizontal
+                && !c.vertical
+                && covers_rect(c.bounds, self.output_for(c.bounds).bounds))
+    }
+
     fn client_layer(&self, c: &Client) -> ClientLayer {
         if c.desktop {
             ClientLayer::Desktop
-        } else if c.fullscreen
+        } else if self.is_fullscreen_client(c)
             && self.active.is_some_and(|a| {
                 a == c.window.id() || self.groups.ancestors(a).contains(&c.window.id())
             })

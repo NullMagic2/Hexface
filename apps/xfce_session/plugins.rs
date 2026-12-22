@@ -974,6 +974,17 @@ impl App {
         Ok(())
     }
 
+    pub(super) fn close_calendars(&self, keep: impl Fn(u64) -> bool) {
+        let calendars = std::mem::take(&mut self.clock.borrow_mut().calendars);
+        let (kept, closed): (Vec<_>, Vec<_>) = calendars.into_iter().partition(|c| keep(c.id));
+        self.clock.borrow_mut().calendars.extend(kept);
+        for window in closed.iter().filter_map(|c| c.window.upgrade()) {
+            if !closed_window(&window) {
+                window.widget().destroy();
+            }
+        }
+    }
+
     pub(super) fn plugin_calendar(self: &Rc<Self>, id: u64) -> Result<()> {
         let existing = {
             let mut host = self.clock.borrow_mut();
@@ -1027,7 +1038,7 @@ impl App {
         window.set_title(Some(&format!("Calendar — {DESKTOP_SESSION_NAME}")))?;
         window.request_decorated(false)?;
         window.set_default_size(CALENDAR_EDGE as i32, CALENDAR_EDGE as i32)?;
-        window.set_child(Some(&OwnedWidget::new(root)))?;
+        window.set_child(Some(&OwnedWidget::new(root.clone())))?;
         let weak = window.downgrade();
         window.widget().connect_specific_event(
             hex_toolkit::widget::WidgetEventKind::KeyPress,
@@ -1042,17 +1053,13 @@ impl App {
                 }
             },
         )?;
-        window.widget().show_all()?;
+        let popup = self.display.is_wayland() && anchor.is_some();
+        if popup {
+            root.widget().show_all()?;
+        } else {
+            window.widget().show_all()?;
+        }
         if let Some((anchor, monitor)) = anchor {
-            let native = window
-                .widget()
-                .get_window()
-                .ok_or("Calendar native window missing")?;
-            native.set_scale_factor(monitor.scale)?;
-            self.runtime.context().wait_future(
-                native.set_type_hint(hex_toolkit::gdk_window::GdkWindowTypeHint::PopupMenu),
-                NATIVE_TIMEOUT,
-            )??;
             let width = monitor
                 .scale
                 .snap_edge(CALENDAR_EDGE)?
@@ -1072,18 +1079,33 @@ impl App {
             } else {
                 (anchor.y() - height).max(monitor.native_bounds.y())
             };
-            self.runtime.context().wait_future(
-                window
-                    .native_adapter()
-                    .ok_or("Calendar native adapter missing")?
-                    .set_physical_bounds(Some(hex_toolkit::geometry::PixelRect::new(
-                        x,
-                        y,
-                        width as u32,
-                        height as u32,
-                    )?)),
-                NATIVE_TIMEOUT,
-            )??;
+            let bounds = hex_toolkit::geometry::PixelRect::new(x, y, width as u32, height as u32)?;
+            if popup {
+                let placement = hex_toolkit::desktop_panel::layout::PanelPlacement {
+                    bounds: monitor.native_bounds,
+                    region: monitor.native_bounds,
+                    output: monitor.plug_name.clone(),
+                    scale: monitor.scale,
+                };
+                self.show_panel_popup(&window, &placement, bounds)?;
+            } else {
+                let native = window
+                    .widget()
+                    .get_window()
+                    .ok_or("Calendar native window missing")?;
+                native.set_scale_factor(monitor.scale)?;
+                self.runtime.context().wait_future(
+                    native.set_type_hint(hex_toolkit::gdk_window::GdkWindowTypeHint::PopupMenu),
+                    NATIVE_TIMEOUT,
+                )??;
+                self.runtime.context().wait_future(
+                    window
+                        .native_adapter()
+                        .ok_or("Calendar native adapter missing")?
+                        .set_physical_bounds(Some(bounds)),
+                    NATIVE_TIMEOUT,
+                )??;
+            }
         }
         self.clock.borrow_mut().calendars.push(CalendarBinding {
             id,

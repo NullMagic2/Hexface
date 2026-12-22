@@ -23,7 +23,9 @@ const DPI_UNIT: i32 = 1024;
 const DEFAULT_DPI: i32 = 96;
 const DPI_LOW: i32 = 50;
 const DPI_HIGH: i32 = 500;
-const TIMEOUT: Duration = Duration::from_secs(2);
+// A stalled graphics driver can hold the server for seconds. Losing this connection would
+// end the service, so wait it out.
+const TIMEOUT: Duration = Duration::from_secs(60);
 const EVENT_LIMIT: usize = 256;
 const RESOURCE_MAP: &[(&str, &str)] = &[
     ("Xft/Antialias", "Xft.antialias"),
@@ -290,6 +292,8 @@ pub struct SettingsPublisher {
     packet: SettingsPacket,
     lost: bool,
     display: String,
+    /// Exact desktop scale of the last publication, when every output agrees on one.
+    pub scale: Option<f64>,
 }
 
 impl SettingsPublisher {
@@ -376,6 +380,7 @@ impl SettingsPublisher {
             packet: SettingsPacket::default(),
             lost: false,
             display: display.into(),
+            scale: None,
         };
         result.check()?;
         let root = result
@@ -423,6 +428,7 @@ impl SettingsPublisher {
                     })
                     .then_some(first)
             });
+        self.scale = scale.map(|s| f64::from(s.numerator()) / f64::from(s.denominator()));
         let mut settings = match scale {
             Some(scale) => application_settings(values, scale)?,
             None => from_xfconf(values, self.screen_dpi())?,

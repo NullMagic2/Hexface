@@ -38,6 +38,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if session_arguments.first().is_some_and(|arg| arg == "--keyway") {
         return desktop::keyway::command(&session_arguments[1..]);
     }
+    if session_arguments.first().is_some_and(|arg| arg == "--snappy") {
+        return hexface::snappy::command(&session_arguments[1..]);
+    }
+    if alias.as_deref() == Some("hexface-portal") {
+        return hexface::portal::command(session_arguments);
+    }
     if let Some(result) = desktop::thunar::desktop_entry(&session_arguments) {
         return result;
     }

@@ -142,10 +142,14 @@ impl App {
         } else {
             host.notifier = None;
         }
-        let primary = trays
-            .iter()
-            .filter(|(_, _, s, _)| s.legacy)
-            .min_by_key(|(id, _, _, _)| *id);
+        let primary = (!self.display.is_wayland())
+            .then(|| {
+                trays
+                    .iter()
+                    .filter(|(_, _, s, _)| s.legacy)
+                    .min_by_key(|(id, _, _, _)| *id)
+            })
+            .flatten();
         if let Some((id, home, settings, monitor)) = primary {
             if host.legacy.is_none() {
                 match LegacyTray::connect(&self.display.get_name()) {
@@ -269,13 +273,14 @@ impl OutputSurfaces {
             let Some(root) = view.roots.get(id) else {
                 continue;
             };
-            root.set_orientation(
-                if self.layout.as_ref().is_none_or(|l| l.mode.horizontal()) {
-                    BoxOrientation::Horizontal
-                } else {
-                    BoxOrientation::Vertical
-                },
-            )?;
+            let orientation = if self.layout.as_ref().is_none_or(|l| l.mode.horizontal()) {
+                BoxOrientation::Horizontal
+            } else {
+                BoxOrientation::Vertical
+            };
+            if root.orientation() != orientation {
+                root.set_orientation(orientation)?;
+            }
             let edge = tray_edge(app, &self.panel_key, settings);
             if settings.notifier {
                 for item in snapshot.items.iter().filter(|i| i.status != "Passive") {

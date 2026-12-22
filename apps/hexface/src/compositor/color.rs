@@ -134,6 +134,10 @@ impl PixelFormat {
 pub(super) struct NativeFinal {
     client: ColorClient,
     randr: crate::display_modes::Randr,
+    display: String,
+    /// The outputs as last read; frames reuse them until the server reports a change.
+    outputs: Vec<LiveOutput>,
+    output_watch: crate::display_modes::OutputWatch,
     format: PixelFormat,
     pass: FinalPass,
     gc: Option<u32>,
@@ -146,6 +150,9 @@ impl NativeFinal {
         Ok(Self {
             client: ColorClient::connect(display, "compositor")?,
             randr: crate::display_modes::Randr::connect(display)?,
+            display: display.into(),
+            outputs: Vec::new(),
+            output_watch: crate::display_modes::OutputWatch::new(display),
             format: PixelFormat::new(x)?,
             pass: FinalPass::default(),
             gc: None,
@@ -174,8 +181,19 @@ impl NativeFinal {
     pub(super) fn set_owner(&mut self, owner: u32) {
         self.owner = owner;
     }
-    fn observe(&mut self, x: &mut X11Connection) -> io::Result<Vec<LiveOutput>> {
-        crate::color_policy::observe_outputs(x, &mut self.randr)
+    fn observe(&mut self, x: &mut X11Connection) -> io::Result<()> {
+        if self.output_watch.due() {
+            match crate::color_policy::observe_outputs(x, &mut self.randr) {
+                Ok(outputs) => self.outputs = outputs,
+                Err(e) => {
+                    self.output_watch.retry();
+                    // A failed read may leave this connection unusable.
+                    self.randr = crate::display_modes::Randr::connect(&self.display)?;
+                    return Err(e);
+                }
+            }
+        }
+        Ok(())
     }
     fn report(&mut self, x: &mut X11Connection, mut value: serde_json::Value) -> io::Result<()> {
         let name =
@@ -263,8 +281,8 @@ impl NativeFinal {
                 serde_json::json!({"version":crate::color_policy::VERSION,"state":"working-srgb","token":null,"capture_stage":COLOR_CAPTURE_STAGE,"cache":self.cache_receipt()}),
             ));
         };
-        let live = self.observe(x)?;
-        if !snapshot.matches_outputs(&live) {
+        self.observe(x)?;
+        if !snapshot.matches_outputs(&self.outputs) {
             return Err(io::Error::other(
                 "Color/geometry/scale revision is not coherent",
             ));
@@ -413,9 +431,9 @@ impl NativeFinal {
             }
         }
         self.client.refresh()?;
-        let after = self.observe(x)?;
+        self.observe(x)?;
         if self.client.current.as_ref().map(|s| s.token) != Some(snapshot.token)
-            || !snapshot.matches_outputs(&after)
+            || !snapshot.matches_outputs(&self.outputs)
         {
             return Err(io::Error::other(
                 "Color frame superseded before presentation",

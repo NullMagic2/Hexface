@@ -2,7 +2,7 @@
 use super::{
     dnd::{self, Action, Destination, Qualified},
     drop_io::{self, Reply, Stage},
-    icon_grid::{Grid, Placement},
+    icon_grid::{Area, Grid, Placement},
     icon_metadata::Item,
     icon_viewport::Viewport,
 };
@@ -50,6 +50,7 @@ pub(super) struct Scene {
     pub outputs: BTreeMap<String, Output>,
     pub service: bool,
     pub owner: Option<String>,
+    pub icon_size: i32,
 }
 #[derive(Clone)]
 struct Source {
@@ -59,6 +60,7 @@ struct Source {
     icons: Vec<CellIcon>,
     token: String,
     mode: u8,
+    grab: [f64; 2],
 }
 struct Prepared {
     output: String,
@@ -66,6 +68,8 @@ struct Prepared {
     icons: Vec<CellIcon>,
     token: String,
     mode: u8,
+    /// Where the pointer holds the anchor's cell.
+    grab: [f64; 2],
 }
 #[derive(Clone, PartialEq, Eq)]
 struct Target {
@@ -211,6 +215,78 @@ fn same(a: &CellIcon, b: &CellIcon) -> bool {
         && a.placement.page == b.placement.page
         && a.placement.bounds == b.placement.bounds
 }
+/// Shows the dragged icons themselves under the pointer, just where they were held.
+fn show_picture(
+    h: &Hub,
+    context: &crate::widget::WidgetDragContext,
+    p: &Prepared,
+) -> super::Result<()> {
+    let theme = h.runtime.window_environment().icon_theme();
+    let held = p
+        .icons
+        .iter()
+        .find(|i| i.item.id == p.anchor)
+        .ok_or("Drag anchor retired")?
+        .placement
+        .bounds;
+    let shown: Vec<_> = p
+        .icons
+        .iter()
+        .filter(|i| {
+            let b = i.placement.bounds;
+            dnd::pictured([held.x, held.y], [b.x, b.y])
+        })
+        .collect();
+    let left = shown.iter().map(|i| i.placement.bounds.x).min();
+    let top = shown.iter().map(|i| i.placement.bounds.y).min();
+    let [left, top] = [left.unwrap_or(held.x), top.unwrap_or(held.y)];
+    let far = |b: Area| [b.x - left + b.width as i32, b.y - top + b.height as i32];
+    let mut size = [0, 0];
+    let sheet = crate::Fixed::new();
+    for icon in shown {
+        let (item, bounds) = (&icon.item, icon.placement.bounds);
+        let (cell, _, _) = super::caption::icon_cell_widget(
+            &theme,
+            &item.icons,
+            if item.directory {
+                "folder"
+            } else {
+                "text-x-generic"
+            },
+            item.custom.as_ref(),
+            &item.emblems,
+            &item.label,
+            h.scene.icon_size,
+            [bounds.width as i32, bounds.height as i32],
+        )?;
+        sheet.put(
+            &crate::OwnedWidget::new(cell),
+            bounds.x - left,
+            bounds.y - top,
+        )?;
+        let far = far(bounds);
+        size = [size[0].max(far[0]), size[1].max(far[1])];
+    }
+    let layer = crate::OffscreenWindow::new()?;
+    layer.set_child(Some(&crate::OwnedWidget::new(sheet)))?;
+    layer.widget().show_all()?;
+    let scale = context
+        .source_widget()
+        .ok_or("Drag source retired")?
+        .get_scale_factor()?;
+    layer.render_at_scale(scale)?;
+    let pixels = layer.get_pixbuf()?.ok_or("Empty drag picture")?;
+    let logical = crate::geometry::PixelDimensions::new(size[0] as u32, size[1] as u32)?;
+    layer.widget().destroy();
+    let image = crate::image::Image::new_from_scaled_pixels(pixels, logical)?;
+    let hotspot = [
+        p.grab[0] + f64::from(held.x - left),
+        p.grab[1] + f64::from(held.y - top),
+    ];
+    context.set_icon(&image, (hotspot[0] as i16, hotspot[1] as i16))?;
+    Ok(())
+}
+
 impl Scene {
     fn target(&self, output: &str, p: [f64; 2]) -> Option<Target> {
         let o = self.outputs.get(output)?;
@@ -218,7 +294,6 @@ impl Scene {
             p[0] - f64::from(o.grid.area.x) + f64::from(o.offset[0]),
             p[1] - f64::from(o.grid.area.y) + f64::from(o.offset[1]),
         ];
-        let _ = dnd::cell_at(&o.grid, point)?;
         if let Some(i) = o.icons.iter().find(|i| {
             let b = i.placement.bounds;
             point[0] >= f64::from(b.x)
@@ -272,17 +347,12 @@ impl Scene {
         {
             return Err(bad("An explicit monitor hint pins this icon"));
         }
-        let point = [
-            p[0] - f64::from(o.grid.area.x) + f64::from(o.offset[0]),
-            p[1] - f64::from(o.grid.area.y) + f64::from(o.offset[1]),
-        ];
-        let target =
-            dnd::cell_at(&o.grid, point).ok_or_else(|| bad("Drop is outside admitted cells"))?;
+        let corner = [0, 1].map(|i| (p[i] - s.grab[i]).round() as i32 + o.offset[i]);
         dnd::placement(
             &s.icons.iter().map(icon).collect::<Vec<_>>(),
             s.anchor,
             &o.grid,
-            target,
+            corner,
             &o.icons.iter().map(icon).collect::<Vec<_>>(),
         )
     }
@@ -373,6 +443,17 @@ impl Runtime {
             let Some(widget) = weak_widget.upgrade() else {
                 return false;
             };
+            let Some(held) = icons.iter().find(|i| i.item.id == id) else {
+                return false;
+            };
+            let Some(pressed) = viewport.pressed_at() else {
+                return false;
+            };
+            let bounds = held.placement.bounds;
+            let grab = [
+                pressed[0] + f64::from(output.offset[0] - output.grid.area.x - bounds.x),
+                pressed[1] + f64::from(output.offset[1] - output.grid.area.y - bounds.y),
+            ];
             let mode = h.scene.mode;
             h.starting = true;
             let token = format!("{}:{}:{}", std::process::id(), id, h.active);
@@ -382,6 +463,7 @@ impl Runtime {
                 icons,
                 token,
                 mode,
+                grab,
             });
             let shared = this.0.clone();
             let event = e.event.clone();
@@ -434,6 +516,10 @@ impl Runtime {
             let mut h = this.0.borrow_mut();
 
             if let Some(p) = h.prepared.take() {
+                // Without its own picture the drag still works with the toolkit's.
+                if let Err(error) = show_picture(&h, &e.context, &p) {
+                    h.errors.push(error.to_string());
+                }
                 h.source = Some(Source {
                     context: e.context.clone(),
                     output: p.output,
@@ -441,6 +527,7 @@ impl Runtime {
                     icons: p.icons,
                     token: p.token,
                     mode: p.mode,
+                    grab: p.grab,
                 });
             }
         })?;
@@ -545,7 +632,9 @@ impl Runtime {
         let internal = is_local
             && h.source.as_ref().is_some_and(|s| {
                 target.as_ref().is_none_or(|t| {
-                    t.id.is_none() || s.icons.iter().any(|i| Some(i.item.id) == t.id)
+                    t.id.is_none()
+                        || s.icons.iter().any(|i| Some(i.item.id) == t.id)
+                        || matches!(&t.destination, Destination::Executable(p) if !dnd::launches(p))
                 }) || h.scene.mode == 1
             });
         let names = context

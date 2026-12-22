@@ -14,6 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 const STEP: Duration = Duration::from_millis(25);
+/// A component that ran this long had started properly, so its next failure is a new one.
+const SETTLED: Duration = Duration::from_secs(60);
 const SUPERVISOR_POLL: Duration = Duration::from_millis(100);
 pub(super) const STOP_WAIT: Duration = Duration::from_secs(2);
 pub(super) struct OwnedChild(pub(super) Child);
@@ -96,6 +98,29 @@ pub(super) fn bus_free() -> Result<()> {
     }
     Ok(())
 }
+/// A desktop that was cut off leaves its identity behind, and the X server gives the window
+/// number to another client: only a window that says it is a desktop counts.
+fn is_desktop(x: &mut crate::x11::X11Connection, id: u32) -> Result<bool> {
+    let mut atom = |name: &str| -> Result<_> {
+        Ok(x.intern_atom(&crate::x11::X11AtomName::new(name.as_bytes().to_vec())?, true)?)
+    };
+    let (Some(kind), Some(desktop)) = (
+        atom("_NET_WM_WINDOW_TYPE")?,
+        atom("_NET_WM_WINDOW_TYPE_DESKTOP")?,
+    ) else {
+        return Ok(false);
+    };
+    let window = x.peer_window(id)?;
+    Ok(x.get_property(window, kind, None, 0, 16, false)
+        .is_ok_and(|reply| {
+            reply.data.is_some_and(|types| {
+                types
+                    .encoded()
+                    .chunks_exact(4)
+                    .any(|value| value == desktop.id().to_le_bytes())
+            })
+        }))
+}
 fn owner_free(display: &str) -> Result<()> {
     bus_free()?;
     let mut x = crate::x11::X11Connection::connect(
@@ -135,7 +160,7 @@ fn owner_free(display: &str) -> Result<()> {
                     return Err("A desktop identity property cannot be qualified".into());
                 }
                 let id = u32::from_le_bytes(bytes.try_into()?);
-                if id != 0 && x.query_window_geometry(x.peer_window(id)?).is_ok() {
+                if id != 0 && is_desktop(&mut x, id)? {
                     return Err("A live desktop identity is already published".into());
                 }
             }
@@ -274,6 +299,16 @@ fn desktop(install: &Installation, args: Vec<String>) -> Result<()> {
     }
 }
 
+/// A display server that stopped answering, as it does while a hung GPU resets, still accepts
+/// connections; one that exited refuses them.
+fn stalled(display: &str) -> bool {
+    crate::native_wire::NativeWire::connect(display).is_err_and(|error| {
+        !matches!(
+            error.kind(),
+            std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound
+        )
+    })
+}
 fn components(install: &Installation, args: &[String]) -> Result<()> {
     let super::Invocation::Run(options) = super::parse(args.iter().cloned())? else {
         return Err("Use the desktop information options without --session".into());
@@ -334,7 +369,7 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
         }
         command.env_remove("DESKTOP_AUTOSTART_ID");
         let child = OwnedChild(command.spawn()?);
-        children.push((role, command, Some(child), 0u32, None::<Instant>));
+        children.push((role, command, Some(child), 0u32, None::<Instant>, Instant::now()));
     }
     let began = Instant::now();
     while super::signals::pending().is_none()
@@ -342,7 +377,7 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
     {
         // The display manager owns the login, not the notification daemon
         // or panel. A crashed helper must not drop every other OwnedChild.
-        for (role, command, slot, failures, retry) in &mut children {
+        for (role, command, slot, failures, retry, started) in &mut children {
             if let Some(child) = slot {
                 let Some(status) = child.0.try_wait()? else { continue };
                 *slot = None;
@@ -353,12 +388,22 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
                     return Err(format!("Managed desktop component {role} exited with {status}").into());
                 }
                 eprintln!("Hexface {role} exited with {status}");
+                if started.elapsed() >= SETTLED {
+                    *failures = 0;
+                }
                 if *failures < 3 {
                     *retry = Some(Instant::now() + Duration::from_millis(250 << *failures));
                 }
             }
             if retry.is_some_and(|time| time <= Instant::now()) {
+                if stalled(&name) {
+                    // The stall ended it, and restarts before it is over would fail as well.
+                    *failures = 0;
+                    *retry = Some(Instant::now() + SUPERVISOR_POLL);
+                    continue;
+                }
                 *retry = None;
+                *started = Instant::now();
                 match command.spawn() {
                     Ok(child) => *slot = Some(OwnedChild(child)),
                     Err(error) => eprintln!("Hexface {role} restart failed: {error}"),
@@ -366,7 +411,7 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
                 *failures += 1;
             }
         }
-        if children.iter().all(|(_, _, child, _, retry)| child.is_none() && retry.is_none()) {
+        if children.iter().all(|(_, _, child, _, retry, _)| child.is_none() && retry.is_none()) {
             break;
         }
         std::thread::sleep(SUPERVISOR_POLL);

@@ -50,12 +50,9 @@ impl Key {
         }
     }
 }
-pub fn rows(display: &str, group: u8) -> io::Result<Vec<Vec<Key>>> {
-    let display = std::ffi::CString::new(display)?;
-    let mut map = keyboard::Keyboard::from_display(Some(&display))?;
+fn build_rows(map: &mut keyboard::Keyboard, group: u8) -> Vec<Vec<Key>> {
     let keys = map.keys(0, 0, 0, group.into());
-    Ok(keys
-        .rows
+    keys.rows
         .iter()
         .map(|row| {
             row.iter()
@@ -107,5 +104,16 @@ pub fn rows(display: &str, group: u8) -> io::Result<Vec<Vec<Key>>> {
                 })
                 .collect()
         })
-        .collect())
+        .collect()
+}
+
+pub fn rows(display: &str, group: u8) -> io::Result<Vec<Vec<Key>>> {
+    let display = std::ffi::CString::new(display)?;
+    let mut map = keyboard::Keyboard::from_display(Some(&display))?;
+    Ok(build_rows(&mut map, group))
+}
+
+pub fn rows_from_xkb(keymap: &[u8], group: u8) -> io::Result<Vec<Vec<Key>>> {
+    let mut map = keyboard::Keyboard::from_wayland(keymap)?;
+    Ok(build_rows(&mut map, group))
 }

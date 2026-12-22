@@ -151,18 +151,24 @@ impl Host {
             &DesktopComponentPreferences::path_for(&self.config),
         )?;
         self.actions.reload(preferences.desktop_directory.clone())?;
-        self.apply_appearance(&preferences.desktop_color)?;
-        for window in &self.windows {
-            window.widget().queue_draw()?;
+        if !self.apply_appearance_changed(&preferences.desktop_color)? {
+            for window in &self.windows {
+                window.widget().queue_draw()?;
+            }
         }
         Ok(())
     }
     fn apply_appearance(&self, color: &str) -> Result<()> {
+        let _ = self.apply_appearance_changed(color)?;
+        Ok(())
+    }
+    fn apply_appearance_changed(&self, color: &str) -> Result<bool> {
         self.current()?;
         if let Some(prepared) = self.actions.wallpaper_style(color)? {
             self.install_appearance(prepared)?;
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
     fn install_appearance(&self, prepared: super::backdrop_resources::Prepared) -> Result<()> {
         self.current()?;

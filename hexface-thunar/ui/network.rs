@@ -219,6 +219,9 @@ impl View {
                 op,
                 Op::Copy(_)
                     | Op::Paste(_)
+                    | Op::Duplicate
+                    | Op::LinkDesktop
+                    | Op::Erase
                     | Op::Trash
                     | Op::Bulk
                     | Op::Info

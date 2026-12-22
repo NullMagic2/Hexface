@@ -437,6 +437,11 @@ impl Selection {
     pub fn mode(&self) -> Mode {
         self.mode
     }
+    /// Where the button went down. The first motion that starts a drag may be far from there.
+    pub fn pressed_at(&self) -> Option<[f64; 2]> {
+        self.gesture.as_ref().map(|gesture| gesture.start)
+    }
+
     pub fn drag_candidate(&self) -> Option<String> {
         let g = self.gesture.as_ref()?;
         (g.button == 1 && g.moved && g.band.is_none())

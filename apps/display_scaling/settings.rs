@@ -31,11 +31,11 @@ const PERCENT_DENOMINATOR: u32 = 100;
 const SETTINGS_STYLE_PRIORITY: u32 = 1;
 const SETTINGS_STYLE: &str = r#"
 #hextk-display-scaling-window { background-color: #f6f5f4; color: #202020; }
-#hextk-display-scaling-window button, #hextk-display-scaling-window entry,
+#hextk-display-scaling-window button:not(.titlebutton), #hextk-display-scaling-window entry,
 #hextk-display-scaling-window spinbutton {
     background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 6px;
 }
-#hextk-display-scaling-window button:hover { background-color: #e4e4e4; }
+#hextk-display-scaling-window button:not(.titlebutton):hover { background-color: #e4e4e4; }
 #hextk-display-scaling-window button:focus, #hextk-display-scaling-window spinbutton:focus { border-color: #3584e4; }
 #hextk-display-scaling-window check { background-color: #ffffff; border: 1px solid #8f8f8f; }
 "#;

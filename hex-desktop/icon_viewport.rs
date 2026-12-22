@@ -98,6 +98,21 @@ impl Viewport {
             if let Some(clip) = clip.ok().and_then(|clip| clip.intersection(context.clip)) {
                 context.clip = clip;
                 for child in files.children() {
+                    let a = child.widget_state().allocation();
+                    if a.width > 0
+                        && a.height > 0
+                        && PixelRect::new(
+                            i64::from(a.x) - 2,
+                            i64::from(a.y) - 2,
+                            (a.width + 4) as u32,
+                            (a.height + 4) as u32,
+                        )
+                        .ok()
+                        .and_then(|rect| rect.intersection(clip))
+                        .is_none()
+                    {
+                        continue;
+                    }
                     if let Err(error) = child.widget_state().draw(&context) {
                         drawn.borrow_mut().error = Some(error.to_string());
                     }
@@ -585,26 +600,42 @@ impl Viewport {
         }
         for (id, weak) in &state.widgets {
             if let Some(widget) = weak.upgrade() {
-                let _ = super::accessibility::selected(&widget, state.selection.selected(id));
+                let is_cursor = state.selection.cursor() == Some(id.as_str());
+                let is_selected = state.selection.selected(id);
                 if let Ok(style) = widget.get_style_context() {
-                    if state.selection.cursor() == Some(id.as_str()) {
-                        let _ = style.add_class("desktop-cursor");
-                    } else {
-                        let _ = style.remove_class("desktop-cursor");
+                    if style.has_class("desktop-cursor") != is_cursor {
+                        if is_cursor {
+                            let _ = style.add_class("desktop-cursor");
+                        } else {
+                            style.remove_class("desktop-cursor");
+                        }
                     }
-                    if state.selection.selected(id) {
-                        let _ = style.add_class("desktop-selected");
-                    } else {
-                        let _ = style.remove_class("desktop-selected");
+                    if style.has_class("desktop-selected") != is_selected {
+                        let _ = super::accessibility::selected(&widget, is_selected);
+                        if is_selected {
+                            let _ = style.add_class("desktop-selected");
+                        } else {
+                            style.remove_class("desktop-selected");
+                        }
                     }
                 }
             }
         }
-        // Repaint the overlay where its marks were and are now; drawing reads the state,
-        // so release it first.
+        // Repaint only marks that were added or removed, never unchanged boxes.
         let marks = state.marks();
         if marks != state.painted {
-            let damage = [std::mem::replace(&mut state.painted, marks.clone()), marks].concat();
+            let previous = std::mem::replace(&mut state.painted, marks.clone());
+            let mut damage = Vec::new();
+            for rect in &previous {
+                if !marks.contains(rect) {
+                    damage.push(*rect);
+                }
+            }
+            for rect in &marks {
+                if !previous.contains(rect) {
+                    damage.push(*rect);
+                }
+            }
             let overlay = state.overlay.as_ref().and_then(|w| w.upgrade());
             drop(state);
             if let Some(overlay) = overlay {
@@ -663,8 +694,6 @@ impl Viewport {
         self.state.borrow_mut().keys.clear();
         let _ = self.im.context().reset();
         Self::paint_selection(&self.state);
-        self.band.queue_draw();
-        let _ = self.band.widget().queue_draw();
     }
     fn intent(state: &mut State, action: Action, ids: Vec<String>) {
         if state.actions.len() < 16 {
@@ -735,6 +764,17 @@ impl Viewport {
             .search
             .expire(self.clock.elapsed().as_millis() as u64);
     }
+    /// The place in the widget where the button went down.
+    pub fn pressed_at(&self) -> Option<[f64; 2]> {
+        let state = self.state.borrow();
+        let [x, y] = state.selection.pressed_at()?;
+        let origin = self.files.widget().allocation();
+        Some([
+            x - f64::from(state.offset[0] - origin.x),
+            y - f64::from(state.offset[1] - origin.y),
+        ])
+    }
+
     pub fn drag_candidate(&self) -> Option<String> {
         let state = self.state.borrow();
         if state.suspended {

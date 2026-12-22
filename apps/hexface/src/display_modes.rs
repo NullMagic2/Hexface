@@ -6,7 +6,7 @@
 
 mod watch;
 mod wire;
-pub use watch::OutputWatch;
+pub(crate) use watch::OutputWatch;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};

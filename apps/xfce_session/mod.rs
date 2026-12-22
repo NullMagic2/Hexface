@@ -28,22 +28,18 @@ mod panel;
 mod plugins;
 #[path = "../../hex-power_management/ui/settings.rs"]
 pub mod power_settings;
-#[cfg(feature = "native-wayland")]
-#[path = "../../hex-power_management/ui/wayland.rs"]
-mod power_wayland;
 mod profiles;
 mod roles;
 #[path = "../display_scaling/settings.rs"]
 mod scaling_settings;
 mod settings_access;
 mod settings_dashboard;
-#[cfg(feature = "native-wayland")]
-mod settings_wayland;
 mod shell;
 pub(crate) use shell::prefer_large_image_renderer;
 #[path = "../../hexface-thunar/ui/mod.rs"]
 pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
+pub(crate) mod window_kit;
 mod workspaces;
 mod wallpaper;
 
@@ -103,7 +99,7 @@ const SPACING: i16 = 6;
 const MARGIN: i16 = 10;
 const MILLISECONDS_PER_SECOND: u64 = 1000;
 fn session_style() -> String {
-    hex_toolkit::panel_navigation::verano::current().style(STYLE)
+    hex_toolkit::panel_navigation::verano::current().style(STYLE) + hexface_wm::title_bar::STYLE
 }
 
 const STYLE: &str = r#"
@@ -136,6 +132,9 @@ button:hover { background-color: @hover; }
 .hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
 button:focus, entry:focus { border-color: @focus; }
 .hextk-panel button:focus { background-color: #bad9ff; border: 1px solid #1857ae; }
+.hextk-panel #keyway-switcher, .hextk-panel #keyway-switcher:hover, .hextk-panel #keyway-switcher:focus { border: 1px solid transparent; border-top-color: rgba(0,0,0,0.38); border-left-color: rgba(0,0,0,0.38); border-bottom-color: rgba(255,255,255,0.9); border-right-color: rgba(255,255,255,0.9); border-radius: 0; padding: 2px 8px; margin: 8px 2px; min-height: 0; }
+.hextk-panel #keyway-switcher { background-color: rgba(0,0,0,0.05); }
+.glass-popup { background-color: transparent; }
 .start-surface { color: #17243c; font-size: 15px; }
 .start-surface button, .start-surface button:hover, .start-surface button:focus { background-color: transparent; color: #17243c; border: 0px solid transparent; padding: 0px; min-width: 0; min-height: 0; }
 .start-surface button:hover, .start-surface button.start-hover { background-color: rgba(255,255,255,0.34); border-radius: 12px; }
@@ -179,6 +178,7 @@ button:focus, entry:focus { border-color: @focus; }
 menu { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
 menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
 menuitem:hover { background-color: @hover; }
+menuitem arrow { min-width: 16px; min-height: 16px; margin-left: 10px; -gtk-icon-source: -gtk-icontheme("pan-end-symbolic"); }
 tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }
 "#;
 
@@ -267,8 +267,6 @@ fn run_host(
     let mut file_location = None;
     let mut show_hidden = false;
     let mut power_device = None;
-    #[cfg(feature = "native-wayland")]
-    let mut panel_output = None;
     let mut activation = false;
     let mut install = false;
     let mut packaged = false;
@@ -324,9 +322,8 @@ fn run_host(
             "--uninstall" => uninstall = true,
             "--session" => role = "session",
             "--panel" => role = "panel",
-            #[cfg(feature = "native-wayland")]
             "--panel-output" if role == "panel" => {
-                panel_output = Some(arguments.next().ok_or("Missing output name")?)
+                let _ = arguments.next().ok_or("Missing output name")?;
             }
             "--desktop" => role = "desktop",
             "--notifications" => role = "notifications",
@@ -443,44 +440,6 @@ fn run_host(
             status_file.as_deref(),
         )?);
     }
-    if display.is_none()
-        && matches!(
-            role,
-            "power-settings" | "saver-settings" | "panel" | "files" | "settings-manager"
-        )
-        && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|s| !s.is_empty())
-        && (std::env::var_os("DISPLAY").is_none()
-            || std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
-    {
-        if role == "files" {
-            return thunar::run(
-                file_location.ok_or("Missing folder")?,
-                show_hidden,
-                None,
-                duration,
-                status_file,
-            );
-        }
-        #[cfg(not(feature = "native-wayland"))]
-        return Err(
-            "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
-                .into(),
-        );
-        #[cfg(feature = "native-wayland")]
-        if role == "settings-manager" {
-            return settings_wayland::run(
-                duration.map(Duration::from_secs),
-                status_file.as_deref(),
-            );
-        }
-        #[cfg(feature = "native-wayland")]
-        return power_wayland::run(
-            role,
-            panel_output.or(power_device),
-            duration.map(Duration::from_secs),
-            status_file.as_deref(),
-        );
-    }
     if role == "display-transaction" {
         return Ok(hex_toolkit::display_transaction::guardian(
             &transaction_socket.ok_or("missing transaction socket")?,
@@ -527,7 +486,7 @@ fn run_host(
         .context()
         .wait_future(initialization.init_check(&mut arguments), NATIVE_TIMEOUT)?
     {
-        return Err("could not initialize the native X11 display".into());
+        return Err("could not initialize the native display".into());
     }
     let display = runtime
         .display_manager()
@@ -608,8 +567,12 @@ fn run_host(
         color_token: Cell::new(None),
         _color_owner: color_owner,
         customization: RefCell::new(customization),
-        output_watch: RefCell::new(crate::display_modes::OutputWatch::new(display.get_name())),
-        shell_watch: RefCell::new((role == "panel").then(|| crate::shell_watch::ShellWatch::new(display.get_name(),true)).flatten()),
+        output_watch: RefCell::new(crate::display_modes::OutputWatch::new_for_display(&display)),
+        shell_watch: RefCell::new(
+            (role == "panel")
+                .then(|| crate::shell_watch::ShellWatch::new_for_display(&display, true))
+                .flatten(),
+        ),
         task_layout_changed: Cell::new(false),
         backend: DesktopShell::new(&display),
         display,
@@ -677,13 +640,7 @@ fn run_host(
         "settings" => app.scaling()?,
         "logout" => app.session_sheet(None)?,
         "notification-settings" => notification_settings::open(&app, notification_socket)?,
-        "files" => thunar::run(
-            file_location.ok_or("Missing folder")?,
-            show_hidden,
-            Some(&app),
-            None,
-            None,
-        )?,
+        "files" => thunar::run(file_location.ok_or("Missing folder")?, show_hidden, &app)?,
         "power-settings" | "saver-settings" => {
             power_settings::open(&app, role == "saver-settings", power_device)?
         }
@@ -754,6 +711,13 @@ fn run_host(
             if role == "notifications"
                 && (notification_service::signals::pending() || app.notifications.finished())
             {
+                app.session_application.main_loop().main_quit();
+                return false;
+            }
+            if app.display.is_closed() {
+                // Nothing can be shown again on a lost connection. Fail, so the session
+                // starts this component anew.
+                *loop_failure.borrow_mut() = Some("desktop connection closed".into());
                 app.session_application.main_loop().main_quit();
                 return false;
             }

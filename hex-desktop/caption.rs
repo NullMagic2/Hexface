@@ -1,12 +1,61 @@
-//! Desktop captions retain the native label's layout, accessible name and hit target.
+//! Desktop captions and shared icon cells used on both X11 and Wayland.
 use super::Result;
-use crate::{Label, css::CssStylesheet};
-use std::sync::Arc;
+use crate::{
+    Image, Label, OwnedWidget,
+    box_layout::BoxOrientation,
+    css::CssStylesheet,
+    fixed::Fixed,
+    geometry::{PixelDimensions, PixelRect},
+    icon_set::IconSize,
+    icon_theme::IconTheme,
+    image::ImagePixels,
+    widget_box::WidgetBox,
+};
+use std::{
+    rc::Rc,
+    sync::{Arc, OnceLock},
+};
+
+fn label_style(white: bool, wrap: bool) -> Result<Arc<CssStylesheet>> {
+    static SHEETS: [OnceLock<Arc<CssStylesheet>>; 4] = [
+        OnceLock::new(),
+        OnceLock::new(),
+        OnceLock::new(),
+        OnceLock::new(),
+    ];
+    let slot = usize::from(white) * 2 + usize::from(wrap);
+    if let Some(sheet) = SHEETS[slot].get() {
+        return Ok(sheet.clone());
+    }
+    let color = if white { "#ffffff" } else { "#000000" };
+    let size = if wrap { 14 } else { 13 };
+    let sheet = Arc::new(CssStylesheet::parse(
+        &format!(
+            "label {{ color: {color}; font-weight: bold; font-size: {size}px; background-color: transparent; }}"
+        ),
+        701,
+    )?);
+    let _ = SHEETS[slot].set(sheet.clone());
+    Ok(sheet)
+}
+
+fn cell_style() -> Result<Arc<CssStylesheet>> {
+    static SHEET: OnceLock<Arc<CssStylesheet>> = OnceLock::new();
+    if let Some(sheet) = SHEET.get() {
+        return Ok(sheet.clone());
+    }
+    let sheet = Arc::new(CssStylesheet::parse(
+        "box, fixed, image { background-color: transparent; }",
+        701,
+    )?);
+    let _ = SHEET.set(sheet.clone());
+    Ok(sheet)
+}
 
 // The system label painter parses text-shadow but does not paint it. Draw a
 // black copy around the glyphs in logical coordinates, before the white face.
 pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
-    let make = |color: &str| -> Result<Label> {
+    let make = |white: bool| -> Result<Label> {
         let label = Label::new(text);
         if wrap {
             label.set_line_wrap(true)?;
@@ -14,18 +63,14 @@ pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
             label.set_lines(2)?;
             label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
         }
-        let size = if wrap { 14 } else { 13 };
-        let style = format!(
-            "label {{ color: {color}; font-weight: bold; font-size: {size}px; background-color: transparent; }}"
-        );
         label
             .widget()
             .get_style_context()?
-            .add_provider(Arc::new(CssStylesheet::parse(&style, 701)?));
+            .add_provider(label_style(white, wrap)?);
         Ok(label)
     };
-    let face = make("#ffffff")?;
-    let ink = make("#000000")?;
+    let face = make(true)?;
+    let ink = make(false)?;
     ink.widget().show()?;
     let copy = ink.clone();
     face.connect_text_changed(move |change| {
@@ -35,6 +80,18 @@ pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
     face.widget().connect_draw(move |draw| {
         if let Some(widget) = weak.upgrade() {
             let bounds = widget.allocation();
+            if bounds.width <= 0 || bounds.height <= 0 {
+                return false;
+            }
+            if let Ok(expanded) = PixelRect::new(
+                i64::from(bounds.x) - 1,
+                i64::from(bounds.y) - 1,
+                (bounds.width + 2) as u32,
+                (bounds.height + 2) as u32,
+            ) && expanded.intersection(draw.context.clip).is_none()
+            {
+                return false;
+            }
             for (dx, dy) in [
                 (-1, -1),
                 (0, -1),
@@ -56,6 +113,91 @@ pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
         false
     })?;
     Ok(face)
+}
+
+/// Shared desktop icon cell (icon + emblems + outlined 2-line caption) reused on X11 and Wayland.
+pub(super) fn icon_cell_widget(
+    theme: &IconTheme,
+    icons: &[String],
+    fallback: &str,
+    custom: Option<&Arc<ImagePixels>>,
+    emblems: &[String],
+    text: &str,
+    icon_size: i32,
+    cell_size: [i32; 2],
+) -> Result<(WidgetBox, Label, String)> {
+    let icon_size = icon_size.clamp(16, 192);
+    let transparent = cell_style()?;
+    let cell = WidgetBox::new(BoxOrientation::Vertical, 4);
+    cell.widget()
+        .get_style_context()?
+        .add_provider(transparent.clone());
+    cell.widget().set_size_request(cell_size[0], cell_size[1])?;
+    let chosen = icons
+        .iter()
+        .find(|n| !n.contains('/') && theme.has_icon(n))
+        .cloned()
+        .or_else(|| theme.has_icon(fallback).then(|| fallback.to_owned()))
+        .unwrap_or_else(|| "image-missing".into());
+    let image = if let Some(pixels) = custom {
+        Image::new_from_scaled_pixels(
+            pixels.clone(),
+            PixelDimensions::new(icon_size as u32, icon_size as u32)?,
+        )?
+    } else {
+        let image = Image::new_from_icon_name(
+            Some(&chosen),
+            IconSize::DIALOG,
+            Rc::new(theme.clone()),
+        )?;
+        image.set_pixel_size(icon_size)?;
+        image
+    };
+    image
+        .widget()
+        .get_style_context()?
+        .add_provider(transparent.clone());
+    let art = Fixed::new();
+    art.widget()
+        .get_style_context()?
+        .add_provider(transparent.clone());
+    art.widget().set_size_request(icon_size, icon_size)?;
+    // Center the image over its label.
+    art.widget().set_alignment(
+        crate::WidgetLayoutAxis::Horizontal,
+        crate::WidgetAlignment::Center,
+    )?;
+    art.put(&OwnedWidget::new(image), 0, 0)?;
+    for (index, emblem) in emblems.iter().take(4).enumerate() {
+        let size = (icon_size / 2).clamp(12, 32);
+        let image = Image::new_from_icon_name(
+            Some(emblem),
+            IconSize::MENU,
+            Rc::new(theme.clone()),
+        )?;
+        image.set_pixel_size(size)?;
+        image
+            .widget()
+            .get_style_context()?
+            .add_provider(transparent.clone());
+        art.put(
+            &OwnedWidget::new(image),
+            if index % 2 == 0 { icon_size - size } else { 0 },
+            if index < 2 { icon_size - size } else { 0 },
+        )?;
+    }
+    let caption = label(text, true)?;
+    cell.pack_start(OwnedWidget::new(art), false, true, 0)?;
+    cell.pack_start(OwnedWidget::new(caption.clone()), false, true, 0)?;
+    Ok((
+        cell,
+        caption,
+        if custom.is_some() {
+            "file-content".into()
+        } else {
+            chosen
+        },
+    ))
 }
 
 #[cfg(test)]
@@ -94,73 +236,4 @@ mod tests {
         }
         Ok(())
     }
-}
-
-// IconView paints text, image and selection in one pass. Subtract the two
-// native foregrounds in premultiplied space to isolate glyph coverage without
-// guessing where the caption wraps or tracing any part of the icon.
-#[cfg(feature = "native-wayland")]
-pub(super) fn outline(
-    white: &crate::image::ImagePixels,
-    black: &crate::image::ImagePixels,
-    scale: u32,
-) -> Result<Arc<crate::image::ImagePixels>> {
-    use crate::surface::RgbaPixel;
-    if white.dimensions() != black.dimensions() {
-        return Err("Caption raster changed size".into());
-    }
-    let coverage: Vec<_> = white
-        .surface()
-        .pixels()
-        .iter()
-        .zip(black.surface().pixels())
-        .map(|(a, b)| (u32::from(a.red.saturating_sub(b.red)) * u32::from(a.alpha) + 127) / 255)
-        .collect();
-    let mut surface = white.surface().clone();
-    let w = white.dimensions().width();
-    let h = white.dimensions().height();
-    let radius = scale.div_ceil(120).max(1);
-    for y in 0..h {
-        for x in 0..w {
-            let glyph = coverage[(y * w + x) as usize];
-            if glyph == 255 {
-                continue;
-            }
-            let mut ink = 0;
-            for j in y.saturating_sub(radius)..=(y + radius).min(h - 1) {
-                for i in x.saturating_sub(radius)..=(x + radius).min(w - 1) {
-                    let d = i.abs_diff(x).max(j.abs_diff(y));
-                    if d > 0 {
-                        let weight = scale.saturating_sub((d - 1) * 120).min(120);
-                        ink = ink.max(coverage[(j * w + i) as usize] * weight / 120);
-                    }
-                }
-            }
-            if ink == 0 {
-                continue;
-            }
-            let original = white.surface().pixels()[(y * w + x) as usize];
-            let alpha = u32::from(original.alpha);
-            let combined = alpha + (255 - alpha) * ink / 255;
-            // Composite the black keyline between the original background and glyph.
-            let channel = |value: u8| {
-                ((u32::from(value) * alpha * (255 - ink) / 255 + glyph * ink) / combined).min(255)
-                    as u8
-            };
-            surface.set_pixel(
-                x,
-                y,
-                RgbaPixel::new(
-                    channel(original.red),
-                    channel(original.green),
-                    channel(original.blue),
-                    combined as u8,
-                ),
-            )?;
-        }
-    }
-    Ok(Arc::new(crate::image::ImagePixels::new(
-        surface,
-        white.profile(),
-    )))
 }

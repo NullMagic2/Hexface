@@ -162,12 +162,21 @@ impl View {
                             | Op::Erase
                             | Op::Copy(_)
                             | Op::Paste(_)
+                            | Op::Duplicate
+                            | Op::LinkDesktop
                             | Op::Info
                             | Op::Open(_)
                             | Op::Context
                             | Op::Bulk
                     )
             )
+    }
+    /// The selected row of the Trash that the active pane shows.
+    pub(super) fn trash_item(&self) -> Option<Identity> {
+        let p = self.work.pane();
+        let rows = &p.trash()?.items;
+        let row = rows.iter().find(|r| Some(&r.item.path) == p.trash_cursor.as_ref())?;
+        Some(Identity::of(row))
     }
     pub(super) fn trash_menu(&self, side: usize, item: &Option<Identity>) -> Vec<Control> {
         let mut choices = vec![];
@@ -221,7 +230,13 @@ impl View {
         let id = item.map(|i| Identity::of(&list.items[i]));
         match key {
             "Menu" | "F10" if shift || key == "Menu" => {
-                self.handle(Cmd::Menu(Menu::Trash(side, id)), 0)
+                let row = self.controls.iter().position(
+                    |c| matches!(&c.cmd, Cmd::Trash(t) if t.side == side && t.item == id),
+                );
+                match row.filter(|_| id.is_some()) {
+                    Some(row) => self.context_at(row),
+                    None => self.handle(Cmd::Menu(Menu::Trash(side, id)), 0),
+                }
             }
             "Return" | "KP_Enter" if id.is_some() => {
                 self.handle(command(side, id, ActionKind::Restore), 0)

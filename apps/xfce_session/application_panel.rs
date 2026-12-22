@@ -62,7 +62,13 @@ impl ApplicationsView {
         self.launcher_revision = None;
     }
     pub(super) fn menu_open(&self) -> bool {
-        self.start_menu.open() || self.menus().iter().any(|m| m.widget().get_mapped())
+        self.start_menu.open() || self.classic_menu_open()
+    }
+    pub(super) fn classic_menu_open(&self) -> bool {
+        self.menus().iter().any(|m| m.widget().get_mapped())
+    }
+    pub(super) fn start_animating(&self) -> bool {
+        self.start_menu.animating()
     }
     pub(super) fn menus(&self) -> Vec<Menu> {
         self.submenus
@@ -460,7 +466,7 @@ impl App {
         let image = Image::new_from_icon_name(
             Some(icon),
             hex_toolkit::icon_set::IconSize::MENU,
-            Rc::new(DeviceIcons(Rc::new(self.runtime.window_environment().icon_theme()))),
+            Rc::new(DeviceIcons(self.runtime.window_environment().icon_theme())),
         )?;
         image.set_pixel_size(DEFAULT_ICON_SIZE)?;
         Ok(image)
@@ -487,7 +493,12 @@ impl App {
             .entries
             .get(id)
             .ok_or("Application was removed or hidden")?;
-        execute_plan(launch_plan(a, &[], None)?, &self.display.get_name())?;
+        let plan = launch_plan(a, &[], None)?;
+        if self.display.is_wayland() {
+            hex_toolkit::panel_applications::execute_plan_wayland(plan)?;
+        } else {
+            execute_plan(plan, &self.display.get_name())?;
+        }
         Ok(())
     }
     fn menu_for_inventory(
@@ -685,7 +696,12 @@ impl App {
             return Err("Launcher membership changed".into());
         }
         let entry = self.launcher_entry(id)?;
-        execute_plan(launch_plan(&entry, uris, action)?, &self.display.get_name())?;
+        let plan = launch_plan(&entry, uris, action)?;
+        if self.display.is_wayland() {
+            hex_toolkit::panel_applications::execute_plan_wayland(plan)?;
+        } else {
+            execute_plan(plan, &self.display.get_name())?;
+        }
         if settings.move_first && binding.desktop_id != id && action.is_none() && !panel.locked {
             let mut updated = store.clone();
             let p = updated.panels.get_mut(home).unwrap();

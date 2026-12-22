@@ -8,6 +8,10 @@ use super::*;
 use crate::native_wire::{NativeWire, Reply, WireRequestError, put16, put32, u16_at, u32_at};
 use crate::x11::*;
 use std::collections::{BTreeMap, BTreeSet};
+
+mod corner;
+mod shadow;
+
 const QUERY_EXTENSION: u8 = 98;
 const GET_FOCUS: u8 = 43;
 const QUERY_TREE: u8 = 15;
@@ -81,6 +85,17 @@ const SCREEN_FORMAT_BYTES: usize = 8;
 const VISUAL_FORMAT_BYTES: usize = 8;
 const RECT_BYTES: usize = 8;
 const MAX_PROPERTY_WORDS: u32 = 4096;
+/// The properties of a client that decide how its window is drawn.
+const CLIENT_POLICY: [&[u8]; 8] = [
+    b"_NET_WM_WINDOW_OPACITY",
+    b"_NET_WM_WINDOW_OPACITY_LOCKED",
+    b"_NET_WM_STATE",
+    b"_NET_WM_WINDOW_TYPE",
+    b"_NET_WM_BYPASS_COMPOSITOR",
+    b"_GTK_FRAME_EXTENTS",
+    b"_COMPTON_SHADOW",
+    b"WM_STATE",
+];
 const PICT_CLIP_MASK: u32 = 1 << 6;
 const PICT_SUBWINDOW: u32 = 1 << 8;
 const PICT_INCLUDE_INFERIORS: u32 = 1;
@@ -94,11 +109,10 @@ const MANUAL: u8 = 1;
 const VIEWABLE: u8 = 2;
 const INPUT_OUTPUT: u16 = 1;
 const INPUT_ONLY: u16 = 2;
-const DAMAGE_NONEMPTY: u8 = 3;
+/// Report the bounds of the damage whenever they grow, so a frame can repaint only those.
+const DAMAGE_BOUNDS: u8 = 2;
 const FRAME_INTERVAL: Duration = Duration::from_millis(16);
 const PRESENT_TIMEOUT: Duration = Duration::from_millis(750);
-const SHADOW_RADIUS: i64 = 12;
-const SHADOW_STEPS: i32 = 8;
 const FORMAT_VERSION: u32 = 1;
 const STATE_COMPOSITING: u32 = 1;
 const STATE_DIRECT: u32 = 2;
@@ -118,6 +132,15 @@ fn gone(e: &io::Error) -> bool {
     e.get_ref()
         .and_then(|e| e.downcast_ref::<WireRequestError>())
         .is_some_and(|e| matches!(e.code, BAD_WINDOW | BAD_DRAWABLE))
+}
+
+fn has_input(stream: &std::os::unix::net::UnixStream) -> io::Result<bool> {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    let now = Timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    Ok(poll(&mut [PollFd::new(stream, PollFlags::IN)], Some(&now))? > 0)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -164,6 +187,7 @@ struct SceneWindow {
     spec: WindowSpec,
     frame: Image,
     content: Option<Image>,
+    shadow: Option<shadow::Shadow>,
 }
 struct Buffer {
     pixmap: u32,
@@ -193,11 +217,29 @@ pub struct DesktopCompositor {
     overlay: u32,
     output: u32,
     root_format: u32,
+    /// Format of a picture with 32 bits and transparency.
+    alpha_format: u32,
     root_rect: SceneRect,
     scene: Option<Buffer>,
     buffer: Option<Buffer>,
     windows: Vec<SceneWindow>,
+    discs: BTreeMap<corner::Key, Buffer>,
+    /// The window list or its policy may have changed; read it again.
     dirty: bool,
+    /// Only window pixels changed; the known window list is still right.
+    damaged: bool,
+    /// A client changed a property that may alter how it is drawn.
+    restyled: bool,
+    /// Bounds of the damage since the last frame, in root coordinates.
+    damage_area: Option<SceneRect>,
+    /// What the current frame repaints; the buffers keep everything outside it.
+    area: SceneRect,
+    /// Window being moved or resized, from the window manager.
+    interaction: (u32, bool),
+    scanned: Instant,
+    verified: Instant,
+    status: Vec<u32>,
+    published: Instant,
     last_frame: Instant,
     frames: u32,
     damages: u32,
@@ -223,6 +265,7 @@ impl DesktopCompositor {
     pub fn connect(display: &str) -> io::Result<Self> {
         let mut wire = NativeWire::connect(display)?;
         wire.captured_events = Some(Vec::new());
+        wire.batch = Some(Vec::new());
         let metadata = X11Connection::connect(
             X11Display::parse(display).map_err(io::Error::other)?,
             crate::toolkit_init::xauthority_cookie(display).as_ref(),
@@ -255,11 +298,22 @@ impl DesktopCompositor {
             overlay: 0,
             output: 0,
             root_format: 0,
+            alpha_format: 0,
             root_rect: SceneRect::default(),
             scene: None,
             buffer: None,
             windows: Vec::new(),
+            discs: BTreeMap::new(),
             dirty: true,
+            damaged: false,
+            restyled: false,
+            damage_area: None,
+            area: SceneRect::default(),
+            interaction: (0, false),
+            scanned: Instant::now(),
+            verified: Instant::now() - REFRESH,
+            status: Vec::new(),
+            published: Instant::now(),
             last_frame: Instant::now() - FRAME_INTERVAL,
             frames: 0,
             damages: 0,
@@ -455,6 +509,22 @@ impl DesktopCompositor {
         self.req(GET_FOCUS, 0, vec![]).map(drop)
     }
 
+    /// A round trip in which a window that vanished meanwhile only asks for a new list.
+    fn settle(&mut self) -> io::Result<()> {
+        match self.barrier() {
+            Err(e)
+                if gone(&e)
+                    || e.get_ref()
+                        .and_then(|e| e.downcast_ref::<WireRequestError>())
+                        .is_some_and(|e| e.code == self.damage.error) =>
+            {
+                self.dirty = true;
+                Ok(())
+            }
+            result => result,
+        }
+    }
+
     fn id(&mut self) -> io::Result<u32> {
         if let Some(id) = self.free.pop() {
             return Ok(id);
@@ -615,6 +685,14 @@ impl DesktopCompositor {
         let mut at = DATA + formats * FORMAT_BYTES;
         if at > r.0.len() || screens > 64 {
             return Err(io::Error::other("Render format inventory"));
+        }
+        // Depth, then the places and widths of red and alpha in a pixel.
+        const ALPHA: (u8, [u16; 4]) = (32, [16, 0xff, 24, 0xff]);
+        for at in (DATA..at).step_by(FORMAT_BYTES) {
+            let layout = [r.u16(at + 8)?, r.u16(at + 10)?, r.u16(at + 20)?, r.u16(at + 22)?];
+            if (r.0[at + 5], layout) == ALPHA {
+                self.alpha_format = r.u32(at)?;
+            }
         }
         for screen in 0..screens {
             let depths = r.u32(at)? as usize;
@@ -780,7 +858,7 @@ impl DesktopCompositor {
         )?;
         let damage = self.id()?;
         let mut b = body(&[damage, d.window]);
-        b.extend([DAMAGE_NONEMPTY, 0, 0, 0]);
+        b.extend([DAMAGE_BOUNDS, 0, 0, 0]);
         self.wire.send(self.damage.opcode, DAMAGE_CREATE, b)?;
         self.select(d.window, PROPERTY_CHANGE | SUBSTRUCTURE_NOTIFY)?;
         self.shape_interest(d.window)?;
@@ -810,6 +888,9 @@ impl DesktopCompositor {
     }
 
     fn free_window(&mut self, n: SceneWindow) -> io::Result<()> {
+        if let Some(shadow) = n.shadow {
+            self.free_shadow(shadow)?;
+        }
         if let Some(c) = n.content {
             self.free_image(c)?;
         }
@@ -858,10 +939,21 @@ impl DesktopCompositor {
         let dock_atom = self.atom(b"_NET_WM_WINDOW_TYPE_DOCK")?;
         let desktop_atom = self.atom(b"_NET_WM_WINDOW_TYPE_DESKTOP")?;
         let shape = self.shape_rects(window)?;
+        let mut maximized = true;
+        for name in [
+            b"_NET_WM_STATE_MAXIMIZED_VERT".as_slice(),
+            b"_NET_WM_STATE_MAXIMIZED_HORZ",
+        ] {
+            maximized &= states.contains(&self.atom(name)?);
+        }
         let content_shape = match content {
             Some(d) => self.shape_rects(d.window)?,
             None => vec![],
         };
+        let csd_shadow = self
+            .words(client, b"_GTK_FRAME_EXTENTS")?
+            .iter()
+            .any(|&v| v > 0);
         Ok(Some(WindowSpec {
             frame,
             content,
@@ -880,7 +972,9 @@ impl DesktopCompositor {
                 .copied()
                 .unwrap_or(0),
             active: client == active,
-            shadow: self.words(client, b"_COMPTON_SHADOW")?.first() != Some(&0),
+            shadow: !csd_shadow
+                && !maximized
+                && self.words(client, b"_COMPTON_SHADOW")?.first() != Some(&0),
         }))
     }
 
@@ -923,32 +1017,26 @@ impl DesktopCompositor {
             let frame = self.new_image(spec.frame, false)?;
             let content = match spec.content {
                 Some(d) if d.depth == 32 => Some(self.new_image(d, true)?),
-                Some(_) => None,
+                Some(d) => {
+                    self.select(d.window, PROPERTY_CHANGE)?;
+                    None
+                }
                 None => None,
             };
+            // A change before the selection above sent no event.
+            self.restyled = true;
             self.windows.push(SceneWindow {
                 spec,
                 frame,
                 content,
+                shadow: None,
             });
         }
         for n in old {
             self.free_window(n)?;
         }
         // Destroy/unmap races retire their resources without dropping another client's state.
-        match self.barrier() {
-            Ok(()) => Ok(()),
-            Err(e)
-                if gone(&e)
-                    || e.get_ref()
-                        .and_then(|e| e.downcast_ref::<WireRequestError>())
-                        .is_some_and(|e| e.code == self.damage.error) =>
-            {
-                self.dirty = true;
-                Ok(())
-            }
-            Err(e) => Err(e),
-        }
+        self.settle()
     }
 
     fn take_events(&mut self) -> Vec<Vec<u8>> {
@@ -960,9 +1048,18 @@ impl DesktopCompositor {
     }
 
     fn events(&mut self) -> io::Result<()> {
+        // Events are read along with a reply, so make one round trip once some have arrived.
+        if has_input(&self.wire.stream)? {
+            self.settle()?;
+        }
+        let events = self.take_events();
+        if events.is_empty() {
+            return Ok(());
+        }
         let status = self.atom(STATUS)?;
         let time_atom = self.atom(b"_HEXFACE_COMPOSITOR_TIME")?;
-        for e in self.take_events() {
+        let mut reported = BTreeSet::new();
+        for e in events {
             if e[0] & 0x80 != 0 {
                 continue;
             }
@@ -972,14 +1069,35 @@ impl DesktopCompositor {
             }
             if kind == self.damage.event {
                 let damage = u32_at(&e, 8)?;
-                if self.windows.iter().any(|n| {
-                    n.frame.damage == damage
-                        || n.content.as_ref().is_some_and(|c| c.damage == damage)
-                }) {
+                let origin = self.windows.iter().find_map(|n| {
+                    let inside = |d: Drawable| {
+                        (
+                            d.rect.x + i32::from(d.border),
+                            d.rect.y + i32::from(d.border),
+                        )
+                    };
+                    let frame = inside(n.spec.frame);
+                    if n.frame.damage == damage {
+                        return Some(frame);
+                    }
+                    n.content.as_ref().filter(|c| c.damage == damage)?;
+                    let content = inside(n.spec.content?);
+                    Some((frame.0 + content.0, frame.1 + content.1))
+                });
+                if let Some(origin) = origin {
                     self.damages = self.damages.wrapping_add(1);
-                    self.dirty = true;
-                    self.wire
-                        .send(self.damage.opcode, DAMAGE_SUBTRACT, body(&[damage, 0, 0]))?;
+                    let area = SceneRect {
+                        x: origin.0 + i32::from(u16_at(&e, 16)? as i16),
+                        y: origin.1 + i32::from(u16_at(&e, 18)? as i16),
+                        width: u16_at(&e, 20)?,
+                        height: u16_at(&e, 22)?,
+                    };
+                    if let Some(area) = area.intersection(self.root_rect) {
+                        self.damaged = true;
+                        self.damage_area =
+                            Some(self.damage_area.map_or(area, |old| old.union(area)));
+                    }
+                    reported.insert(damage);
                 }
             } else if kind == EVENT_GENERIC
                 && self.present.is_some_and(|p| e[1] == p.opcode)
@@ -1018,8 +1136,16 @@ impl DesktopCompositor {
                 self.grab_refresh = Instant::now() - REFRESH;
                 self.dirty = true;
             } else if kind == EVENT_PROPERTY {
+                let window = u32_at(&e, 4)?;
                 let atom = u32_at(&e, 8)?;
-                if atom != status && atom != time_atom {
+                let client = |n: &SceneWindow| {
+                    n.spec.client == window && n.spec.frame.window != window
+                };
+                if self.windows.iter().any(client) {
+                    for name in CLIENT_POLICY {
+                        self.restyled |= atom == self.atom(name)?;
+                    }
+                } else if atom != status && atom != time_atom {
                     self.dirty = true;
                 }
             } else if [
@@ -1036,6 +1162,10 @@ impl DesktopCompositor {
             {
                 self.dirty = true;
             }
+        }
+        for damage in reported {
+            self.wire
+                .send(self.damage.opcode, DAMAGE_SUBTRACT, body(&[damage, 0, 0]))?;
         }
         Ok(())
     }
@@ -1160,7 +1290,7 @@ impl DesktopCompositor {
         let positioned = Self::positioned_shape(d, shape, offset);
         let mut clips = Vec::new();
         for rect in positioned {
-            if let Some(rect) = rect.intersection(self.root_rect) {
+            if let Some(rect) = rect.intersection(self.area) {
                 if let Some(parts) = parts {
                     for part in parts {
                         if let Some(hit) = rect.intersection(*part) {
@@ -1171,6 +1301,9 @@ impl DesktopCompositor {
                     clips.push(rect);
                 }
             }
+        }
+        if clips.is_empty() {
+            return Ok(());
         }
         self.clip(destination, &clips)?;
         let mask = self.solid_alpha(alpha)?;
@@ -1261,57 +1394,11 @@ impl DesktopCompositor {
             .unwrap_or_default()
     }
 
-    fn draw_shadow(
-        &mut self,
-        s: &WindowSpec,
-        c: &CompositorPreferences,
-        alpha: u16,
-    ) -> io::Result<()> {
-        if !s.shadow
-            || s.desktop
-            || alpha == 0
-            || c.shadow_opacity == 0
-            || !(if s.dock {
-                c.dock_shadow
-            } else if s.override_redirect {
-                c.popup_shadow
-            } else {
-                c.frame_shadow
-            })
-        {
-            return Ok(());
-        }
-        let scale = self.shadow_scale(s.frame.rect);
-        let scaled = |value: i64| scale.snap_edge(value).unwrap_or(value) as i32;
-        let radius = scaled(SHADOW_RADIUS).clamp(1, 64);
-        let target = self.scene.as_ref().unwrap().picture;
-        for step in (1..=SHADOW_STEPS).rev() {
-            let spread = (radius * step / SHADOW_STEPS).max(1);
-            let r = SceneRect {
-                x: s.frame.rect.x + scaled(i64::from(c.shadow_x)) - spread,
-                y: s.frame.rect.y + scaled(i64::from(c.shadow_y)) - spread,
-                width: (i32::from(s.frame.rect.width)
-                    + 2 * spread
-                    + scaled(i64::from(c.shadow_width)))
-                .clamp(1, i32::from(u16::MAX)) as u16,
-                height: (i32::from(s.frame.rect.height)
-                    + 2 * spread
-                    + scaled(i64::from(c.shadow_height)))
-                .clamp(1, i32::from(u16::MAX)) as u16,
-            };
-            if let Some(r) = r.intersection(self.root_rect) {
-                let a = (u32::from(alpha) * c.shadow_opacity / (100 * SHADOW_STEPS as u32)) as u16;
-                self.fill_rect(target, r, [0, 0, 0, a], OP_OVER)?;
-            }
-        }
-        Ok(())
-    }
-
     fn draw_background(&mut self) -> io::Result<()> {
         let destination = self.scene.as_ref().unwrap().picture;
         self.unclip(destination)?;
         self.transform(destination, zoom_transform(100, (0, 0))?)?;
-        self.fill_rect(destination, self.root_rect, [0, 0, 0, u16::MAX], OP_SRC)?;
+        self.fill_rect(destination, self.area, [0, 0, 0, u16::MAX], OP_SRC)?;
         let pixmap = self
             .words(self.wire.root, b"_XROOTPMAP_ID")?
             .first()
@@ -1329,7 +1416,8 @@ impl DesktopCompositor {
             match self.req(GET_GEOMETRY, 0, body(&[pixmap])) {
                 Ok(g) if g.0[1] == self.wire.depth => {
                     let p = self.picture(pixmap, self.root_format, PICT_REPEAT, &[1])?;
-                    self.composite_image(p, 0, destination, (0, 0), self.root_rect, OP_SRC)?;
+                    let area = self.area;
+                    self.composite_image(p, 0, destination, (area.x, area.y), area, OP_SRC)?;
                     self.free_picture(p)?;
                 }
                 Ok(_) => (),
@@ -1340,39 +1428,77 @@ impl DesktopCompositor {
         Ok(())
     }
 
-    fn paint(&mut self, c: &CompositorPreferences) -> io::Result<()> {
-        self.draw_background()?;
-        let interaction = self.words(self.wire.root, CONTEXT)?;
-        let moving = interaction.first().copied().unwrap_or(0);
-        let resizing = interaction.get(1) == Some(&1);
-        for index in 0..self.windows.len() {
+    fn window_alpha(&self, s: &WindowSpec, c: &CompositorPreferences) -> u16 {
+        let mut percent = if s.dock || s.desktop {
+            100
+        } else if s.override_redirect {
+            c.popup_opacity
+        } else if !s.active {
+            c.inactive_opacity
+        } else {
+            100
+        };
+        let (moving, resizing) = self.interaction;
+        if s.client == moving {
+            percent = percent
+                * (if resizing {
+                    c.resize_opacity
+                } else {
+                    c.move_opacity
+                })
+                / 100;
+        }
+        if s.locked {
+            percent = 100;
+        }
+        opacity(s.opacity, percent)
+    }
+
+    /// Whether a window hides everything below it in the area being painted.
+    fn covers_area(&self, s: &WindowSpec, c: &CompositorPreferences) -> bool {
+        s.frame.depth != 32
+            && s.content.is_none_or(|d| d.depth != 32)
+            && (s.content.is_none() || s.locked || c.frame_opacity == 100)
+            && self.window_alpha(s, c) == u16::MAX
+            && s.content.is_none_or(|_| s.content_shape.len() == 1)
+            && s.shape.len() == 1
+            && Self::positioned_shape(s.frame, &s.shape, (0, 0))[0].intersection(self.area)
+                == Some(self.area)
+            && s.content.is_none_or(|d| {
+                // A shaped client leaves holes in its frame.
+                s.content_shape[0].width >= d.rect.width
+                    && s.content_shape[0].height >= d.rect.height
+            })
+    }
+
+    /// Paint everything, or only what was damaged since the last frame.
+    fn paint(&mut self, c: &CompositorPreferences, full: bool) -> io::Result<()> {
+        let damage = self.damage_area.take();
+        // The color pass and the zoom work on the whole screen.
+        let partial = damage.filter(|_| !full && !self.color_required && self.zoom == 100);
+        self.area = partial.unwrap_or(self.root_rect);
+        let area = self.area;
+        if partial.is_none() {
+            let words = self.words(self.wire.root, CONTEXT)?;
+            self.interaction = (
+                words.first().copied().unwrap_or(0),
+                words.get(1) == Some(&1),
+            );
+        }
+        let hidden = self
+            .windows
+            .iter()
+            .rposition(|n| self.covers_area(&n.spec, c));
+        if hidden.is_none() {
+            self.draw_background()?;
+        }
+        for index in hidden.unwrap_or(0)..self.windows.len() {
             let n = &self.windows[index];
             let s = n.spec.clone();
             let picture = n.frame.picture;
             let content = n.content.as_ref().map(|i| i.picture);
-            let mut percent = if s.dock || s.desktop {
-                100
-            } else if s.override_redirect {
-                c.popup_opacity
-            } else if !s.active && !s.dock && !s.desktop {
-                c.inactive_opacity
-            } else {
-                100
-            };
-            if s.client == moving {
-                percent = percent
-                    * (if resizing {
-                        c.resize_opacity
-                    } else {
-                        c.move_opacity
-                    })
-                    / 100;
-            }
-            if s.locked {
-                percent = 100;
-            }
-            let alpha = opacity(s.opacity, percent);
-            self.draw_shadow(&s, c, alpha)?;
+            let alpha = self.window_alpha(&s, c);
+            self.draw_shadow(index, c, alpha)?;
             if let Some(d) = s.content {
                 let offset = (
                     s.frame.rect.x + i32::from(s.frame.border),
@@ -1383,12 +1509,21 @@ impl DesktopCompositor {
                     y: d.rect.y + offset.1,
                     ..d.rect
                 };
-                let parts = Self::border_parts(s.frame.rect, content_bounds);
+                let mut parts = Self::border_parts(s.frame.rect, content_bounds);
                 let frame_alpha = if s.locked {
                     alpha
                 } else {
                     (u32::from(alpha) * c.frame_opacity / 100) as u16
                 };
+                if let Some(radius) = corner::radius(&s, self.shadow_scale(s.frame.rect)) {
+                    let kept = corner::middle(s.frame.rect, radius);
+                    let inside = |part: &SceneRect| kept.map(|kept| part.intersection(kept));
+                    parts = parts.iter().flat_map(inside).flatten().collect();
+                    let target = self.scene.as_ref().unwrap().picture;
+                    self.clip(target, &[self.area])?;
+                    self.draw_corners(Some(picture), s.frame.rect, radius, frame_alpha)?;
+                    self.unclip(target)?;
+                }
                 self.draw_image(
                     picture,
                     s.frame,
@@ -1419,38 +1554,45 @@ impl DesktopCompositor {
         let destination = self.buffer.as_ref().unwrap().picture;
         let transform = zoom_transform(self.zoom, self.anchor)?;
         self.transform(scene, transform)?;
-        self.composite_image(scene, 0, destination, (0, 0), self.root_rect, OP_SRC)?;
+        self.composite_image(scene, 0, destination, (area.x, area.y), area, OP_SRC)?;
         self.transform(scene, zoom_transform(100, (0, 0))?)?;
-        let pixmap = self.buffer.as_ref().unwrap().pixmap;
-        let gc = self.id()?;
-        let mut final_color = self.final_color.take().unwrap();
-        let ready = final_color.apply(
-            &mut self.wire,
-            &mut self.metadata,
-            pixmap,
-            self.root_rect.width,
-            self.root_rect.height,
-            || Ok(gc),
-        );
-        if !final_color.owns_gc(gc) {
-            self.free.push(gc);
-        }
-        self.final_color = Some(final_color);
+        // A partial frame follows a full one under the same color policy.
+        if partial.is_none() {
+            let pixmap = self.buffer.as_ref().unwrap().pixmap;
+            let gc = self.id()?;
+            let mut final_color = self.final_color.take().unwrap();
+            let ready = final_color.apply(
+                &mut self.wire,
+                &mut self.metadata,
+                pixmap,
+                self.root_rect.width,
+                self.root_rect.height,
+                || Ok(gc),
+            );
+            if !final_color.owns_gc(gc) {
+                self.free.push(gc);
+            }
+            self.final_color = Some(final_color);
 
-        if !ready? {
-            self.last_frame = Instant::now();
-            return Ok(());
+            if !ready? {
+                self.last_frame = Instant::now();
+                return Ok(());
+            }
         }
         if self.present_mode {
             let p = self.present.unwrap();
             let pixmap = self.buffer.as_ref().unwrap().pixmap;
             self.serial = self.serial.wrapping_add(1);
+            let update = self.id()?;
+            let mut b = body(&[update]);
+            rect_bytes(&mut b, area);
+            self.wire.send(self.fixes.opcode, FIXES_CREATE_REGION, b)?;
             let mut b = body(&[
                 self.overlay,
                 pixmap,
                 self.serial,
                 0,
-                0,
+                update,
                 0,
                 0,
                 0,
@@ -1460,14 +1602,18 @@ impl DesktopCompositor {
             ]);
             b.extend([0; 24]);
             self.wire.send(p.opcode, PRESENT_PIXMAP, b)?;
+            self.wire
+                .send(self.fixes.opcode, FIXES_DESTROY_REGION, body(&[update]))?;
+            self.release_id(update);
             self.busy = Some(Instant::now());
         } else {
-            self.composite_image(destination, 0, self.output, (0, 0), self.root_rect, OP_SRC)?;
+            self.composite_image(destination, 0, self.output, (area.x, area.y), area, OP_SRC)?;
         }
         self.barrier()?;
         self.frames = self.frames.wrapping_add(1);
         self.last_frame = Instant::now();
         self.dirty = false;
+        self.damaged = false;
         Ok(())
     }
 
@@ -1594,7 +1740,8 @@ impl DesktopCompositor {
 
     /// Reconcile native damage and settings without replacing any foreign selection or grab.
     /// Off mode copies a completed offscreen scene; Present waits for Idle before buffer reuse.
-    pub fn tick(&mut self, c: &CompositorPreferences) -> io::Result<()> {
+    /// Losing a lease arrives as an event; ask the server only then, and now and then.
+    fn verify(&mut self) -> io::Result<()> {
         let (token, required) = self.final_color.as_mut().unwrap().requirement();
         if token != self.color_token || required != self.color_required {
             self.color_token = token;
@@ -1616,7 +1763,20 @@ impl DesktopCompositor {
         {
             return Err(io::Error::other("WM compositor lifetime ended"));
         }
+        self.verified = Instant::now();
+        Ok(())
+    }
+
+    pub fn tick(&mut self, c: &CompositorPreferences) -> io::Result<()> {
+        self.step(c)?;
+        self.wire.flush()
+    }
+
+    fn step(&mut self, c: &CompositorPreferences) -> io::Result<()> {
         self.events()?;
+        if self.dirty || self.verified.elapsed() >= REFRESH {
+            self.verify()?;
+        }
         if self.config.as_ref() != Some(c) {
             if self.config.as_ref().is_none_or(|old| {
                 old.zoom_percent != c.zoom_percent || old.zoom_desktop != c.zoom_desktop
@@ -1648,58 +1808,83 @@ impl DesktopCompositor {
         if self.busy.is_some_and(|at| at.elapsed() > PRESENT_TIMEOUT) {
             return Err(io::Error::other(PresentationTimeout));
         }
+        self.publish_status()?;
         if self.busy.is_some() || self.last_frame.elapsed() < FRAME_INTERVAL {
             return Ok(());
         }
-        if self.dirty {
+        // Reading the window list takes hundreds of round trips. An animation
+        // only damages pixels, so it repeats this only now and then.
+        if self.dirty
+            || self.restyled
+            || self.damaged && self.scanned.elapsed() >= REFRESH
+        {
+            self.restyled = false;
             let Some(root) = self.drawable(self.wire.root)? else {
                 return Err(io::Error::other("Root disappeared"));
             };
+            let mut changed = self.dirty;
             if self.root_rect != root.rect {
+                changed = true;
                 self.root_rect = root.rect;
                 self.check_dimensions()?;
                 self.make_buffers()?;
                 self.refresh_outputs();
             }
             let specs = self.snapshot()?;
+            self.scanned = Instant::now();
+            changed |= !self.windows.iter().map(|n| &n.spec).eq(&specs);
             let direct = self.can_bypass(&specs, c);
             self.switch_direct(direct)?;
             if direct {
                 self.dirty = false;
+                self.damaged = false;
             } else {
-                self.reconcile(specs)?;
-                self.paint(c)?;
+                if changed {
+                    self.reconcile(specs)?;
+                }
+                if changed || self.damaged {
+                    self.paint(c, changed)?;
+                }
             }
-            self.publish_status()?;
+        } else if self.damaged {
+            self.paint(c, false)?;
         }
         Ok(())
     }
 
+    /// Every program watching the root window wakes for this property, so
+    /// state changes are published at once and frame counters only now and then.
     fn publish_status(&mut self) -> io::Result<()> {
+        let status = vec![
+            FORMAT_VERSION,
+            if self.direct {
+                STATE_DIRECT
+            } else {
+                STATE_COMPOSITING
+            },
+            self.owner,
+            self.overlay,
+            self.windows.len() as u32,
+            self.frames,
+            self.damages,
+            u32::from(self.present_mode),
+            u32::from(self.direct),
+            self.next - self.free.len() as u32,
+            self.zoom,
+            self.fallback,
+            self.present_completions,
+        ];
+        const STATE: [usize; 8] = [0, 1, 2, 3, 7, 8, 10, 11];
+        let changed = |i: usize| self.status.get(i) != status.get(i);
+        if self.status == status
+            || !STATE.into_iter().any(changed) && self.published.elapsed() < REFRESH
+        {
+            return Ok(());
+        }
         let atom = self.atom(STATUS)?;
-        self.property(
-            self.wire.root,
-            atom,
-            &[
-                FORMAT_VERSION,
-                if self.direct {
-                    STATE_DIRECT
-                } else {
-                    STATE_COMPOSITING
-                },
-                self.owner,
-                self.overlay,
-                self.windows.len() as u32,
-                self.frames,
-                self.damages,
-                u32::from(self.present_mode),
-                u32::from(self.direct),
-                self.next - self.free.len() as u32,
-                self.zoom,
-                self.fallback,
-                self.present_completions,
-            ],
-        )?;
+        self.property(self.wire.root, atom, &status)?;
+        self.status = status;
+        self.published = Instant::now();
         self.barrier()
     }
 }

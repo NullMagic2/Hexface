@@ -2,13 +2,54 @@
 
 ## Ubuntu 26.04 amd64
 
-Install the single desktop package with `sudo apt install ./hexface_0.5.0-11.ubuntu26.04_amd64.deb`.
+Install the single desktop package with `sudo apt install ./hexface_0.5.0-30.ubuntu26.04_amd64.deb`.
 It includes Thunar. Sign out, select your user, open the session menu on the
 login screen and choose **Hexface (Wayland)** or **Hexface (X11)**.
 The package installs distinct session entries for GDM, SDDM and LightDM in
 the standard system directories. Choices depend on the backends enabled by
 the login manager. Wayland uses the system Sway package, recommended by APT.
 The package leaves the default session and display manager unchanged.
+
+Preview 30 gives windows on X11 and Wayland the same title bars, borders and snapping,
+adds screenshots and recordings (Snappy), a screen sharing portal, Keyway's settings and
+Thunar's menu bar, and can undo moves to the Trash. It needs libhextk-dev 0.6.0-39 and
+libhextk-wayland-dev 0.6.0-3 with the patches in `patches/` to build.
+
+Preview 18 unifies X11 and Wayland widgets (settings manager, power and
+screensaver settings, Thunar, application finder, and Keyway) onto the shared
+HexTk UI, replaces Wayland panel/output/layout polling with Sway IPC event
+subscriptions, aligns desktop icon/menu/selection rendering across X11 and
+Wayland, and caches Wayland wallpaper frames while culling redundant draws.
+
+Preview 17 shows the Wayland session at the same scale as X11 when no scale is saved
+per monitor (Xfce's window scaling factor, such as 200%), keeps the panel responding
+after its menus close, and restores minimized windows into their place in the layout.
+It needs libhextk-dev 0.6.0-24.
+
+Preview 16 runs the same panel on Wayland as on X11, in place of the separate
+Wayland panel: the start menu, window buttons, workspaces, keyboard layout menu
+and clock behave as in the X11 session. Sway supplies the windows,
+workspaces and keyboard layouts. The panel docks at the bottom and keeps windows above
+it. The layout indicator sits in a sunken square. Notification bubbles have a thin
+border and a softer shadow, and a notification's click action is no longer shown as
+a second button. It needs libhextk-dev 0.6.0-23.
+
+Preview 15 starts the X11 session even when an earlier login left a dead
+SESSION_MANAGER address in the user environment, which stopped X11 logins.
+
+Preview 14 gives the Wayland session a Hexface panel in place of Sway's text bar:
+the start button, one button per window, the keyboard layout, the clock and log out,
+on a surface that reserves its height so windows end above it. Both sessions'
+layout switchers show Keyway's flags and codes (PT-BR) and full layout names. It needs
+libhextk-wayland-dev 0.6.0-3 to build. On X11, windows that draw their own title bar
+(Electron apps such as Claude and ChatGPT) can be dragged, the mouse moves by the
+exact desktop scale (1.25, 1.5, 2, ...) as on Wayland, and icons are no longer
+stretched to fit a slot of another shape.
+
+Preview 13 no longer asks Xorg to re-read the monitors: session start made about
+a thousand such requests, which could stall the X server long enough that the
+desktop background never appeared. The background no longer waits for a settled
+monitor reading. The Wayland bar gains Applications and Log out buttons.
 
 Preview 12 sizes the X11 mouse pointer for HiDPI screens, starts the Wayland
 session through the login manager's seat even when seatd is installed, and stops
@@ -84,8 +125,12 @@ Your personal settings and per-user installation remain in your profile.
 
 ## Build from source
 
-Current sources use the prebuilt `libhextk-dev 0.6.0-18` and the separate
-`libhextk-wayland-dev 0.6.0-2`. To reproduce the older release, use the
+Current sources need `libhextk-dev 0.6.0-39` and `libhextk-wayland-dev 0.6.0-3`, both with
+the patches listed in `patches/README.md`. The published SDK packages do not contain them.
+`hexface-0.5.0-30-source.tar.gz` on the release page has the patched sources. Its
+`dependencies/sdk/make-packages.sh` builds both SDK packages from them. Install those first.
+
+To reproduce the older release, use the
 tag `hexface-v0.5.0-2` with `libhextk-dev 0.5.1-3`
 and `libhextk-wayland-dev 0.5.1-1`. The release uses Rust 1.93.1. Install
 Python 3.11 or newer, GNU binutils, dpkg-dev, desktop-file-utils, a C toolchain

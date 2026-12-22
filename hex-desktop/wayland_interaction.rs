@@ -5,22 +5,21 @@
 //! Current native receipts authorize menus and actions; a seat's topmost menu receives keys
 //! even when the compositor retains focus on its parent layer. No X11 identity is synthesized.
 use super::{
-    Result,
+    Result, dnd,
     file_actions::{self, Operation, Target},
-    icon_grid::{Area, DESKTOP_EXTRA_LEFT, DESKTOP_ICON_EDGE, Grid, Metrics},
+    icon_grid::{self, Area, DESKTOP_EXTRA_LEFT, DESKTOP_ICON_EDGE, Grid, Metrics},
     selection::{Mode, Rect, Selection},
     wayland_scene::render_widget,
     wayland_transfer::NativeTransfers,
 };
 use crate::{
-    ColumnListStore, ColumnType, ColumnValue, IconView, ListSelectionMode, Menu as NativeMenu,
-    MenuEnvironment, MenuItem, OwnedWidget, TreePath,
-    image::{ImageIcon, ImageIconProvider, ImageIconRequest, ImagePixels},
+    Menu as NativeMenu, MenuEnvironment, MenuItem, OwnedWidget,
+    image::ImagePixels,
     panel_applications::{MenuInventory, MenuNode},
     surface::RgbaPixel,
     wayland::{
         Client, Configure,
-        data_device::DataEvent,
+        data_device::{DataEvent, DragIcon, Offer},
         desktop_protocols::{
             CAN_ACTIVATE, HandleReceipt, ToplevelAction, WORKSPACE_HIDDEN, WorkspaceAction,
         },
@@ -46,7 +45,9 @@ const BTN_LEFT: u32 = 272;
 const BTN_RIGHT: u32 = 273;
 const BTN_MIDDLE: u32 = 274;
 const SHIFT: u32 = 1;
+const CONTROL: u32 = 4;
 const TOPLEVEL_MINIMIZED: u32 = 1;
+const TRASH: &str = "trash:///";
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
 #[derive(Clone)]
@@ -141,8 +142,8 @@ impl Menu {
             .set_child(None)?;
         let css = crate::css::CssProvider::new();
         css.load_from_data(
-            "menuitem { background-color: #f5f8fc; color: #102746; padding-left: 10px; }
-            menuitem:hover { background-color: #d5e7fc; }
+            "menuitem { background-color: #f9fafb; color: #17202e; padding-left: 10px; }
+            menuitem:hover { background-color: #dce8f7; }
             menuitem:disabled { color: #66768a; }",
             701,
         )?;
@@ -178,116 +179,64 @@ impl Menu {
 
 struct Tile {
     title: String,
-    selected: bool,
-    cursor: bool,
+    icon_key: String,
+    emblems: Vec<String>,
+    icon_size: u32,
+    size: [u32; 2],
     scale: u32,
     pixels: Arc<ImagePixels>,
 }
 
-// Keep the sparse XFCE cell grid. Each occupied slot owns a one-row IconView
-// so the toolkit cannot compact holes or move a saved item into a different cell.
+fn tile_icon_key(item: Option<&super::icon_metadata::Item>) -> String {
+    match item {
+        Some(i) if i.custom.is_some() => {
+            format!(
+                "custom:{:p}",
+                Arc::as_ptr(i.custom.as_ref().unwrap())
+            )
+        }
+        Some(i) => format!("{}:{}", i.directory as u8, i.icons.join(",")),
+        None => "window".into(),
+    }
+}
+
+// Reuse the exact same desktop icon cell widget (icon, emblems, outlined 2-line caption)
+// as X11, rendered once at the output scale and cached across selection/focus changes.
 fn icon_cell(
     theme: &crate::icon_theme::IconTheme,
     item: Option<&super::icon_metadata::Item>,
     title: &str,
-    selected: bool,
-    cursor: bool,
+    icon_size: u32,
     scale: u32,
     size: [u32; 2],
 ) -> Result<Tile> {
-    let store = ColumnListStore::new(&[
-        ColumnType::String,
-        ColumnType::Boxed(std::any::TypeId::of::<Arc<ImagePixels>>()),
-    ])?;
-    let mut values = vec![(
-        0,
-        ColumnValue::String(Some(title.chars().take(128).collect())),
-    )];
     let fallback = match item {
         None => "application-x-executable",
         Some(i) if i.directory => "folder",
         _ => "text-x-generic",
     };
-    let names = item
-        .into_iter()
-        .flat_map(|i| i.icons.iter().map(String::as_str))
-        .chain([fallback, "image-missing"]);
-    let icon = if let Some(pixels) = item.and_then(|i| i.custom.as_ref()) {
-        let image = crate::Image::new_from_scaled_pixels(
-            pixels.clone(),
-            crate::geometry::PixelDimensions::new(DESKTOP_ICON_EDGE, DESKTOP_ICON_EDGE)?,
-        )?;
-        Some(super::wayland_scene::widget_pixels(
-            &OwnedWidget::new(image),
-            [DESKTOP_ICON_EDGE; 2],
-            120,
-            false,
-        )?)
-    } else {
-        names
-            .filter(|n| !n.contains('/'))
-            .find_map(|name| {
-                theme
-                    .load(&ImageIconRequest {
-                        icon: ImageIcon::Name(name.into()),
-                        semantic_size: crate::icon_set::IconSize::MENU,
-                        width: DESKTOP_ICON_EDGE,
-                        height: DESKTOP_ICON_EDGE,
-                        use_fallback: true,
-                        force_size: true,
-                        symbolic: None,
-                    })
-                    .ok()
-                    .flatten()
-            })
-            .and_then(|p| super::assets::working(p).ok())
-    };
-    if let Some(icon) = icon {
-        values.push((1, ColumnValue::boxed(icon)));
-    }
-    store.insert_with_values(-1, &values)?;
-    let path = TreePath::from_indices(&[0])?;
-    // Native cell renderers cache their initial style. Share the model and
-    // give each foreground its own renderer so the coverage passes agree.
-    let render = |color: &str| -> Result<(IconView, Arc<ImagePixels>)> {
-        let grid = IconView::new()?;
-        grid.set_model(Some(store.model()))?;
-        grid.set_text_column(0)?;
-        grid.set_pixbuf_column(1)?;
-        grid.set_selection_mode(ListSelectionMode::Multiple)?;
-        grid.set_columns(1)?;
-        grid.set_margin(0)?;
-        grid.set_item_padding(4)?;
-        // With a pixbuf HexTk doubles the available caption width after padding.
-        grid.set_item_width(size[0].saturating_sub(8) as i32 / 2 + 16)?;
-        if cursor {
-            grid.set_cursor(&path, None, false)?;
-        }
-        if selected {
-            grid.select_path(&path)?;
-        }
-        grid.widget().get_accessible()?.set_name(Some(title));
-        let priority = 701;
-        let style = crate::css::CssProvider::new();
-        style.load_from_data(&format!("iconview {{color:{color}; font-weight:bold; background-color:transparent;}} iconview:selected {{background-color:#1864b4; color:{color};}}"),priority)?;
-        grid.widget()
-            .get_style_context()?
-            .add_css_provider(&style, priority);
-        let pixels = super::wayland_scene::widget_pixels(
-            &OwnedWidget::new(grid.clone()),
-            size,
-            scale,
-            cursor,
-        )?;
-        Ok((grid, pixels))
-    };
-    let (_, black) = render("#000000")?;
-    let (grid, white) = render("#ffffff")?;
-    let pixels = super::caption::outline(&white, &black, scale)?;
+    let icons = item.map(|i| i.icons.as_slice()).unwrap_or(&[]);
+    let emblems = item.map(|i| i.emblems.as_slice()).unwrap_or(&[]);
+    let custom = item.and_then(|i| i.custom.as_ref());
+    let (cell, _, _) = super::caption::icon_cell_widget(
+        theme,
+        icons,
+        fallback,
+        custom,
+        emblems,
+        title,
+        icon_size as i32,
+        [size[0] as i32, size[1] as i32],
+    )?;
+    cell.widget().get_accessible()?.set_name(Some(title));
+    let pixels =
+        super::wayland_scene::widget_pixels(&OwnedWidget::new(cell), size, scale, false)?;
     Ok(Tile {
         title: title.into(),
-        selected: grid.path_is_selected(&path)?,
-        cursor: grid.get_cursor()?.0.is_some(),
+        icon_key: tile_icon_key(item),
+        emblems: emblems.to_vec(),
+        icon_size,
+        size,
         scale,
         pixels,
     })
@@ -299,6 +248,29 @@ struct View {
     page: u16,
     bounds: BTreeMap<String, Rect>,
     tiles: BTreeMap<String, Tile>,
+    grid: Option<Grid>,
+    cells: BTreeMap<String, (icon_grid::Cell, u16)>,
+}
+
+/// Icons of this desktop on their way to another place.
+#[derive(Clone)]
+struct Dragged {
+    source: u32,
+    seat: u32,
+    surface: u32,
+    anchor: String,
+    ids: Vec<String>,
+    /// Every dragged icon is a file, so folders and the trash can take them.
+    files: bool,
+    /// Where the pointer holds the anchor's cell.
+    grab: [f64; 2],
+}
+
+/// What a drop at some point means for the desktop's own icons.
+enum Landing {
+    Desktop,
+    Trash,
+    Folder(Target),
 }
 
 pub struct Interaction {
@@ -326,6 +298,7 @@ pub struct Interaction {
     modifiers: BTreeMap<u32, u32>,
     clicks: BTreeMap<u32, (String, Instant)>,
     mode: u8,
+    icon_size: u32,
     serial: u64,
     launch: Option<JoinHandle<std::io::Result<()>>>,
     pub error: Option<String>,
@@ -333,6 +306,9 @@ pub struct Interaction {
     files_error: Option<String>,
     settings_error: Option<String>,
     request: String,
+    dragged: Option<Dragged>,
+    /// An icon was placed by hand, so the saved places count from now on.
+    pub placed: bool,
 }
 
 impl Interaction {
@@ -388,6 +364,7 @@ impl Interaction {
             modifiers: BTreeMap::new(),
             clicks: BTreeMap::new(),
             mode: 2,
+            icon_size: DESKTOP_ICON_EDGE,
             serial: 0,
             launch: None,
             error: None,
@@ -395,6 +372,8 @@ impl Interaction {
             files_error: None,
             settings_error: None,
             request: "none".into(),
+            dragged: None,
+            placed: false,
         })
     }
 
@@ -505,7 +484,7 @@ impl Interaction {
     }
 
     pub fn snapshot(&self, client: &Client) -> Value {
-        json!({"icon_mode":self.icon_mode(),"directory":self.directory,"files_error":self.files_error,"settings_error":self.settings_error,"error":self.error,"file_count":self.items.len(),"views":self.views.iter().map(|(surface,v)|json!({"surface":surface,"page":v.page,"selection":v.selection.status(),"items":v.bounds.iter().map(|(id,b)|json!({"id":id,"native_selected":v.tiles.get(id).map(|tile|tile.selected),"native_cursor":v.tiles.get(id).map(|tile|tile.cursor),"bounds":[b.x,b.y,b.width,b.height]})).collect::<Vec<_>>()})).collect::<Vec<_>>(),"menus":self.menus.iter().map(|(surface,m)|json!({"surface":surface,"seat":m.seat,"parent":m.parent,"selected":m.selected,"offset":m.offset,"rows":m.rows.iter().map(|r|json!({"label":r.label,"enabled":r.command.is_some()})).collect::<Vec<_>>(),"placement":client.popup(*surface).map(|p|json!({"position":p.position,"logical":p.logical}))})).collect::<Vec<_>>(),"transfer":self.transfers.status(client),"last_request":self.request,"window_workspace_membership":"unavailable in foreign-toplevel protocol","workarea":"current compositor layer configure, not a global workarea claim","assignment":"saved connector when available, otherwise first admitted output; unknown window geometry remains unknown","keyboard_repeat":"individual compositor key events; compose/IME and repeat scheduling are separate"})
+        json!({"icon_mode":self.icon_mode(),"directory":self.directory,"files_error":self.files_error,"settings_error":self.settings_error,"error":self.error,"file_count":self.items.len(),"views":self.views.iter().map(|(surface,v)|json!({"surface":surface,"page":v.page,"selection":v.selection.status(),"items":v.bounds.iter().map(|(id,b)|json!({"id":id,"native_selected":v.tiles.contains_key(id).then(||v.selection.selected(id)),"native_cursor":v.tiles.contains_key(id).then(||v.selection.cursor()==Some(id.as_str())),"bounds":[b.x,b.y,b.width,b.height]})).collect::<Vec<_>>()})).collect::<Vec<_>>(),"menus":self.menus.iter().map(|(surface,m)|json!({"surface":surface,"seat":m.seat,"parent":m.parent,"selected":m.selected,"offset":m.offset,"rows":m.rows.iter().map(|r|json!({"label":r.label,"enabled":r.command.is_some()})).collect::<Vec<_>>(),"placement":client.popup(*surface).map(|p|json!({"position":p.position,"logical":p.logical}))})).collect::<Vec<_>>(),"transfer":self.transfers.status(client),"last_request":self.request,"window_workspace_membership":"unavailable in foreign-toplevel protocol","workarea":"current compositor layer configure, not a global workarea claim","assignment":"saved connector when available, otherwise first admitted output; unknown window geometry remains unknown","keyboard_repeat":"individual compositor key events; compose/IME and repeat scheduling are separate"})
     }
 
     fn ids(&self, client: &Client, surface: u32) -> Vec<String> {
@@ -569,7 +548,7 @@ impl Interaction {
                     width: ticket.geometry.logical[0] - inset,
                     height: ticket.geometry.logical[1],
                 },
-                Metrics::source(DESKTOP_ICON_EDGE, 14)?,
+                Metrics::source(self.icon_size, 14)?,
                 0,
             )?
             .ok_or("Empty native icon area")?;
@@ -602,6 +581,10 @@ impl Interaction {
                 .ok_or("Native icon view retired")?;
             view.page = view.page.min(max_page);
             view.bounds.clear();
+            view.cells = placed
+                .iter()
+                .map(|(id, p)| (id.clone(), (p.cell, p.page)))
+                .collect();
             let mut selection = vec![];
             for (id, p) in placed {
                 if p.page != view.page {
@@ -622,6 +605,7 @@ impl Interaction {
                     order: (p.page, p.cell.row, p.cell.col),
                 });
             }
+            view.grid = Some(grid);
             view.tiles.retain(|id, _| view.bounds.contains_key(id));
             view.selection
                 .reconcile(Mode::Multiple, selection)
@@ -684,6 +668,208 @@ impl Interaction {
                 .clone()
                 .ok_or("Desktop directory is not available")?,
         )?)
+    }
+
+    fn start_drag(&mut self, client: &mut Client, receipt: &InputReceipt) -> Result<()> {
+        let surface = receipt.surface();
+        let targets = self.targets(surface).unwrap_or_default();
+        let units = client
+            .configured(surface)
+            .ok_or("Icon view retired")?
+            .geometry
+            .scale_120;
+        let view = self.views.get_mut(&surface).ok_or("Icon view retired")?;
+        let anchor = view.selection.drag_candidate().ok_or("No icon is held")?;
+        let pressed = view.selection.pressed_at().ok_or("No icon is held")?;
+        let ids = view.selection.ids();
+        view.selection.cancel();
+        let held = *view.bounds.get(&anchor).ok_or("Held icon retired")?;
+        let corner = |b: &Rect| [b.x as i32, b.y as i32];
+        let shown: Vec<_> = ids
+            .iter()
+            .filter_map(|id| Some((view.bounds.get(id)?, view.tiles.get(id)?)))
+            .filter(|(b, _)| dnd::pictured(corner(&held), corner(b)))
+            .collect();
+        let left = shown.iter().fold(held.x, |edge, (b, _)| edge.min(b.x));
+        let top = shown.iter().fold(held.y, |edge, (b, _)| edge.min(b.y));
+        let right = shown.iter().map(|(b, _)| b.x + b.width).fold(0.0, f64::max);
+        let bottom = shown
+            .iter()
+            .map(|(b, _)| b.y + b.height)
+            .fold(0.0, f64::max);
+        let parts: Vec<_> = shown
+            .iter()
+            .map(|(b, tile)| (tile.pixels.clone(), [b.x - left, b.y - top]))
+            .collect();
+        let logical = [(right - left) as u32, (bottom - top) as u32];
+        let (pixels, size) = super::wayland_scene::sheet(&parts, logical, units);
+        let icon = (!parts.is_empty()).then_some(DragIcon {
+            pixels: &pixels,
+            size,
+            logical,
+            hotspot: [(pressed[0] - left) as i32, (pressed[1] - top) as i32],
+        });
+        let (source, files) = self.transfers.drag(client, receipt, targets, icon)?;
+        self.dragged = Some(Dragged {
+            source,
+            seat: receipt.seat(),
+            surface,
+            anchor,
+            ids,
+            files,
+            grab: [pressed[0] - held.x, pressed[1] - held.y],
+        });
+        Ok(())
+    }
+
+    /// Where the desktop's own icons go when let go here. Anything that cannot take
+    /// them is plain desktop, so they are only placed.
+    fn landing(&self, drag: &Dragged, surface: u32, point: [f64; 2]) -> Landing {
+        let item = self
+            .views
+            .get(&surface)
+            .and_then(|v| v.selection.hit(point))
+            .filter(|id| drag.files && !drag.ids.contains(id))
+            .and_then(|id| self.items.iter().find(|i| i.identity_key() == id));
+        match item {
+            Some(item) if item.uri == TRASH => Landing::Trash,
+            Some(item) if item.directory && item.path.as_deref().is_some_and(dnd::writable) => {
+                Target::capture(item).map_or(Landing::Desktop, Landing::Folder)
+            }
+            _ => Landing::Desktop,
+        }
+    }
+
+    /// Files move within a file system and are copied across, as on X11.
+    fn moves_into(&self, drag: &Dragged, folder: &Target) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let device = |path: Option<&Path>| Some(std::fs::symlink_metadata(path?).ok()?.dev());
+        let target = device(folder.path.as_deref());
+        target.is_some()
+            && self
+                .items
+                .iter()
+                .filter(|i| drag.ids.iter().any(|id| id == i.identity_key()))
+                .all(|i| device(i.path.as_deref()) == target)
+    }
+
+    /// One of the desktop's own icons hovers here.
+    fn hover_own(
+        &mut self,
+        client: &mut Client,
+        drag: &Dragged,
+        offer: &Offer,
+        surface: u32,
+        point: [f64; 2],
+    ) -> Result<()> {
+        match self.landing(drag, surface, point) {
+            Landing::Folder(target) => {
+                let moves = self.moves_into(drag, &target);
+                self.transfers.accept(client, offer, target, moves)?;
+            }
+            Landing::Desktop | Landing::Trash => self.transfers.hold(client, offer)?,
+        }
+        Ok(())
+    }
+
+    /// Finish a drop of own icons. False leaves it to the file transfer.
+    fn drop_own(&mut self, client: &mut Client, drag: &Dragged, offer: &Offer) -> Result<bool> {
+        let (surface, point) = *self
+            .positions
+            .get(&drag.seat)
+            .ok_or("Missing native drop hit target")?;
+        let result = match self.landing(drag, surface, point) {
+            Landing::Folder(_) => return Ok(false),
+            Landing::Trash => self
+                .targets(drag.surface)
+                .and_then(|targets| self.file(Operation::Trash, targets)),
+            Landing::Desktop => self.place(client, drag, surface, point),
+        };
+        self.transfers.finish(client, offer)?;
+        result.map(|()| true)
+    }
+
+    /// Put dragged icons where they were let go and remember it for every login.
+    fn place(
+        &mut self,
+        client: &Client,
+        drag: &Dragged,
+        surface: u32,
+        point: [f64; 2],
+    ) -> Result<()> {
+        let from = self.views.get(&drag.surface).ok_or("Icon view retired")?;
+        let view = self.views.get(&surface).ok_or("Icon view retired")?;
+        let grid = view.grid.as_ref().ok_or("Icon grid retired")?;
+        let item = |id: &String| self.items.iter().find(|i| i.identity_key() == id);
+        let icon = |id: &String, cells: &BTreeMap<String, (icon_grid::Cell, u16)>| {
+            let (cell, page) = *cells.get(id)?;
+            let item = item(id)?;
+            Some(dnd::Icon {
+                id: item.id,
+                key: item.position_key().into(),
+                uri: item.uri.clone(),
+                cell,
+                page,
+            })
+        };
+        let selected: Vec<_> = drag
+            .ids
+            .iter()
+            .filter_map(|id| icon(id, &from.cells))
+            .collect();
+        let shown: Vec<_> = view
+            .cells
+            .keys()
+            .filter_map(|id| icon(id, &view.cells))
+            .collect();
+        let anchor = item(&drag.anchor).ok_or("Dragged icon retired")?.id;
+        let corner = [0, 1].map(|i| (point[i] - drag.grab[i]).round() as i32);
+        let cells = dnd::placement(&selected, anchor, grid, corner, &shown)?;
+
+        let output = client
+            .configured(surface)
+            .and_then(|t| client.outputs().into_iter().find(|o| o.global == t.output))
+            .ok_or("Icon output retired")?;
+        let [x, y] = output.logical_position.unwrap_or_default();
+        let [width, height] = [grid.area.x as u32 + grid.area.width, grid.area.height];
+        let mut saved = self.saved.clone();
+        let index = saved.ensure(
+            super::icon_positions::Monitor {
+                id: output.name.clone(),
+                display_name: output.name,
+                geometry: [x, y, width as i32, height as i32],
+            },
+            self.views.keys().next() == Some(&surface),
+        )?;
+        let mut shared = vec![];
+        let first = !self.placed && !self.policy.manual_positions;
+        // The other icons stay where the grid had put them.
+        let others = shown
+            .iter()
+            .filter(|i| i.page == 0 && !cells.contains_key(&i.id))
+            .filter(|i| first || saved.configs.iter().all(|c| !c.icons.contains_key(&i.key)))
+            .map(|i| (i, i.cell));
+        let moved = selected.iter().map(|i| (i, cells[&i.id]));
+        for (icon, cell) in others.chain(moved).collect::<Vec<_>>() {
+            for config in &mut saved.configs {
+                config.icons.remove(&icon.key);
+                config.icons.remove(&icon.uri);
+            }
+            saved.configs[index].icons.insert(
+                icon.key.clone(),
+                super::icon_positions::Position { cell, last_seen: 0 },
+            );
+            let path = self.items.iter().find(|i| i.id == icon.id);
+            if let Some(path) = path.and_then(|i| i.path.clone()) {
+                let [left, top] = grid.origin(cell);
+                shared.push((path, [x + left, y + top]));
+            }
+        }
+        self.layouts.submit(saved.clone())?;
+        super::shared_positions::write(shared);
+        self.saved = saved;
+        self.placed = true;
+        self.layout(client)
     }
 
     fn apps(inventory: &MenuInventory, nodes: &[MenuNode], depth: usize) -> Vec<Row> {
@@ -1125,27 +1311,9 @@ impl Interaction {
                     shortcut.open()?;
                 }
             }
-            Command::File(operation, targets) => {
-                let status = self.actions.status();
-                self.serial = self
-                    .serial
-                    .checked_add(1)
-                    .ok_or("File request sequence exhausted")?;
-                self.actions.submit_operation(
-                    file_actions::Request {
-                        serial: self.serial,
-                        epoch: status.revision,
-                        expected_owner: status.owner,
-                        targets,
-                        display: String::new(),
-                        time: 0,
-                    },
-                    operation,
-                )?;
-                self.request = "file-service-requested; completion owned by file manager".into();
-            }
+            Command::File(operation, targets) => self.file(operation, targets)?,
             Command::Copy(targets, cut) => {
-                self.transfers.copy(client, receipt, targets, cut, false)?
+                self.transfers.copy(client, receipt, targets, cut)?
             }
             Command::Paste(destination) => {
                 self.transfers.paste(client, receipt.seat(), destination)?
@@ -1210,6 +1378,27 @@ impl Interaction {
         Ok(())
     }
 
+    fn file(&mut self, operation: Operation, targets: Vec<Target>) -> Result<()> {
+        let status = self.actions.status();
+        self.serial = self
+            .serial
+            .checked_add(1)
+            .ok_or("File request sequence exhausted")?;
+        self.actions.submit_operation(
+            file_actions::Request {
+                serial: self.serial,
+                epoch: status.revision,
+                expected_owner: status.owner,
+                targets,
+                display: String::new(),
+                time: 0,
+            },
+            operation,
+        )?;
+        self.request = "file-service-requested; completion owned by file manager".into();
+        Ok(())
+    }
+
     /// Plain hover over the wallpaper changes nothing on screen. Only an open menu or a
     /// press in progress makes pointer motion visible.
     pub fn hover_only(&self, event: &InputEvent) -> bool {
@@ -1225,7 +1414,8 @@ impl Interaction {
         }
     }
 
-    pub fn input(&mut self, client: &mut Client, event: InputEvent) -> Result<()> {
+    pub fn input(&mut self, client: &mut Client, event: InputEvent) -> Result<Option<u32>> {
+        let mut dirty_surface = None;
         match event {
             InputEvent::Enter {
                 seat,
@@ -1241,7 +1431,7 @@ impl Interaction {
                 self.positions.insert(seat, (surface, point));
                 if let Some(menu) = self.menus.get_mut(&surface) {
                     if seat != menu.seat {
-                        return Ok(());
+                        return Ok(None);
                     }
                     let index = (point[1].max(0.0) as u32 / ROW_HEIGHT) as usize + menu.offset;
                     let selected = menu
@@ -1249,13 +1439,14 @@ impl Interaction {
                         .get(index)
                         .and_then(|row| row.command.as_ref())
                         .map(|_| index);
-                    let changed = menu.selected != selected;
+                    let row_changed = menu.selected != selected;
                     menu.selected = selected;
                     let children = selected.and_then(|i| match &menu.rows[i].command {
                         Some(Command::Children(rows)) => Some((i, rows.clone())),
                         _ => None,
                     });
-                    if changed {
+                    if row_changed {
+                        dirty_surface = Some(surface);
                         if let Some((index, rows)) = children {
                             self.child(client, surface, index, rows)?;
                         } else {
@@ -1272,7 +1463,12 @@ impl Interaction {
                         }
                     }
                 } else if let Some(view) = self.views.get_mut(&surface) {
+                    let was_tracking = view.selection.tracking();
+                    let old_band = view.selection.band();
                     view.selection.motion(point);
+                    if was_tracking || view.selection.band() != old_band {
+                        dirty_surface = Some(surface);
+                    }
                     let dragging = view.selection.drag_candidate().is_some();
                     if dragging && self.icon_mode() == 2 {
                         if let Some(receipt) = self
@@ -1281,14 +1477,8 @@ impl Interaction {
                             .filter(|r| r.surface() == surface && client.input_current(r))
                             .cloned()
                         {
-                            let targets = self.targets(surface)?;
-                            if !targets.is_empty() {
-                                self.transfers
-                                    .copy(client, &receipt, targets, false, true)?;
-                                if let Some(v) = self.views.get_mut(&surface) {
-                                    v.selection.cancel();
-                                }
-                            }
+                            self.start_drag(client, &receipt)?;
+                            dirty_surface = Some(surface);
                         }
                     }
                 }
@@ -1300,6 +1490,7 @@ impl Interaction {
                 pressed,
                 receipt,
             } => {
+                dirty_surface = Some(surface);
                 if let Some(receipt) = receipt {
                     self.grants.insert(seat, receipt);
                 }
@@ -1371,23 +1562,28 @@ impl Interaction {
                 receipt,
                 ..
             } => {
-                // A key release carries the mask from before the compositor's
+                // A modifier key carries the mask from before the compositor's
                 // modifier update. Button events have no mask of their own.
-                let modifiers = match (pressed, symbol.as_deref()) {
-                    (false, Some("Control_L" | "Control_R")) => modifiers & !4,
-                    (false, Some("Shift_L" | "Shift_R")) => modifiers & !SHIFT,
-                    _ => modifiers,
+                let own = match symbol.as_deref() {
+                    Some("Control_L" | "Control_R") => CONTROL,
+                    Some("Shift_L" | "Shift_R") => SHIFT,
+                    _ => 0,
+                };
+                let modifiers = if pressed {
+                    modifiers | own
+                } else {
+                    modifiers & !own
                 };
                 self.modifiers.insert(seat, modifiers);
                 if !pressed {
-                    return Ok(());
+                    return Ok(None);
                 }
                 let Some(receipt) = receipt else {
-                    return Ok(());
+                    return Ok(None);
                 };
                 self.grants.insert(seat, receipt.clone());
                 let Some(symbol) = symbol else {
-                    return Ok(());
+                    return Ok(None);
                 };
                 let top = self
                     .menus
@@ -1397,6 +1593,9 @@ impl Interaction {
                     .next_back();
                 if let Some(top) = top {
                     self.menu_key(client, top, &symbol, &receipt)?;
+                    if self.menus.contains_key(&top) {
+                        dirty_surface = Some(top);
+                    }
                 } else if self.views.contains_key(&surface) {
                     if let Some(key) = self.registry.resolve(
                         self.icon_mode(),
@@ -1414,6 +1613,7 @@ impl Interaction {
                                 self.key_action(client, surface, action, &receipt)?
                             }
                         }
+                        dirty_surface = Some(surface);
                     }
                 }
             }
@@ -1425,27 +1625,37 @@ impl Interaction {
             } => {
                 if let Some(menu) = self.menus.get_mut(&surface) {
                     if seat != menu.seat {
-                        return Ok(());
+                        return Ok(None);
                     }
                     let visible = client
                         .configured(surface)
                         .map_or(MENU_ROWS, |t| Menu::visible(t.geometry.logical[1]));
                     let maximum = menu.rows.len().saturating_sub(visible);
-                    menu.offset = if value > 0 {
+                    let next = if value > 0 {
                         (menu.offset + 1).min(maximum)
                     } else {
                         menu.offset.saturating_sub(1)
                     };
+                    if next != menu.offset {
+                        menu.offset = next;
+                        dirty_surface = Some(surface);
+                    }
                 } else if let Some(view) = self.views.get_mut(&surface) {
-                    view.page = if value > 0 {
+                    let next = if value > 0 {
                         view.page.saturating_add(1)
                     } else {
                         view.page.saturating_sub(1)
                     };
-                    self.layout(client)?;
+                    if next != view.page {
+                        view.page = next;
+                        self.layout(client)?;
+                        dirty_surface = Some(surface);
+                    }
                 }
             }
-            InputEvent::PopupDone(_) => self.menus.retain(|id, _| client.popup(*id).is_some()),
+            InputEvent::PopupDone(_) => {
+                self.menus.retain(|id, _| client.popup(*id).is_some());
+            }
             InputEvent::Focus {
                 seat,
                 surface: None,
@@ -1461,7 +1671,7 @@ impl Interaction {
             }
             _ => (),
         }
-        Ok(())
+        Ok(dirty_surface)
     }
 
     fn open_selection(
@@ -1530,7 +1740,7 @@ impl Interaction {
             A::Copy | A::Cut => {
                 let targets = self.targets(surface)?;
                 self.transfers
-                    .copy(client, receipt, targets, action == A::Cut, false)?;
+                    .copy(client, receipt, targets, action == A::Cut)?;
             }
             A::Paste => {
                 let destination = self.destination(surface, None)?;
@@ -1650,6 +1860,10 @@ impl Interaction {
         Ok(())
     }
 
+    fn own_drag(&self, seat: u32) -> Option<Dragged> {
+        self.dragged.clone().filter(|drag| drag.seat == seat)
+    }
+
     pub fn data(&mut self, client: &mut Client, event: DataEvent) -> Result<()> {
         if self.icon_mode() != 2 {
             if let DataEvent::DragEnter {
@@ -1663,6 +1877,9 @@ impl Interaction {
             }
         }
         match &event {
+            DataEvent::SourceCancelled(id) | DataEvent::SourceFinished(id) => {
+                self.dragged.take_if(|drag| drag.source == *id);
+            }
             DataEvent::DragEnter {
                 surface,
                 position,
@@ -1671,6 +1888,9 @@ impl Interaction {
                 let point = InputEvent::logical(*position);
                 self.positions
                     .insert(offer.receipt.seat(), (*surface, point));
+                if let Some(drag) = self.own_drag(offer.receipt.seat()) {
+                    return self.hover_own(client, &drag, offer, *surface, point);
+                }
                 match self.destination(*surface, Some(point)) {
                     Ok(destination) => {
                         let modifiers = *self.modifiers.get(&offer.receipt.seat()).unwrap_or(&0);
@@ -1693,6 +1913,9 @@ impl Interaction {
                     let point = InputEvent::logical(*position);
                     self.positions.insert(*seat, (surface, point));
                     if let Some(offer) = self.transfers.drag_offer(*seat) {
+                        if let Some(drag) = self.own_drag(*seat) {
+                            return self.hover_own(client, &drag, &offer, surface, point);
+                        }
                         match self.destination(surface, Some(point)) {
                             Ok(destination) => self.transfers.accept(
                                 client,
@@ -1710,6 +1933,11 @@ impl Interaction {
             }
             DataEvent::Drop(offer) => {
                 let seat = offer.receipt.seat();
+                if let Some(drag) = self.own_drag(seat)
+                    && self.drop_own(client, &drag, offer)?
+                {
+                    return Ok(());
+                }
                 let valid = (|| -> Result<()> {
                     let (surface, point) = self
                         .positions
@@ -1757,17 +1985,24 @@ impl Interaction {
             }
         }
         if let Some(snapshot) = self.files.poll() {
-            for view in self.views.values_mut() {
-                view.tiles.clear();
-            }
             self.directory = snapshot.directory;
             self.items = snapshot.items;
             self.files_error = snapshot.error;
+            let live: BTreeSet<String> = self
+                .items
+                .iter()
+                .map(|i| i.identity_key().to_owned())
+                .collect();
+            for view in self.views.values_mut() {
+                view.tiles.retain(|id, _| live.contains(id));
+            }
             dirty = true;
         }
         if let Some(snapshot) = self.settings.poll() {
             match snapshot {
                 Ok(snapshot) => {
+                    let old_mode = self.mode;
+                    let old_size = self.icon_size;
                     if let Some(super::settings::Observation {
                         value: V::I32(mode),
                         ..
@@ -1775,15 +2010,37 @@ impl Interaction {
                     {
                         self.mode = *mode as u8;
                     }
-                    self.settings_error = if snapshot.errors.is_empty() {
+                    let icon_size = match snapshot.values.get("/desktop-icons/icon-size") {
+                        Some(super::settings::Observation {
+                            value: V::U32(size),
+                            ..
+                        }) => (*size).clamp(16, 192),
+                        Some(super::settings::Observation {
+                            value: V::I32(size),
+                            ..
+                        }) if *size > 0 => (*size as u32).clamp(16, 192),
+                        _ => DESKTOP_ICON_EDGE,
+                    };
+                    self.icon_size = icon_size;
+                    let err = if snapshot.errors.is_empty() {
                         None
                     } else {
                         Some(snapshot.errors.join("; "))
                     };
+                    let changed = self.settings_snapshot.as_ref() != Some(&snapshot)
+                        || self.settings_error != err
+                        || old_mode != self.mode
+                        || old_size != self.icon_size;
+                    self.settings_error = err;
                     self.settings_snapshot = Some(snapshot);
-                    dirty = true;
+                    dirty |= changed;
                 }
-                Err(error) => self.settings_error = Some(error),
+                Err(error) => {
+                    if self.settings_error.as_deref() != Some(error.as_str()) {
+                        self.settings_error = Some(error);
+                        dirty = true;
+                    }
+                }
             }
         }
         let mut pending = vec![];
@@ -1868,6 +2125,7 @@ impl Interaction {
             );
         }
         let windows = self.icon_mode() == 1;
+        let icon_size = self.icon_size;
         if let Some(view) = self.views.get_mut(&ticket.surface) {
             for (id, bounds) in &view.bounds {
                 let item = (!windows)
@@ -1892,17 +2150,27 @@ impl Interaction {
                 } else {
                     continue;
                 };
-                let selected = view.selection.selected(id);
-                let cursor = view.selection.cursor() == Some(id.as_str());
+                if view.selection.selected(id) {
+                    super::wayland_scene::blend(
+                        ticket,
+                        frame,
+                        *bounds,
+                        RgbaPixel::new(56, 122, 219, 102),
+                    )?;
+                }
                 let scale = ticket.geometry.scale_120;
                 let size = [bounds.width as u32, bounds.height as u32];
+                let icon_key = tile_icon_key(item);
+                let emblems = item.map(|i| i.emblems.as_slice()).unwrap_or(&[]);
                 if view.tiles.get(id).is_none_or(|t| {
                     t.title != title
-                        || t.selected != selected
-                        || t.cursor != cursor
+                        || t.icon_key != icon_key
+                        || t.emblems.as_slice() != emblems
+                        || t.icon_size != icon_size
+                        || t.size != size
                         || t.scale != scale
                 }) {
-                    let tile = icon_cell(&self.theme, item, &title, selected, cursor, scale, size)?;
+                    let tile = icon_cell(&self.theme, item, &title, icon_size, scale, size)?;
                     view.tiles.insert(id.clone(), tile);
                 }
                 super::wayland_scene::blit_slot(
@@ -1915,11 +2183,19 @@ impl Interaction {
             // The desktop keeps its dashed keyboard cue even after clearing selection.
             for (bounds, light) in view.selection.focus_dashes() {
                 let color = if light {
-                    RgbaPixel::new(255, 255, 255, 255)
+                    RgbaPixel::new(255, 255, 255, 235)
                 } else {
-                    RgbaPixel::new(15, 24, 48, 255)
+                    RgbaPixel::new(15, 24, 48, 235)
                 };
-                super::wayland_scene::fill(ticket, frame, bounds, color)?;
+                super::wayland_scene::blend(ticket, frame, bounds, color)?;
+            }
+            if let Some(band) = view.selection.band() {
+                super::wayland_scene::blend(
+                    ticket,
+                    frame,
+                    band,
+                    RgbaPixel::new(51, 122, 219, 64),
+                )?;
             }
         }
         Ok(())
@@ -1928,7 +2204,7 @@ impl Interaction {
     pub fn popup_background(&self, surface: u32) -> Option<RgbaPixel> {
         self.menus
             .contains_key(&surface)
-            .then_some(RgbaPixel::new(245, 248, 252, 255))
+            .then_some(RgbaPixel::new(249, 250, 251, 255))
     }
 
     pub fn any_seat(&self, client: &Client) -> Option<u32> {
@@ -1938,12 +2214,13 @@ impl Interaction {
             .map(|(seat, _)| *seat)
     }
 
-    pub fn reconcile(&mut self, client: &Client) -> Result<()> {
-        fn qualify(rows: &mut [Row], client: &Client) {
+    pub fn reconcile(&mut self, client: &Client) -> Result<bool> {
+        fn qualify(rows: &mut [Row], client: &Client) -> bool {
+            let mut changed = false;
             for row in rows {
                 let current = match row.command.as_mut() {
                     Some(Command::Children(children)) => {
-                        qualify(children, client);
+                        changed |= qualify(children, client);
                         true
                     }
                     Some(Command::Window(receipt)) => client.toplevel_current(receipt),
@@ -1955,15 +2232,22 @@ impl Interaction {
                     }
                     _ => true,
                 };
-                if !current {
+                if !current && row.command.is_some() {
                     row.command = None;
+                    changed = true;
                 }
             }
+            changed
         }
+        let mut changed = false;
         for menu in self.menus.values_mut() {
-            qualify(&mut menu.rows, client);
+            changed |= qualify(&mut menu.rows, client);
         }
-        self.layout(client)
+        if self.icon_mode() == 1 {
+            self.layout(client)?;
+            changed = true;
+        }
+        Ok(changed)
     }
 
     pub fn shutdown(&mut self, client: &mut Client) {

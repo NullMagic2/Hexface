@@ -548,9 +548,7 @@ mod tests {
                 .iter()
                 .any(|c| c.name == "sort-0-Name" && c.bounds[2] > 260)
         );
-        v.handle(Cmd::Menu(Menu::Views), 0);
-        v.layout(1060, 610);
-        assert!(v.controls.iter().any(|c| c.name == "choose-Details"
+        assert!(v.menu_items(&Menu::Views).iter().any(|c| c.name == "choose-Details"
             && c.checked == Some(true)
             && c.label.contains("Ctrl+2")));
         v.handle(Cmd::Start(Edit::Location), 0);

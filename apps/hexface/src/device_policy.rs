@@ -11,7 +11,9 @@ use std::error::Error;
 use std::time::Duration;
 
 pub type DeviceResult<T> = Result<T, Box<dyn Error>>;
-const IO_TIMEOUT: Duration = Duration::from_secs(2);
+// A stalled graphics driver can hold the server for seconds. Losing this connection would
+// end the service, so wait it out.
+const IO_TIMEOUT: Duration = Duration::from_secs(60);
 const PROPERTY_BYTE_BITS: u8 = 8;
 const PROPERTY_WORD_BITS: u8 = 32;
 const PRODUCT_FIELDS: u32 = 2;

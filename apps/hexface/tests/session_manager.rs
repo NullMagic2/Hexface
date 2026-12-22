@@ -113,38 +113,6 @@ fn settings_defaults_locks_and_selected_types_are_admitted_without_changing_inte
 }
 
 #[test]
-fn inherited_ice_authority_is_classified_conservatively_without_implicit_takeover() {
-    assert_eq!(
-        InheritedManager::inspect(None).unwrap(),
-        InheritedManager::Absent
-    );
-    assert_eq!(
-        InheritedManager::inspect(Some("")).unwrap(),
-        InheritedManager::Absent
-    );
-    let missing = format!(
-        "unix/localhost:/tmp/hexface-absent-{}-ice",
-        std::process::id()
-    );
-    assert_eq!(
-        InheritedManager::inspect(Some(&missing)).unwrap(),
-        InheritedManager::StaleLocalEndpoints
-    );
-    for value in [
-        "tcp/remote:4000",
-        "local/localhost:@/tmp/.ICE-unix/0",
-        "malformed",
-        "unix/host:relative",
-    ] {
-        assert_eq!(
-            InheritedManager::inspect(Some(value)).unwrap(),
-            InheritedManager::UnverifiedEndpoints
-        );
-    }
-    assert!(InheritedManager::inspect(Some("bad\naddress")).is_err());
-}
-
-#[test]
 fn legal_state_events_cancellation_noops_and_client_membership_preserve_order_and_bounds() {
     let limits = SessionLimits {
         clients: 2,

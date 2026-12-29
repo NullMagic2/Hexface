@@ -33,12 +33,21 @@ impl Shot {
         };
         let index = focused.unwrap_or(0);
         let output = outputs.remove(index);
+        let (name, wayland) = (output.name.clone(), screen.is_wayland());
+        let [picture, with_pointer] = std::thread::scope(|scope| {
+            let pointed = scope.spawn(|| Screen::connect()?.picture(&name, true));
+            let plain = screen.picture(&name, false);
+            let pointed = pointed
+                .join()
+                .unwrap_or_else(|_| Err("Capture failed".into()));
+            [plain, pointed]
+        });
         Ok(Self {
-            picture: screen.picture(&output.name, false)?,
-            with_pointer: screen.picture(&output.name, true)?,
+            picture: picture?,
+            with_pointer: with_pointer?,
             output,
             index,
-            wayland: screen.is_wayland(),
+            wayland,
         })
     }
 

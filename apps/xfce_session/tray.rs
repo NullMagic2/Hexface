@@ -10,15 +10,21 @@ use hex_toolkit::panel_plugins::{PluginSettings, TraySettings};
 use hex_toolkit::panel_tray::{
     ItemKey, MenuEntry, NotifierItem, Pixmap, StatusNotifierHost, TrayAction, TraySnapshot,
 };
+use hex_toolkit::surface::RgbaPixel;
 use hex_toolkit::widget::{WidgetEventKind, WidgetState};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+#[path = "tray_arrow.rs"]
+mod tray_arrow;
 
 const MENU_TIMEOUT: Duration = Duration::from_secs(3);
 const SCROLL_STEP: i32 = 120;
 const SECONDARY: u32 = 3;
 const MIDDLE: u32 = 2;
 const MAX_STATUS_TEXT: usize = 256;
+/// The colour of the other icons in the panel, for icons that are too pale for it.
+const PALE_INK: RgbaPixel = RgbaPixel::new(0x17, 0x24, 0x3c, 255);
 
 #[derive(Default)]
 pub(in super::super) struct TrayHost {
@@ -39,18 +45,14 @@ struct PendingMenu {
     key: ItemKey,
     widget: WidgetState,
     generation: u64,
+    /// Whether the menu was asked for, not only the program. Some have nothing but a menu.
+    asked: bool,
     deadline: Instant,
-}
-struct ItemButton {
-    button: Button,
-    item: NotifierItem,
-    edge: u32,
-    physical_edge: u32,
 }
 #[derive(Default)]
 pub(super) struct TrayView {
     roots: BTreeMap<u64, WidgetBox>,
-    buttons: BTreeMap<(u64, ItemKey), ItemButton>,
+    arrows: BTreeMap<u64, Rc<tray_arrow::Arrow>>,
     sockets: BTreeMap<u32, hex_toolkit::xembed::Socket>,
     manager: Option<Rc<RefCell<LegacyTray>>>,
     pending: Rc<RefCell<Option<PendingMenu>>>,
@@ -81,6 +83,10 @@ impl TrayView {
         }
         Ok(())
     }
+    /// The arrows whose icons are shown.
+    pub(super) fn open_arrows(&self) -> impl Iterator<Item = &Rc<tray_arrow::Arrow>> {
+        self.arrows.values().filter(|arrow| arrow.is_open())
+    }
     pub(super) fn menu_open(&self) -> bool {
         self.menus.iter().any(|m| m.widget().get_mapped())
     }
@@ -100,7 +106,8 @@ impl TrayView {
     }
     pub(super) fn status(&self, window: Option<&Window>) -> serde_json::Value {
         serde_json::json!({"legacy":self.sockets.iter().map(|(id,s)|serde_json::json!({"window":id,"socket":s.get_id().ok(),"embedded":s.get_plug_window().is_some()})).collect::<Vec<_>>(),
-            "items":self.buttons.iter().map(|((plugin,key),view)|{let w=view.button.widget();let b=w.allocation();let(x,y)=window.and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"plugin":plugin,"owner":key.owner,"path":key.path,"title":view.item.title.chars().take(MAX_STATUS_TEXT).collect::<String>(),"status":view.item.status,"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(),"menu_selected":self.menus.iter().filter_map(|m|m.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten())).last(),"menu_open":self.menu_open()})
+            "arrows":self.arrows.iter().map(|(id,arrow)|{let w=arrow.button.widget();let b=w.allocation();let(x,y)=window.and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"plugin":id,"visible":w.is_visible(),"open":arrow.is_open(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(),
+            "items":self.arrows.values().flat_map(|arrow|arrow.status()).collect::<Vec<_>>(),"menu_selected":self.menus.iter().filter_map(|m|m.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten())).last(),"menu_open":self.menu_open()})
     }
 }
 impl Drop for TrayView {
@@ -258,14 +265,10 @@ impl OutputSurfaces {
                 false
             }
         });
-        view.buttons.retain(|(id, key), button| {
-            let keep = records.get(id).is_some_and(|s| s.notifier)
-                && snapshot
-                    .items
-                    .iter()
-                    .any(|i| i.key == *key && i.status != "Passive");
+        view.arrows.retain(|id, arrow| {
+            let keep = records.get(id).is_some_and(|s| s.notifier);
             if !keep {
-                button.button.widget().destroy();
+                arrow.button.widget().destroy();
             }
             keep
         });
@@ -281,144 +284,23 @@ impl OutputSurfaces {
             if root.orientation() != orientation {
                 root.set_orientation(orientation)?;
             }
-            let edge = tray_edge(app, &self.panel_key, settings);
             if settings.notifier {
-                for item in snapshot.items.iter().filter(|i| i.status != "Passive") {
-                    let key = (*id, item.key.clone());
-                    if !view.buttons.contains_key(&key) {
-                        let button = Button::new("");
-                        button.widget().set_name(Some(&format!(
-                            "tray-notifier-{}-{}",
-                            id,
-                            view.buttons.len()
-                        )))?;
-                        let point = Rc::new(Cell::new((0, 0)));
-                        let mouse = point.clone();
-                        button.widget().connect_specific_event(
-                            WidgetEventKind::ButtonPress,
-                            move |e| {
-                                if let Some(p) = e.event.get_root_coords() {
-                                    mouse.set((p.x as i32, p.y as i32));
-                                }
-                                false
-                            },
-                        )?;
-                        let (weak, action_key, point, menus) = (
-                            Rc::downgrade(app),
-                            item.key.clone(),
-                            point.clone(),
-                            view.pending.clone(),
-                        );
-                        let widget = button.widget();
-                        widget.set_events(
-                            widget
-                                .get_events()
-                                .union(hex_toolkit::gdk_event::GdkEventMask::SCROLL)
-                                .union(hex_toolkit::gdk_event::GdkEventMask::SMOOTH_SCROLL),
-                        )?;
-                        let anchor = widget.clone();
-                        let activate = move |context: bool, middle: bool| {
-                            if let Some(app) = weak.upgrade() {
-                                let fresh = app
-                                    .tray
-                                    .borrow()
-                                    .snapshot()
-                                    .items
-                                    .into_iter()
-                                    .find(|i| i.key == action_key);
-                                if let Some(item) = fresh {
-                                    let (x, y) = point.get();
-                                    let menu = !middle && (context || item.item_is_menu);
-                                    if menu && item.menu_path.is_some() {
-                                        *menus.borrow_mut() = Some(PendingMenu {
-                                            key: action_key.clone(),
-                                            widget: anchor.clone(),
-                                            generation: item.menu_generation,
-                                            deadline: Instant::now() + MENU_TIMEOUT,
-                                        });
-                                        app.report(
-                                            app.tray_action(action_key.clone(), TrayAction::Menu),
-                                        );
-                                    } else {
-                                        app.report(app.tray_action(
-                                            action_key.clone(),
-                                            if middle {
-                                                TrayAction::Secondary(x, y)
-                                            } else if context {
-                                                TrayAction::Context(x, y)
-                                            } else {
-                                                TrayAction::Activate(x, y)
-                                            },
-                                        ));
-                                    }
-                                }
-                            }
-                        };
-                        let click = activate.clone();
-                        button.connect_clicked(move |_| click(false, false))?;
-                        widget.connect_specific_event(WidgetEventKind::ButtonPress, move |e| {
-                            match e.event.get_button() {
-                                Some(SECONDARY) => {
-                                    activate(true, false);
-                                    true
-                                }
-                                Some(MIDDLE) => {
-                                    activate(false, true);
-                                    true
-                                }
-                                _ => false,
-                            }
-                        })?;
-                        let (weak, scroll_key) = (Rc::downgrade(app), item.key.clone());
-                        widget.connect_specific_event(WidgetEventKind::Scroll, move |event| {
-                            use hex_toolkit::gdk_event::GdkScrollDirection as D;
-                            let delta = match event.event.get_scroll_direction() {
-                                Some(D::Up) => Some((SCROLL_STEP, false)),
-                                Some(D::Down) => Some((-SCROLL_STEP, false)),
-                                Some(D::Left) => Some((SCROLL_STEP, true)),
-                                Some(D::Right) => Some((-SCROLL_STEP, true)),
-                                _ => event.event.get_scroll_deltas().map(|p| {
-                                    if p.x.abs() > p.y.abs() {
-                                        ((-p.x * f64::from(SCROLL_STEP)) as i32, true)
-                                    } else {
-                                        ((-p.y * f64::from(SCROLL_STEP)) as i32, false)
-                                    }
-                                }),
-                            };
-                            if let (Some(app), Some((delta, horizontal))) = (weak.upgrade(), delta)
-                            {
-                                app.report(app.tray_action(
-                                    scroll_key.clone(),
-                                    TrayAction::Scroll(delta, horizontal),
-                                ));
-                                true
-                            } else {
-                                false
-                            }
-                        })?;
-                        add(root, OwnedWidget::new(button.clone()), false)?;
-                        view.buttons.insert(
-                            key.clone(),
-                            ItemButton {
-                                button,
-                                item: item.clone(),
-                                edge: 0,
-                                physical_edge: 0,
-                            },
-                        );
+                let known = view.arrows.get(id).cloned();
+                let arrow = match known {
+                    Some(arrow) => arrow,
+                    None => {
+                        let arrow = tray_arrow::Arrow::new(app, *id, &view.pending)?;
+                        add(root, OwnedWidget::new(arrow.button.clone()), false)?;
+                        view.arrows.insert(*id, arrow.clone());
+                        arrow
                     }
-                    let button = view.buttons.get_mut(&key).unwrap();
-                    let physical = hex_toolkit::density_resources::physical_edge(edge, density)?;
-                    if button.item != *item
-                        || button.edge != edge
-                        || button.physical_edge != physical
-                    {
-                        paint_item(app, &button.button, item, edge, physical)?;
-                        button.item = item.clone();
-                        button.edge = edge;
-                        button.physical_edge = physical;
-                    }
-                }
+                };
+                let shown = snapshot.items.iter().any(NotifierItem::shown);
+                let height = app.panel_height_for(&self.panel_key);
+                let size = app.panel_layout_for(&self.panel_key).effective_icon_size(height);
+                let at = self.layout.as_ref().map_or(PanelEdge::Bottom, |layout| layout.edge);
+                arrow.icon.set(settings.icon_size);
+                arrow.refresh(shown, density, size.clamp(8, 128) as u32, at)?;
             }
         }
         if let (Some(root), Some(manager), Some(id)) = (legacy_root, manager, primary) {
@@ -446,13 +328,19 @@ impl OutputSurfaces {
                     view.sockets.insert(window, socket);
                 }
                 let socket = &view.sockets[&window];
-                socket.widget().set_size_request(edge as i32, edge as i32)?;
-                socket.widget().set_tooltip_text(Some(
-                    icon.balloon
-                        .as_deref()
-                        .filter(|s| !s.is_empty())
-                        .unwrap_or(&icon.name),
-                ))?;
+                let widget = socket.widget();
+                let request = widget.layout_properties().size_request();
+                if request.width() != Some(edge) || request.height() != Some(edge) {
+                    widget.set_size_request(edge as i32, edge as i32);
+                }
+                let tip = icon
+                    .balloon
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(&icon.name);
+                if widget.get_tooltip_text().as_deref() != Some(tip) {
+                    widget.set_tooltip_text(Some(tip))?;
+                }
                 if socket.get_plug_window().is_none() {
                     if let Err(error) = socket.add_id(window) {
                         app.tray.borrow_mut().error = Some(error.to_string());
@@ -464,10 +352,11 @@ impl OutputSurfaces {
             let pending = view.pending.borrow_mut().take();
             if let Some(pending) = pending {
                 if pending.deadline > Instant::now() && !pending.widget.is_destroyed() {
-                    if let Some(item) = snapshot
-                        .items
-                        .iter()
-                        .find(|i| i.key == pending.key && i.menu_generation > pending.generation)
+                    if let Some(item) = snapshot.items.iter().find(|i| {
+                        i.key == pending.key
+                            && i.menu_generation > pending.generation
+                            && (pending.asked || i.menu_only)
+                    })
                     {
                         if let Some(layout) = &item.menu {
                             let mut menus = Vec::new();
@@ -504,61 +393,47 @@ fn paint_item(
     button: &Button,
     item: &NotifierItem,
     edge: u32,
-    physical: u32,
+    scale: hex_toolkit::ScaleFactor,
 ) -> Result<()> {
+    let physical = hex_toolkit::density_resources::physical_edge(edge, scale)?;
     let (name, pixmaps) = item.display_icon();
-    let mut image = Image::new_from_icon_name(
-        Some(if name.is_empty() {
-            "image-missing"
-        } else {
-            name
-        }),
-        hex_toolkit::icon_set::IconSize::BUTTON,
-        Rc::new(app.runtime.window_environment().icon_theme()),
+    let variant = |pixmaps: &[Pixmap], edge| {
+        let sizes: Vec<_> = pixmaps.iter().map(|p| [p.width, p.height]).collect();
+        let index = hex_toolkit::density_resources::raster_variant(&sizes, edge);
+        index.map(|index| pixmap_surface(&pixmaps[index])).transpose()
+    };
+    let file = || {
+        let file = item.icon_file()?;
+        let asset = hex_toolkit::density_resources::file_asset(&file, edge, scale);
+        Some(asset.ok()?.0.surface().clone())
+    };
+    let themed = || {
+        let icons = app.runtime.window_environment().icon_theme();
+        let load = |name| {
+            let icon = icons.load_icon_for_scale(name, physical, 1, Default::default());
+            icon.map(|pixels| pixels.surface().clone())
+        };
+        load(name).or_else(|_| load("image-missing"))
+    };
+    let base = match variant(pixmaps, physical)?.or_else(file) {
+        Some(base) => base,
+        None => themed()?,
+    };
+    let base = hex_toolkit::density_resources::inked(&base, PALE_INK).unwrap_or(base);
+    let overlay = variant(&item.overlay_pixmaps, (physical / 2).max(1))?;
+    let surface =
+        hex_toolkit::density_resources::compose_raster(&base, overlay.as_ref(), physical)?;
+    let image = Image::new_from_scaled_pixels(
+        Arc::new(hex_toolkit::image::ImagePixels::new(
+            surface,
+            hex_toolkit::color::RgbProfile::Srgb,
+        )),
+        hex_toolkit::geometry::PixelDimensions::new(edge, edge)?,
     )?;
-    let candidates = pixmaps
-        .iter()
-        .map(|p| [p.width, p.height])
-        .collect::<Vec<_>>();
-    if let Some(index) = hex_toolkit::density_resources::raster_variant(&candidates, physical) {
-        let pixmap = &pixmaps[index];
-        let base = pixmap_surface(pixmap)?;
-        let overlay_candidates = item
-            .overlay_pixmaps
-            .iter()
-            .map(|p| [p.width, p.height])
-            .collect::<Vec<_>>();
-        let overlay = hex_toolkit::density_resources::raster_variant(
-            &overlay_candidates,
-            (physical / 2).max(1),
-        )
-        .map(|index| pixmap_surface(&item.overlay_pixmaps[index]))
-        .transpose()?;
-        let surface =
-            hex_toolkit::density_resources::compose_raster(&base, overlay.as_ref(), physical)?;
-        image = Image::new_from_scaled_pixels(
-            Arc::new(hex_toolkit::image::ImagePixels::new(
-                surface,
-                hex_toolkit::color::RgbProfile::Srgb,
-            )),
-            hex_toolkit::geometry::PixelDimensions::new(edge, edge)?,
-        )?;
-    } else {
-        image.set_from_icon_name(
-            Some(if name.is_empty() {
-                "image-missing"
-            } else {
-                name
-            }),
-            hex_toolkit::icon_set::IconSize::BUTTON,
-        )?;
-        image.set_pixel_size(edge as i32)?;
-    }
     image.widget().show()?;
     if let Some(retired) = button.set_child(Some(&OwnedWidget::new(image)))? {
         retired.widget_state().destroy();
     }
-    button.widget().set_size_request(edge as i32, edge as i32)?;
     button
         .widget()
         .set_tooltip_text(Some(if item.tooltip.is_empty() {
@@ -569,7 +444,7 @@ fn paint_item(
     Ok(())
 }
 fn pixmap_surface(pixmap: &Pixmap) -> Result<hex_toolkit::surface::CpuSurface> {
-    use hex_toolkit::surface::{CpuSurface, RgbaPixel};
+    use hex_toolkit::surface::CpuSurface;
     let mut surface = CpuSurface::new(
         hex_toolkit::geometry::PixelDimensions::new(pixmap.width, pixmap.height)?,
         RgbaPixel::new(0, 0, 0, 0),

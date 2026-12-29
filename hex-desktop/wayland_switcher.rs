@@ -1,7 +1,7 @@
 //! Alt+Tab on the dedicated Sway login. Native "focus next" operates on
 //! siblings, which leaves floating windows and nested layouts unreachable.
 use super::{IO_TIMEOUT, MAX_STATUS, Result, Value};
-use crate::window_requests::send;
+use crate::{geometry::GdkRectangle, window_requests::send};
 use std::{
     io::{Read, Write},
     net::Shutdown,
@@ -13,11 +13,16 @@ use std::{
 pub(super) const COMMAND: u32 = 0;
 const SUBSCRIBE: u32 = 2;
 pub(super) const TREE: u32 = 4;
+const GET_WORKSPACES: u32 = 1;
 const GET_INPUTS: u32 = 100;
 const WORKSPACE: u32 = 0x80000000;
 const OUTPUT: u32 = 0x80000001;
 const WINDOW: u32 = 0x80000003;
 const BINDING: u32 = 0x80000005;
+/// The bindings that switch between windows, and that of another key of the switcher.
+pub(super) const NEXT: &str = "nop hexface-next-window";
+pub(super) const PREVIOUS: &str = "nop hexface-previous-window";
+pub(super) const CYCLE: &str = "nop hexface-cycle";
 /// The binding of a shortcut that snaps the focused window, before its key.
 pub(super) const SNAP: &str = "nop hexface-snap ";
 
@@ -48,6 +53,30 @@ pub(crate) fn request(stream: &mut UnixStream, kind: u32, body: &str) -> Result<
     bytes.extend_from_slice(body.as_bytes());
     stream.write_all(&bytes)?;
     receive(stream, kind)
+}
+
+/// The part of each output that panels leave free, in the coordinates of all outputs together.
+pub(crate) fn work_areas() -> Result<Vec<(String, GdkRectangle)>> {
+    let socket = std::env::var_os("SWAYSOCK").ok_or("Missing compositor socket")?;
+    let mut stream = UnixStream::connect(socket)?;
+    stream.set_read_timeout(Some(IO_TIMEOUT))?;
+    stream.set_write_timeout(Some(IO_TIMEOUT))?;
+    let reply = request(&mut stream, GET_WORKSPACES, "")?;
+    let spaces = reply.as_array().ok_or("Invalid workspace list")?;
+    Ok(spaces
+        .iter()
+        .filter(|space| space["visible"] == true)
+        .filter_map(|space| {
+            let edge = |name: &str| i32::try_from(space["rect"][name].as_i64()?).ok();
+            let area = GdkRectangle {
+                x: edge("x")?,
+                y: edge("y")?,
+                width: edge("width")?,
+                height: edge("height")?,
+            };
+            Some((space["output"].as_str()?.to_owned(), area))
+        })
+        .collect())
 }
 
 pub(super) fn children(node: &Value) -> impl Iterator<Item = &Value> {
@@ -248,7 +277,7 @@ fn switch_layout(
 fn tell(windows: &Path, kind: u32, event: &Value) {
     let id = event["container"]["id"].to_string();
     let sent = match (kind, event["change"].as_str()) {
-        (WINDOW, Some(change @ ("new" | "close"))) => send(windows, &[change, "con", &id]),
+        (WINDOW, Some(change @ ("new" | "close" | "title"))) => send(windows, &[change, "con", &id]),
         (WINDOW, Some("focus" | "fullscreen_mode")) | (WORKSPACE | OUTPUT, _) => {
             send(windows, &["layout"])
         }
@@ -307,13 +336,14 @@ impl Switcher {
                         continue;
                     };
                     match cmd {
-                        "nop hexface-next-window" => {
-                            if let Err(e) = switch(&path, false) {
-                                eprintln!("Window switch failed: {e}");
-                            }
-                        }
-                        "nop hexface-previous-window" => {
-                            if let Err(e) = switch(&path, true) {
+                        NEXT | PREVIOUS => {
+                            let reverse = cmd == PREVIOUS;
+                            let way = if reverse { "previous" } else { "next" };
+                            let sent = windows.as_ref().map(|w| send(w, &["switch", way]));
+                            if let Err(e) = match sent {
+                                Some(sent) => sent.map_err(Into::into),
+                                None => switch(&path, reverse),
+                            } {
                                 eprintln!("Window switch failed: {e}");
                             }
                         }
@@ -323,8 +353,12 @@ impl Switcher {
                             }
                         }
                         c => {
-                            if let (Some(key), Some(windows)) = (c.strip_prefix(SNAP), &windows)
-                                && let Err(e) = send(windows, &["snap", key])
+                            let request = match c.strip_prefix(CYCLE) {
+                                Some(key) => Some(("key", key.trim_start())),
+                                None => c.strip_prefix(SNAP).map(|key| ("snap", key)),
+                            };
+                            if let (Some((verb, key)), Some(windows)) = (request, &windows)
+                                && let Err(e) = send(windows, &[verb, key])
                             {
                                 eprintln!("Window shortcut not delivered: {e}");
                             }

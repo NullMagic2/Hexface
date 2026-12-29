@@ -420,7 +420,13 @@ fn record_failure(
 pub fn supported(kind: &str) -> bool {
     matches!(
         kind,
-        "clock" | "separator" | "systray" | "directorymenu" | "windowmenu" | "notification-plugin"
+        "clock"
+            | "separator"
+            | "systray"
+            | "directorymenu"
+            | "windowmenu"
+            | "notification-plugin"
+            | "pulseaudio"
     )
 }
 

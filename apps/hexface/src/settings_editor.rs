@@ -14,8 +14,7 @@ use std::error::Error;
 use std::fmt;
 use std::time::Duration;
 
-const BUS: &str = "org.freedesktop.DBus";
-const BUS_PATH: &str = "/org/freedesktop/DBus";
+use hexface_core::dbus::{PATH as BUS_PATH, SERVICE as BUS};
 const NO_OWNER: &str = "org.freedesktop.DBus.Error.NameHasNoOwner";
 const MAX_CHANNEL_BYTES: usize = 255;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -340,8 +339,10 @@ fn selected_property(key: &str, path: &str, recursive: bool) -> bool {
 pub fn list_channels(mut bus: DesktopBusConnection) -> Result<Vec<String>, EditorError> {
     let owner = match bus.get_name_owner(XFCONF_SERVICE) {
         Ok(owner) => owner,
-        Err(DesktopBusError::RemoteError(reply))
-            if reply.error_name.as_deref() == Some(NO_OWNER) =>
+        Err(ref err)
+            if err
+                .dbus_remote_error()
+                .is_some_and(|reply| reply.error_name.as_deref() == Some(NO_OWNER)) =>
         {
             let reply = bus.call_timeout(
                 BUS,

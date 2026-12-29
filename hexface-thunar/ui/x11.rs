@@ -1,5 +1,6 @@
 //! Retain native widgets between updates so focus and accessibility names survive refreshes.
 use super::*;
+use crate::clipboard::ClipboardGet;
 use crate::selection_data::{SelectionData, SelectionFormat};
 use crate::{Fixed, FixedChildId, selection_data::SelectionTarget, widget::WidgetEventKind};
 use hexface_thunar::jobs::Target;
@@ -8,6 +9,16 @@ use std::{
     pin::Pin,
     task::{Context, Poll, Waker},
 };
+/// The formats in which programs ask for text.
+const TEXT: [&str; 6] = [
+    "UTF8_STRING",
+    "COMPOUND_TEXT",
+    "TEXT",
+    "STRING",
+    "text/plain;charset=utf-8",
+    "text/plain",
+];
+
 enum Answer {
     Claim(exchange::Files, Vec<Target>, Rc<Cell<bool>>),
     Paste(exchange::Files, exchange::Destination),
@@ -24,9 +35,19 @@ fn request(
         let bad = |e: crate::clipboard::ClipboardError| io::Error::other(e.to_string());
         let (offer, items) = match cmd {
             Clipboard::Text(text) => {
-                if !cb.set_text(&text).await.map_err(bad)? {
-                    return Err(io::Error::other("Text clipboard unavailable"));
-                }
+                let targets = TEXT
+                    .into_iter()
+                    .map(SelectionTarget::new)
+                    .collect::<std::result::Result<Vec<_>, _>>()
+                    .map_err(|e| io::Error::other(e.to_string()))?;
+                let get: ClipboardGet = Rc::new(move |c, t, _| {
+                    let mut value = SelectionData::new(c.get_selection(), t.clone());
+                    value
+                        .set_text(&text)
+                        .map_err(|e| crate::ToolkitError::message(crate::ErrorDomain::Native, crate::ErrorKind::InvalidText, format!("clipboard: codec: {e}")))?;
+                    Ok(value)
+                });
+                claim(&cb, targets, get).await?;
                 return Ok(Answer::Clear);
             }
             Clipboard::Paste(dest) => {
@@ -71,27 +92,32 @@ fn request(
             .map(|t| SelectionTarget::new(t.as_str()))
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| io::Error::other(e.to_string()))?;
-        let active = Rc::new(Cell::new(true));
-        let flag = active.clone();
-        let ok = cb
-            .set_with_data(
-                targets,
-                Rc::new(move |c, t, _| {
-                    let mut value = SelectionData::new(c.get_selection(), t.clone());
-                    if let Some(bytes) = data.get(t.name()) {
-                        value.set(t.clone(), SelectionFormat::Bits8, bytes)
-                    }
-                    Ok(value)
-                }),
-                Some(Rc::new(move |_| flag.set(false))),
-            )
-            .await
-            .map_err(bad)?;
-        if !ok {
-            return Err(io::Error::other("Clipboard could not be claimed"));
-        }
+        let get: ClipboardGet = Rc::new(move |c, t, _| {
+            let mut value = SelectionData::new(c.get_selection(), t.clone());
+            if let Some(bytes) = data.get(t.name()) {
+                value.set(t.clone(), SelectionFormat::Bits8, bytes)
+            }
+            Ok(value)
+        });
+        let active = claim(&cb, targets, get).await?;
         Ok(Answer::Claim(offer, items, active))
     })
+}
+/// Gives something to the clipboard. The flag is true until another program copies.
+async fn claim(
+    cb: &crate::clipboard::Clipboard,
+    targets: Vec<SelectionTarget>,
+    get: ClipboardGet,
+) -> io::Result<Rc<Cell<bool>>> {
+    let active = Rc::new(Cell::new(true));
+    let flag = active.clone();
+    let lost = Rc::new(move |_: &_| flag.set(false));
+    let given = cb.set_with_data(targets, get, Some(lost)).await;
+    if !given.map_err(|e| io::Error::other(e.to_string()))? {
+        return Err(io::Error::other("Clipboard could not be claimed"));
+    }
+    host::copied(cb.clone(), active.clone());
+    Ok(active)
 }
 // A view can contain hundreds of addressable cells but only one native
 // TreeView. Keep logical input targets separate from the widget inventory.
@@ -118,6 +144,8 @@ pub(crate) fn browser_targets(window: &Window) -> Option<serde_json::Value> {
 struct Slot {
     id: FixedChildId,
     entry: Option<crate::Entry>,
+    /// A transfer bar, which takes a new fill in place so its moving reflection keeps going.
+    bar: Option<crate::ProgressBar>,
     previous: Vec<Control>,
     part: native::Part,
 }
@@ -302,6 +330,18 @@ fn sync(
             slot.part = part;
             continue;
         }
+        if part.kind == native::Kind::Progress
+            && cells[0].name.starts_with("transfer-bar")
+            && let Some(slot) = slots.get_mut(index)
+            && slot.part.bounds == part.bounds
+            && slot.previous.first().is_some_and(|old| old.name == cells[0].name)
+            && let Some(bar) = &slot.bar
+        {
+            bar.set_fraction(cells[0].label.parse().unwrap_or(0.));
+            slot.previous = cells.to_vec();
+            slot.part = part;
+            continue;
+        }
         if let Some(slot) = slots.get(index)
             && slot.part.start == part.start
             && slot.part.kind == part.kind
@@ -366,6 +406,7 @@ fn sync(
         let id = fixed.put(&object, x as i32, y as i32)?;
         let replacement = Slot {
             entry: object.downcast_ref::<crate::Entry>().cloned(),
+            bar: object.downcast_ref::<crate::ProgressBar>().cloned(),
             id,
             previous: cells.to_vec(),
             part,
@@ -388,12 +429,22 @@ fn sync(
 pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     let fixed = Fixed::new();
     let window = Window::with_environment(&app.runtime.window_environment())?;
+    window.set_wmclass(Some("hexface-thunar"), Some("org.hexface.Thunar"))?;
     let background = std::sync::Arc::new(crate::css::CssStylesheet::parse(
-        "window, fixed { background-color: #ffffff; }",
+        "window, fixed { background-color: #ffffff; } \
+         window.transfers { background-color: #ece4f6; \
+         background-image: linear-gradient(to bottom, #f6ecf9, #eee4f6 48%, #dad2f2); } \
+         fixed.transfers { background-color: transparent; }",
         650,
     )?);
     for widget in [window.widget(), fixed.widget()] {
         widget.get_style_context()?.add_provider(background.clone());
+    }
+    // The transfers window shows its page on a Verano surface.
+    if view.files.progress_window() {
+        for widget in [window.widget(), fixed.widget()] {
+            widget.get_style_context()?.add_class("transfers")?;
+        }
     }
     window.widget().set_name(Some("hexface-thunar-browser"))?;
     let mut title = view.window_title();
@@ -408,7 +459,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     let (origin, [width, height]) =
         hexface_thunar::integration::fit_window(view.origin, view.initial_size, &areas);
     view.origin = origin;
-    window.set_default_size(width as i32, height as i32)?;
+    window.set_default_size(width as i32, height as i32);
     if !view.token.is_empty() {
         app.runtime
             .context()
@@ -498,7 +549,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         crate::WidgetLayoutAxis::Horizontal,
         crate::WidgetLayoutAxis::Vertical,
     ] {
-        bar.set_alignment(axis, crate::WidgetAlignment::Start)?;
+        bar.set_alignment(axis, crate::WidgetAlignment::Start);
     }
     layers.add_overlay(&OwnedWidget::new(menus.bar.clone()))?;
     // The toolkit's own F10 moves the focus to the title bar. The key handler below opens a menu.
@@ -614,6 +665,30 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 return false;
             };
             let mut view = model.borrow_mut();
+            if let Some([width, height]) = view.resize.take() {
+                drop(view);
+                if let Some(native) = window.native_adapter() {
+                    // On Wayland the window also holds its own title bar.
+                    let bar = window.titlebar().map_or(0, |bar| {
+                        bar.widget_state().allocation().height.max(0) as u32
+                    });
+                    let _ = app.runtime.context().wait_future(
+                        native.resize(width as f64, (height + bar) as f64),
+                        NATIVE_TIMEOUT,
+                    );
+                }
+                view = model.borrow_mut();
+            }
+            if std::mem::take(&mut view.iconify) {
+                drop(view);
+                if let Some(native) = window.native_adapter() {
+                    let _ = app
+                        .runtime
+                        .context()
+                        .wait_future(native.iconify(), NATIVE_TIMEOUT);
+                }
+                view = model.borrow_mut();
+            }
             if let Some(action) = view.window_action.take() {
                 use crate::WindowControlRequest::*;
                 drop(view);
@@ -676,6 +751,22 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
                 return true;
             }
+            if let Some((text, action)) = view.question() {
+                let asked = removal::ask(
+                    &app,
+                    Some(&window),
+                    &view.settings.lang,
+                    (&text, removal::Purpose::Ask(action)),
+                    {
+                        let model = model.clone();
+                        move |yes| model.borrow_mut().answer(yes)
+                    },
+                );
+                if let Err(e) = asked {
+                    view.answer(false);
+                    view.work.pane_mut().message = e.to_string()
+                }
+            }
             if let Some(child) = view.child() {
                 if let Err(e) = open(&app, child) {
                     view.work.pane_mut().message = e.to_string()
@@ -686,6 +777,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 window.widget().destroy();
                 return false;
             }
+            host::follow_clipboard();
             if !alive.get() && view.files.owned.take().is_some() {
                 view.dirty = true
             }

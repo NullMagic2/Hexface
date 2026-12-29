@@ -8,6 +8,7 @@ use hexface::{
         self as desktop,
         selection::Rect,
         transfer_completion::{Witness, content_digest},
+        wayland_menu::{Look, Row, Sheet, Style},
         wayland_scene::{PaintItem, Painter},
     },
     surface::RgbaPixel,
@@ -274,4 +275,63 @@ fn native_menu_captions_are_real_scaled_sdk_label_pixels_in_every_buffer_transfo
             assert!(frame.pixels().iter().all(|p| p >> 24 == 255));
         }
     }
+}
+
+fn sheet(looks: &[Look]) -> Sheet {
+    let rows = looks.iter().map(|look| Row {
+        look,
+        enabled: true,
+        submenu: false,
+        selected: false,
+    });
+    Sheet::measure(&Style::new().unwrap(), rows).unwrap()
+}
+
+fn named(label: &str) -> Look {
+    Look {
+        label: label.into(),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_menu_has_the_size_of_its_rows_and_finds_the_row_at_a_height() {
+    const MONITOR: [u32; 2] = [1920, 1080];
+    let line = Look {
+        separator: true,
+        ..Default::default()
+    };
+    let looks = [named("Open"), line, named("A considerably longer row")];
+    let menu = sheet(&looks);
+    let [width, height] = menu.size(MONITOR);
+    assert!(width > sheet(&looks[..1]).size(MONITOR)[0]);
+    assert!(height > sheet(&looks[..1]).size(MONITOR)[1]);
+    assert_eq!(menu.shown(0, height), 0..3);
+    let found: Vec<_> = (0..height)
+        .filter_map(|y| menu.row_at(0, height, f64::from(y)))
+        .collect();
+    assert!(found.is_sorted());
+    assert_eq!((found.first(), found.last()), (Some(&0), Some(&2)));
+    // The edges of the menu are no row, and a line is lower than a named row.
+    assert_eq!(menu.row_at(0, height, 0.0), None);
+    let size = |row| found.iter().filter(|r| **r == row).count();
+    assert!(0 < size(1) && size(1) < size(0));
+}
+
+#[test]
+fn a_menu_taller_than_the_monitor_scrolls_to_every_row() {
+    const ROWS: usize = 60;
+    const MONITOR: [u32; 2] = [800, 600];
+    let looks: Vec<_> = (0..ROWS).map(|n| named(&format!("Row {n}"))).collect();
+    let menu = sheet(&looks);
+    let height = menu.size(MONITOR)[1];
+    assert_eq!(height, MONITOR[1]);
+    assert!(menu.shown(0, height).end < ROWS);
+    let last = menu.last_offset(height);
+    assert_eq!(menu.shown(last, height).end, ROWS);
+    assert_eq!(menu.reveal(last, 0, height), 0);
+    assert!((0..ROWS).all(|row| {
+        menu.shown(menu.reveal(0, row, height), height)
+            .contains(&row)
+    }));
 }

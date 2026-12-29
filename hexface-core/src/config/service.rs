@@ -7,8 +7,7 @@ use hextk::desktop_bus::{
 use indexmap::{IndexMap, IndexSet};
 use std::time::{Duration, Instant};
 
-const BUS: &str = "org.freedesktop.DBus";
-const INTROSPECT: &str = "org.freedesktop.DBus.Introspectable";
+use crate::dbus::{DO_NOT_QUEUE, INTROSPECTABLE as INTROSPECT, PRIMARY_OWNER, SERVICE as BUS};
 const INVALID: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 const UNKNOWN: &str = "org.freedesktop.DBus.Error.UnknownMethod";
 const XML: &str = include_str!("xfconf.xml");
@@ -238,11 +237,11 @@ fn handle(
             // reply and before accepting a new call. No stale payloads survive.
             for (channel, path) in response.changes {
                 let key = Key::new(&channel, &path, Scope::Property)
-                    .map_err(|_| DesktopBusError::Protocol("invalid change path"))?;
+                    .map_err(|_| hextk::ToolkitError::new(hextk::ErrorDomain::Native, hextk::ErrorKind::Native, "desktop bus: protocol: invalid change path"))?;
                 let value = store
                     .get(key)
                     .and_then(|v| v.map(variant).transpose())
-                    .map_err(|_| DesktopBusError::Protocol("cannot resolve change"))?;
+                    .map_err(|_| hextk::ToolkitError::new(hextk::ErrorDomain::Native, hextk::ErrorKind::Native, "desktop bus: protocol: cannot resolve change"))?;
                 let mut args = vec![B::String(channel), B::String(path)];
                 let name = if let Some(value) = value {
                     args.push(value);
@@ -326,12 +325,14 @@ fn run(
         };
         match result {
             Ok(()) => {}
-            Err(DesktopBusError::Closed) => break,
-            Err(DesktopBusError::Io { source, .. })
-                if matches!(
-                    source.kind(),
-                    std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::BrokenPipe
-                ) =>
+            Err(ref err) if err.has_tag("desktop bus: closed") => break,
+            Err(ref err)
+                if err.io_error().is_some_and(|source| {
+                    matches!(
+                        source.kind(),
+                        std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::BrokenPipe
+                    )
+                }) =>
             {
                 break;
             }
@@ -351,8 +352,6 @@ pub fn serve_until(
     mut store: impl Store,
     stop: impl Fn() -> bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    const DO_NOT_QUEUE: u32 = 4;
-    const PRIMARY_OWNER: u32 = 1;
     let mut bus = Bus::connect_session()?;
     if bus.request_name(XFCONF_SERVICE, DO_NOT_QUEUE)? != PRIMARY_OWNER {
         return Err("org.xfce.Xfconf already has an owner".into());

@@ -256,6 +256,15 @@ impl Item {
             .and_then(|p| p.to_str())
             .unwrap_or(&self.uri)
     }
+    /// The names this item may have in the saved positions, the present one first.
+    pub fn position_keys(&self) -> Vec<&str> {
+        let path = self.path.as_deref().and_then(|p| p.to_str());
+        [Some(self.position_key()), Some(&self.uri), path]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
     // Creating a file inside Home changes the directory timestamps, but
     // neither the special icon nor its tooltip. Keep full stamps for actions.
     pub fn same_icon(&self, b: &Self) -> bool {

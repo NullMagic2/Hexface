@@ -32,14 +32,22 @@ mod profiles;
 mod roles;
 #[path = "../display_scaling/settings.rs"]
 mod scaling_settings;
-mod settings_access;
+pub(crate) use crate::settings_access;
 mod settings_dashboard;
 mod shell;
+mod sunset;
 pub(crate) use shell::prefer_large_image_renderer;
 #[path = "../../hexface-thunar/ui/mod.rs"]
 pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
 pub(crate) mod window_kit;
+pub fn bind_screen_theme(
+    styles: &hex_toolkit::style_context::StyleEnvironment,
+    screen: &hex_toolkit::gdk_desktop::GdkScreen,
+    config: Option<&std::path::Path>,
+) {
+    window_kit::bind_screen_theme(styles, screen, config);
+}
 mod workspaces;
 mod wallpaper;
 
@@ -47,10 +55,11 @@ use hex_toolkit::application::ApplicationRuntime;
 use hex_toolkit::box_layout::BoxOrientation;
 use hex_toolkit::desktop_installation::DESKTOP_SESSION_NAME;
 use hex_toolkit::desktop_shell::{DesktopShell, DesktopShellResult};
+use hex_toolkit::display_end;
 use hex_toolkit::display_scaling::{OutputScaleConfig, OutputScaleInstallation};
 use hex_toolkit::gdk_desktop::{GdkMonitorSnapshot, GdkNativeDisplay};
 use hex_toolkit::menu::{Menu, MenuEnvironment, MenuItem};
-use hex_toolkit::style_context::STYLE_PROVIDER_PRIORITY_APPLICATION as STYLE_PRIORITY;
+use window_kit::PRIORITY as STYLE_PRIORITY;
 use hex_toolkit::toolkit_init::GtkInitialization;
 use hex_toolkit::uri_launcher::{DesktopAppRegistry, DesktopDirectories, UriLaunchEnvironment};
 use hex_toolkit::widget_box::WidgetBox;
@@ -73,6 +82,9 @@ fn matches_status_role(role: &str) -> bool {
             | "settings-manager"
             | "notification-settings"
             | "files"
+            | "trash-files"
+            | "create-item"
+            | "delete-files"
             | "power-settings"
             | "saver-settings"
             | "display-settings"
@@ -99,26 +111,24 @@ const SPACING: i16 = 6;
 const MARGIN: i16 = 10;
 const MILLISECONDS_PER_SECOND: u64 = 1000;
 fn session_style() -> String {
-    hex_toolkit::panel_navigation::verano::current().style(STYLE) + hexface_wm::title_bar::STYLE
+    STYLE.to_owned() + &window_kit::question_style()
 }
 
+/// Scoped Hexface shell component rules only; generic native widgets inherit from HexTk's
+/// default theme manager (`default_style_engine()`).
 const STYLE: &str = r#"
-* { border: 0px solid transparent; background-image: none; }
-window, viewport { background-color: #f6f5f4; color: #202020; }
-.hextk-panel { background-color: @panel; border-radius: 0px; color: #142337; font-size: 16px; }
+.hextk-panel { background-color: @panel; border-radius: 0px; color: @text_primary; font-size: 16px; }
 .hextk-panel viewport { background-color: transparent; }
 .hextk-desktop, .hextk-desktop viewport { background-color: #253b53; color: #ffffff; }
 .hextk-desktop flowbox { background-color: transparent; color: #ffffff; }
-button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
-scale#power-brightness trough { min-height: 12px; background-color: #d9dce6; border-radius: 6px; }
-scale#power-brightness highlight { background-color: #b92e76; border-radius: 6px; }
-scale#power-brightness slider { min-height: 20px; min-width: 20px; background-color: #482f72; border-radius: 10px; }
-.finder-item { background-color: #f6f5f4; border-color: #f6f5f4; color: #17202e; }
+scale#power-brightness trough { min-height: 12px; background-color: @surface_inset; border-radius: 6px; }
+scale#power-brightness highlight { background-color: @accent; border-radius: 6px; }
+scale#power-brightness slider { min-height: 20px; min-width: 20px; background-color: @accent_active; border-radius: 10px; }
+.finder-item { background-color: @surface_window; border-color: @surface_window; color: @text_primary; }
 .finder-item:hover { background-color: @hover; border-color: @active; }
-.finder-selected { background-color: @active; color: #102440; border-color: @focus; }
-.finder-completion { background-color: #ffffff; color: #202020; }
-.finder-completion:selected { background-color: @active; color: #102440; }
-button:hover { background-color: @hover; }
+.finder-selected { background-color: @active; color: @on_accent_soft; border-color: @focus; }
+.finder-completion { background-color: @surface_card; color: @text_primary; }
+.finder-completion:selected { background-color: @active; color: @on_accent_soft; }
 .hextk-desktop .desktop-place { color: #ffffff; background-color: transparent; font-weight: bold; border: 1px solid transparent; border-radius: 0; font-size: 13px; padding: 4px; }
 .hextk-desktop .desktop-caption { background-color: transparent; color: #ffffff; font-weight: bold; font-size: 13px; }
 .hextk-desktop .shortcut-pressed .desktop-caption { background-color: #0048e0; color: #ffffff; }
@@ -129,11 +139,10 @@ button:hover { background-color: @hover; }
 .hextk-panel button:hover { background-color: @hover; }
 .hextk-panel .hextk-pager-cell { padding: 0; min-height: 0; min-width: 0; font-size: 11px; }
 .hextk-panel .hextk-task-active { background-color: @active; }
+.hextk-panel button.task-group.task-open { background-image: linear-gradient(to top, @accent 5%, rgba(255,255,255,0) 5%); }
 .hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
-button:focus, entry:focus { border-color: @focus; }
-.hextk-panel button:focus { background-color: #bad9ff; border: 1px solid #1857ae; }
-.hextk-panel #keyway-switcher, .hextk-panel #keyway-switcher:hover, .hextk-panel #keyway-switcher:focus { border: 1px solid transparent; border-top-color: rgba(0,0,0,0.38); border-left-color: rgba(0,0,0,0.38); border-bottom-color: rgba(255,255,255,0.9); border-right-color: rgba(255,255,255,0.9); border-radius: 0; padding: 2px 8px; margin: 8px 2px; min-height: 0; }
-.hextk-panel #keyway-switcher { background-color: rgba(0,0,0,0.05); }
+.hextk-panel button:focus { background-color: @accent_soft; border: 1px solid @focus; }
+.hextk-panel #keyway-switcher { border-radius: 12px; padding: 2px 8px; margin: 8px 2px; min-height: 0; }
 .glass-popup { background-color: transparent; }
 .start-surface { color: #17243c; font-size: 15px; }
 .start-surface button, .start-surface button:hover, .start-surface button:focus { background-color: transparent; color: #17243c; border: 0px solid transparent; padding: 0px; min-width: 0; min-height: 0; }
@@ -151,6 +160,63 @@ button:focus, entry:focus { border-color: @focus; }
 .start-surface .current, .start-surface .current label { color: #ffffff; }
 .start-surface entry { background-color: #fcf9ff; border: 1px solid #bfc5dd; border-radius: 13px; padding: 6px 12px; font-size: 16px; }
 .start-surface entry:focus { border-color: #9b356d; }
+.hextk-panel button.notification-bell { padding: 0px; }
+.hextk-panel button.notification-bell:checked { background-color: @active; }
+.hextk-panel button.sunset-clock { border: 0px solid transparent; padding: 0px; min-height: 0; background-color: transparent; }
+.hextk-panel button.sunset-clock:hover, .hextk-panel button.sunset-clock:focus { background-color: rgba(255,255,255,0.12); }
+.notification-badge { background-color: @accent; color: #ffffff; font-size: 11px; font-weight: bold; border: 2px solid @panel; border-radius: 10px; min-width: 10px; min-height: 16px; padding: 0px 3px; }
+.notification-center, .notification-center viewport, .notification-center scrolledwindow { background-color: transparent; }
+.notification-center label.notification-title { font-size: 20px; font-weight: bold; }
+.notification-center label.notification-name { font-size: 15px; font-weight: bold; }
+.notification-center label.notification-summary { font-weight: bold; }
+.notification-center label.notification-body, .notification-center label.notification-dim { font-size: 13px; color: #4a5570; }
+.notification-center label.notification-count { font-size: 12px; background-color: rgba(23,36,60,0.13); border-radius: 9px; padding: 1px 7px; }
+.notification-center button, .notification-center button:hover, .notification-center button:focus { border: 1px solid transparent; }
+.notification-center button:focus { border-color: @accent; }
+.notification-center button.notification-symbol { padding: 7px; border-radius: 16px; }
+.notification-center button.notification-chosen, .notification-center button.notification-chosen:hover { background-color: @accent; }
+.notification-center button.notification-head, .notification-center button.notification-row { padding: 4px 5px; }
+.notification-center button.notification-action { padding: 6px 10px; }
+.notification-center label.notification-under { font-size: 1px; background-color: rgba(23,36,60,0.13); border-radius: 0px 0px 10px 10px; }
+.notification-center separator.notification-border { background-color: rgba(23,36,60,0.22); min-height: 1px; }
+.notification-center label.notification-dot, .notification-center label.notification-no-dot { font-size: 1px; border-radius: 4px; }
+.notification-center label.notification-dot { background-color: @accent; }
+.notification-center button.notification-open { padding: 0px; }
+.notification-center button.notification-answer, .notification-center button.notification-answer:focus { padding: 5px 10px; background-color: #fcf9ff; border: 1px solid #bfc5dd; border-radius: 13px; }
+.notification-center button.notification-answer:hover { padding: 5px 10px; background-color: #ffffff; border: 1px solid #bfc5dd; border-radius: 13px; }
+.notification-center button.notification-answer:focus { border-color: #8e487a; }
+.notification-center .notification-empty { opacity: 0.75; }
+.task-stack button.stack-row { padding: 0px; border-width: 0px; }
+.task-stack button.stack-row:hover { background-color: rgba(185,46,118,0.20); }
+.task-stack label.stack-stripe { font-size: 1px; border-radius: 2px; }
+.task-stack.stack-plain label.stack-stripe { background-color: rgba(23,36,60,0.18); }
+.task-stack button.stack-row:hover label.stack-stripe, .task-stack button.stack-row:focus label.stack-stripe { background-color: @accent; }
+.task-stack button.stack-active label { font-weight: bold; }
+.task-stack button.stack-minimized label { color: #4a5570; }
+.sound-mixer label.mixer-heading, .sound-mixer label.mixer-state { font-size: 13px; color: #4a5570; }
+.sound-mixer button.mixer-choose { padding: 0px 7px 0px 11px; border-radius: 8px; }
+.sound-mixer label.mixer-name { font-size: 13px; font-weight: bold; padding: 0px 4px; }
+.sound-mixer label.mixer-percent { font-size: 15px; }
+.sound-mixer button.mixer-icon { border-radius: 14px; }
+.sound-mixer button.mixer-icon.mixer-muted { background-color: rgba(23,36,60,0.10); border-color: rgba(23,36,60,0.12); }
+.sound-mixer scale { padding: 7px 12px; }
+.sound-mixer scale trough { background-color: rgba(23,36,60,0.13); min-width: 7px; min-height: 0px; border-radius: 4px; }
+.sound-mixer scale highlight { background-color: @accent; min-width: 7px; border-radius: 4px; }
+.sound-mixer .mixer-muted scale highlight { background-color: #7b8296; }
+.sound-mixer .mixer-muted label.mixer-percent { color: #7b8296; }
+.sound-mixer scale slider { background-color: #ffffff; border: 1px solid #b4bbcf; min-width: 22px; min-height: 11px; margin: -6px -9px; border-radius: 6px; box-shadow: 0px 1px 3px rgba(23,36,60,0.25); }
+.sound-mixer scale slider:hover, .sound-mixer scale:focus slider { border-color: @accent; }
+.calendar label.calendar-date { font-size: 14px; color: #2f3a58; }
+.calendar label.calendar-title { font-size: 21px; font-weight: bold; }
+.calendar label.calendar-name { font-size: 12px; font-weight: bold; }
+.calendar label.calendar-day { font-size: 16px; border: 1px solid transparent; border-radius: 8px; }
+.calendar label.calendar-other { color: rgba(23,36,60,0.45); }
+.calendar label.calendar-reached { border-color: @accent; }
+.calendar label.calendar-today { background-color: @accent; color: #ffffff; font-weight: bold; }
+.calendar separator.calendar-line { background-color: rgba(255,255,255,0.75); min-height: 1px; }
+.calendar button.calendar-turn { background-color: rgba(255,255,255,0.40); border-radius: 9px; }
+.calendar button.calendar-turn:hover { background-color: rgba(255,255,255,0.70); border-radius: 9px; }
+.calendar button.calendar-turn:focus { border: 1px solid @accent; border-radius: 9px; }
 .session-sheet label { color: #17243c; font-size: 15px; }
 .session-sheet button {
  background-color: transparent; color: #17243c; border: 1px solid transparent; border-radius: 15px; padding: 2px;
@@ -175,11 +241,6 @@ button:focus, entry:focus { border-color: @focus; }
  background-image: linear-gradient(to bottom, #ffffff, #f6f8ff 46%, #edf1fc 49%, #f6f8ff 94%, #ffffff); border-color: #b0bcd8;
 }
 .session-sheet button label:disabled { color: #566079; }
-menu { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
-menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
-menuitem:hover { background-color: @hover; }
-menuitem arrow { min-width: 16px; min-height: 16px; margin-left: 10px; -gtk-icon-source: -gtk-icontheme("pan-end-symbolic"); }
-tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }
 "#;
 
 pub(super) struct App {
@@ -207,6 +268,8 @@ pub(super) struct App {
     task_layout_changed: Cell<bool>,
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
+    /// The icons of running applications, shared by the taskbars of all outputs.
+    application_icons: Rc<RefCell<crate::application_icons::ApplicationIcons>>,
     finder_catalog: RefCell<Option<finder::catalog::Worker>>,
     finder_views: RefCell<Vec<Rc<launcher::View>>>,
     directories: DesktopDirectories,
@@ -265,7 +328,9 @@ fn run_host(
     }
     let mut notification_socket = 0;
     let mut file_location = None;
+    let mut new_item = None;
     let mut show_hidden = false;
+    let mut removal = vec![];
     let mut power_device = None;
     let mut activation = false;
     let mut install = false;
@@ -360,6 +425,18 @@ fn run_host(
                 role = "files";
                 show_hidden = argument == "--files-all";
                 file_location = Some(arguments.next().ok_or("Missing folder")?);
+            }
+            "--trash-files" | "--delete-files" => {
+                role = match argument.as_str() {
+                    "--trash-files" => "trash-files",
+                    _ => "delete-files",
+                };
+                removal.extend(arguments.by_ref());
+            }
+            "--create-item" => {
+                role = "create-item";
+                file_location = Some(arguments.next().ok_or("Missing folder")?);
+                new_item = Some(arguments.next().ok_or("Missing kind of item")?);
             }
             "--power-settings" => role = "power-settings",
             "--saver-settings" => role = "saver-settings",
@@ -499,13 +576,11 @@ fn run_host(
         NATIVE_TIMEOUT,
     )??;
     let styles = initialization.style_environment();
+    let screen_id = display.get_default_screen().identity();
+    window_kit::bind_screen_theme(&styles, &screen_id, Some(&config));
     let provider = hex_toolkit::css::CssProvider::new();
     provider.load_from_data(&session_style(), STYLE_PRIORITY)?;
-    styles.add_css_provider_for_screen(
-        &display.get_default_screen().identity(),
-        &provider,
-        STYLE_PRIORITY,
-    );
+    styles.add_css_provider_for_screen(&screen_id, &provider, STYLE_PRIORITY);
     let directories = DesktopDirectories::from_environment();
     let menus =
         MenuEnvironment::with_image_provider(Rc::new(runtime.window_environment().icon_theme()));
@@ -553,6 +628,7 @@ fn run_host(
     display.connect_closed(move |_| {
         quit.main_quit();
     });
+    display_end::follow(&display);
     let (job_sender, job_receiver) = std::sync::mpsc::channel();
     let extensions = if role == "panel" {
         plugins::Extensions::load(&config)?
@@ -577,6 +653,11 @@ fn run_host(
         backend: DesktopShell::new(&display),
         display,
         menus,
+        application_icons: Rc::new(RefCell::new(
+            crate::application_icons::ApplicationIcons::new(
+                runtime.window_environment().icon_theme(),
+            ),
+        )),
         registry: if finder.is_some() || role == "notifications" {
             // The panel registry scans XDG directories synchronously. Finder discovery
             // belongs exclusively to its background worker.
@@ -641,6 +722,13 @@ fn run_host(
         "logout" => app.session_sheet(None)?,
         "notification-settings" => notification_settings::open(&app, notification_socket)?,
         "files" => thunar::run(file_location.ok_or("Missing folder")?, show_hidden, &app)?,
+        "trash-files" => thunar::removal::remove(&app, crate::hex_desktop::removal::Removal::Trash, &removal)?,
+        "delete-files" => thunar::removal::remove(&app, crate::hex_desktop::removal::Removal::Erase, &removal)?,
+        "create-item" => thunar::creation::prompt(
+            &app,
+            &file_location.ok_or("Missing folder")?,
+            &new_item.ok_or("Missing kind of item")?,
+        )?,
         "power-settings" | "saver-settings" => {
             power_settings::open(&app, role == "saver-settings", power_device)?
         }
@@ -671,25 +759,8 @@ fn run_host(
             }
         });
     }
-    if role == "notifications" {
+    if matches!(role, "session" | "notifications") {
         notifications::NotificationHost::listen(&app);
-    } else if role == "session" {
-        let weak = Rc::downgrade(&app);
-        app.session_application
-            .main_loop()
-            .timeout_add(25, move || {
-                let Some(app) = weak.upgrade() else {
-                    return false;
-                };
-                if !app.busy.replace(true) {
-                    let result = app.notifications.tick(&app);
-                    app.busy.set(false);
-                    if result.is_err() {
-                        app.report(result);
-                    }
-                }
-                true
-            })?;
     }
     let weak = Rc::downgrade(&app);
     let failure = Rc::new(RefCell::new(None));
@@ -699,7 +770,7 @@ fn run_host(
         if finder.is_some() {
             50
         } else if role == "notifications" {
-            // Delivery and expiry have a separate fast timer above.
+            // The service wakes the loop for a gauge.
             500
         } else {
             UPDATE_MS
@@ -798,6 +869,7 @@ fn run_host(
                         .borrow()
                         .iter()
                         .all(|dialog| closed_window(&dialog.window))
+                    && !thunar::host::serves_clipboard()
                 {
                     app.session_application.main_loop().main_quit();
                     return false;
@@ -819,6 +891,12 @@ fn run_host(
         )?;
     }
     app.session_application.main_loop().main()?;
+    if app.display.is_closed() {
+        if let Some(error) = failure.take() {
+            eprintln!("Error: {error}");
+        }
+        display_end::leave();
+    }
     app.finder_catalog.borrow_mut().take();
     for plug in app.panel_plugs.borrow().iter() {
         plug.widget().destroy();
@@ -858,11 +936,10 @@ impl App {
     // within the same timeout and retry only a refused submission. Capacity
     // notifications do not reserve a slot, so another producer may win it.
     async fn sync_dialog_display(&self) -> Result<()> {
-        use hex_toolkit::{gdk_desktop::GdkNativeDesktopError, x11_worker::X11WorkerError};
         loop {
             match self.display.sync().await {
                 Ok(_) => return Ok(()),
-                Err(GdkNativeDesktopError::Worker(X11WorkerError::Backpressure)) => {
+                Err(ref err) if err.has_tag("x11 worker: backpressure") => {
                     self.display.worker().wait_for_capacity()?.await?;
                 }
                 Err(error) => return Err(error.into()),
@@ -873,8 +950,10 @@ impl App {
     fn refresh_color_policy(&self) -> Result<()> {
         let token = self.color.snapshot().token();
         if self.color_token.replace(token) != token {
-            for surface in self.surfaces.borrow().values() {
-                surface.redraw_color()?;
+            if let Ok(surfaces) = self.surfaces.try_borrow() {
+                for surface in surfaces.values() {
+                    surface.redraw_color()?;
+                }
             }
             for dialog in self.dialogs.borrow().iter() {
                 dialog.widget().queue_draw()?;
@@ -882,7 +961,6 @@ impl App {
             for dialog in self.scale_dialogs.borrow().iter() {
                 dialog.window.widget().queue_draw()?;
             }
-            self.notifications.redraw_color()?;
         }
         Ok(())
     }
@@ -907,23 +985,40 @@ impl App {
 
     fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {
         let result = (|| -> Result<()> {
-            let root = column();
-            let label = Label::new(message);
-            label.set_line_wrap(true)?;
-            add(&root, OwnedWidget::new(label), false)?;
-            let window = self.dialog("Desktop action", &root)?;
+            use hex_toolkit::dialog::{DialogWindow, ResponseId};
+            let dialog = DialogWindow::with_environment(
+                Some("Desktop action"),
+                false,
+                &self.runtime.window_environment(),
+            )?;
+            let window = dialog.window();
             if let Some(owner) = parent {
                 window.set_transient_for(Some(owner))?;
                 window.set_destroy_with_parent(true);
             }
-            let close = Button::new("Close");
-            let weak = window.downgrade();
-            close.connect_clicked(move |_| {
-                if let Some(window) = weak.upgrade() {
-                    window.widget().destroy();
+            let body = window_kit::dialog_message(
+                window_kit::DialogTone::Danger,
+                "Desktop action",
+                Some(message),
+            )?;
+            dialog
+                .get_content_area()
+                .pack_start(OwnedWidget::new(body), true, true, 0)?;
+            window_kit::dialog_button(&dialog, "Close", ResponseId::CLOSE, true)?;
+            dialog.set_default_response(ResponseId::CLOSE)?;
+            dialog.connect_response(move |(dialog, _)| {
+                dialog.window().widget().destroy();
+            });
+            window_kit::question(&dialog)?;
+            let held = RefCell::new(Some(dialog.clone()));
+            window.widget().connect_changed(move |change| {
+                if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
+                    held.take();
                 }
             })?;
-            add(&root, OwnedWidget::new(close), false)?;
+            settings_access::prepare_controls(&window)?;
+            window.widget().show_all()?;
+            self.dialogs.borrow_mut().push(window);
             Ok(())
         })();
         self.report(result);
@@ -941,7 +1036,11 @@ impl App {
         finder: Option<&launcher::Geometry>,
     ) -> Result<Window> {
         let window = Window::with_environment(&self.runtime.window_environment())?;
+        window.set_wmclass(Some("hexface-settings"), Some("org.hexface.Settings"))?;
         window.set_title(Some(title))?;
+        if finder.is_none() {
+            window_kit::class(&window.widget(), "hexface-question")?;
+        }
         settings_access::fit(&window, &self.display)?;
         if let Some(g) = finder {
             g.prepare(&window, &self.display)?;
@@ -1046,13 +1145,6 @@ fn add(parent: &WidgetBox, child: OwnedWidget, expand: bool) -> Result<()> {
     Ok(())
 }
 
-// An external WM destroy can retire the native resource before the widget's delete dispatch.
-fn closed_window(window: &Window) -> bool {
-    window.widget().is_destroyed()
-        || window
-            .widget()
-            .get_window()
-            .is_some_and(|native| native.is_destroyed())
-}
+use settings_access::closed_window;
 
 use hex_toolkit::scale_policy::DisplayPolicy;

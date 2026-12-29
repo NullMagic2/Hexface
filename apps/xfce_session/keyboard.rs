@@ -3,14 +3,15 @@ use super::settings_access::navigate;
 use super::*;
 use hex_toolkit::widget::WidgetEventKind;
 
-pub(super) fn install(window: &Window, panel: bool) -> Result<()> {
+/// With enter, the first item is selected when the window gets the keyboard.
+pub(super) fn install(window: &Window, panel: bool, enter: bool) -> Result<()> {
     window.set_focus_visible(true)?;
     let weak = window.downgrade();
     window
         .widget()
         .connect_specific_event(WidgetEventKind::FocusIn, move |_| {
             if let Some(window) = weak.upgrade() {
-                if window.get_focus().is_none() {
+                if enter && window.get_focus().is_none() {
                     let _ = navigate(&window, "Home", false, panel);
                 }
             }

@@ -156,6 +156,38 @@ pub fn compose_raster(
     Ok(output)
 }
 
+/// Draws a pale icon without colours, as made for dark panels, in a dark ink. The darker its
+/// parts were, the more transparent they get. Gives nothing for any other icon.
+pub fn inked(source: &CpuSurface, ink: RgbaPixel) -> Option<CpuSurface> {
+    const MOST_COLOUR: u8 = 24;
+    const LEAST_LIGHT: u64 = 160;
+    const FULL: u64 = 255;
+    let light = |p: &RgbaPixel| (u64::from(p.red) + u64::from(p.green) + u64::from(p.blue)) / 3;
+    let (mut opacity, mut total, mut most) = (0, 0, 0);
+    for pixel in source.pixels() {
+        let alpha = u64::from(pixel.alpha);
+        let channels = [pixel.red, pixel.green, pixel.blue];
+        let spread = channels.iter().max()? - channels.iter().min()?;
+        if alpha > FULL / 4 && spread > MOST_COLOUR {
+            return None;
+        }
+        opacity += alpha;
+        total += alpha * light(pixel);
+        most = most.max(alpha * light(pixel));
+    }
+    if opacity == 0 || total / opacity < LEAST_LIGHT {
+        return None;
+    }
+    let mut inked = source.clone();
+    let width = source.dimensions().width();
+    for (at, pixel) in (0..).zip(source.pixels()) {
+        let alpha = u64::from(pixel.alpha) * light(pixel) * FULL / most;
+        let pixel = RgbaPixel::new(ink.red, ink.green, ink.blue, alpha as u8);
+        inked.set_pixel(at % width, at / width, pixel).ok()?;
+    }
+    Some(inked)
+}
+
 fn fit_raster(source: &CpuSurface, edge: u32) -> Result<CpuSurface, Box<dyn std::error::Error>> {
     let dimensions = source.dimensions();
     let maximum = dimensions.width().max(dimensions.height());
@@ -219,7 +251,16 @@ pub(crate) fn file_asset_with_options(
         let height = (height / maximum * f64::from(physical)).ceil().max(1.0) as u32;
         return Ok((Arc::new(document.render(width, height, None)?), logical));
     }
-    let pixels = crate::image::decode_image_bytes(&bytes, options)?.first_frame();
+    let decoded = crate::image::decode_image_bytes(&bytes, options).or_else(|_| {
+        // Common icons mix colour notes that exclude each other. GTK ignores all of them.
+        let options = crate::png::PngDecodeOptions {
+            max_bytes: options.max_bytes,
+            max_decoded_bytes: options.max_decoded_bytes,
+            ..crate::png::PngDecodeOptions::pixbuf()
+        };
+        crate::image::decode_image_bytes(&bytes, options)
+    });
+    let pixels = decoded?;
     let size = pixels.dimensions();
     let maximum = size.width().max(size.height());
     let logical = PixelDimensions::new(

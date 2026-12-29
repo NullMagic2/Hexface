@@ -19,6 +19,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Threads that convert one picture.
+const WORKERS: usize = 4;
 const GET_REGISTRY: u16 = 1;
 const REGISTRY: u32 = 2;
 const BIND: u16 = 0;
@@ -173,8 +175,17 @@ pub struct Display {
 
 impl Display {
     pub fn connect() -> Result<Self> {
+        Self::with(Connection::connect()?)
+    }
+
+    /// Captures from the compositor that listens at `path`.
+    pub fn open(path: &std::path::Path) -> Result<Self> {
+        Self::with(Connection::open(path)?)
+    }
+
+    fn with(wire: Connection) -> Result<Self> {
         let mut display = Self {
-            wire: Connection::connect()?,
+            wire,
             shm: 0,
             screencopy: 0,
             xdg: 0,
@@ -482,20 +493,39 @@ impl Display {
         let size = transform.upright(native.width, native.height);
         let [width, height] = size;
         let mut pixels = vec![u8::MAX; width as usize * height as usize * BYTES_PER_PIXEL];
-        for (index, pixel) in pixels.chunks_exact_mut(BYTES_PER_PIXEL).enumerate() {
-            let at = [index as u32 % width, index as u32 / width];
+        let place = |at| {
             let [x, mut y] = transform.stored(at, size);
             if inverted {
                 y = native.height - 1 - y;
             }
-            let from = y as usize * native.stride as usize + x as usize * BYTES_PER_PIXEL;
-            let [red, green, blue] =
-                native.rgb(raw[from..from + BYTES_PER_PIXEL].try_into().unwrap());
-            pixel[..3].copy_from_slice(&match order {
-                Order::Rgbx => [red, green, blue],
-                Order::Bgrx => [blue, green, red],
-            });
-        }
+            y as usize * native.stride as usize + x as usize * BYTES_PER_PIXEL
+        };
+        let convert = |top: usize, rows: &mut [u8]| {
+            let line = width as usize * BYTES_PER_PIXEL;
+            for (y, row) in rows.chunks_exact_mut(line).enumerate() {
+                let y = (top + y) as u32;
+                let mut from = place([0, y]);
+                // Along a row the stored pixels lie at equal distances, also in a turned picture.
+                let step = place([1.min(width - 1), y]).wrapping_sub(from);
+                for pixel in row.chunks_exact_mut(BYTES_PER_PIXEL) {
+                    let [red, green, blue] =
+                        native.rgb(raw[from..from + BYTES_PER_PIXEL].try_into().unwrap());
+                    pixel[..3].copy_from_slice(&match order {
+                        Order::Rgbx => [red, green, blue],
+                        Order::Bgrx => [blue, green, red],
+                    });
+                    from = from.wrapping_add(step);
+                }
+            }
+        };
+        let share = (height as usize).div_ceil(WORKERS);
+        std::thread::scope(|scope| {
+            let bytes = share * width as usize * BYTES_PER_PIXEL;
+            for (index, rows) in pixels.chunks_mut(bytes).enumerate() {
+                let convert = &convert;
+                scope.spawn(move || convert(index * share, rows));
+            }
+        });
         Ok(Picture {
             width,
             height,

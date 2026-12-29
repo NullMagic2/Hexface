@@ -60,6 +60,8 @@ mod wayland;
 pub mod wayland_color;
 #[cfg(feature = "native-wayland")]
 pub mod wayland_interaction;
+#[cfg(feature = "native-wayland")]
+pub mod wayland_menu;
 pub mod wayland_platform;
 #[cfg(not(feature = "native-wayland"))]
 pub mod wayland_session {
@@ -182,6 +184,8 @@ pub mod clipboard;
 pub mod transfers;
 
 pub mod devices;
+#[path = "../hexface-thunar/desktop/removal.rs"]
+pub mod removal;
 #[path = "../hexface-thunar/desktop/shortcuts.rs"]
 pub mod shortcuts;
 #[path = "../hexface-thunar/desktop/special_places.rs"]

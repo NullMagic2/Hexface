@@ -7,12 +7,9 @@
 
 use crate::desktop_bus::{BusMessageKind, BusValue, DesktopBusConnection, DesktopBusError};
 
+use hexface_core::dbus::{DO_NOT_QUEUE, PATH as BUS_PATH, PRIMARY_OWNER, SERVICE as BUS};
 pub const SETTINGS_POLICY_NAME: &str = "org.hextk.DesktopSettingsPolicy";
 pub const XFSETTINGS_NAME: &str = "org.xfce.SettingsDaemon";
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
-const BUS: &str = "org.freedesktop.DBus";
-const BUS_PATH: &str = "/org/freedesktop/DBus";
 const NAME_HAS_NO_OWNER: &str = "org.freedesktop.DBus.Error.NameHasNoOwner";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

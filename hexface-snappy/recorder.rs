@@ -11,7 +11,10 @@ use super::{
     preset::Preset,
     worker,
 };
-use crate::capture::{Area, Output, stream::Stream};
+use crate::{
+    capture::{Area, Output, stream::Stream},
+    display_end::Hold,
+};
 use rustix::process::{Pid, Signal, kill_process};
 use std::{
     fs::File,
@@ -291,6 +294,8 @@ pub struct Recording {
     direct: bool,
     finished: bool,
     started: Instant,
+    /// A logout does not cut off the file.
+    _hold: Hold,
 }
 
 impl Recording {
@@ -351,7 +356,7 @@ impl Recording {
         };
         let stream = if wayland {
             let name = &request.output.name;
-            Some(Stream::open(name, request.pointer, request.rate)?)
+            Some(Stream::open(name, request.pointer, request.rate, true)?)
         } else {
             None
         };
@@ -384,6 +389,7 @@ impl Recording {
             direct,
             finished: false,
             started: Instant::now(),
+            _hold: Hold::new(),
         })
     }
 

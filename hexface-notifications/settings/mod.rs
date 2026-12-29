@@ -18,7 +18,6 @@ use worker::{Event, Job, Worker};
 type Values = BTreeMap<String, V>;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
-    Appearance,
     Behavior,
     Apps,
     Logging,
@@ -373,7 +372,7 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
         bar: ScrolledWindow::new()?,
         status: Label::new(""),
         service: Label::new("Connecting…"),
-        page: Cell::new(Page::Appearance),
+        page: Cell::new(Page::Behavior),
         values: Default::default(),
         ready: Cell::new(false),
         owner: Default::default(),
@@ -395,10 +394,9 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
         failed: Cell::new(false),
     });
     for (page, key, title) in [
-        (Page::Appearance, "appearance", "Appearance"),
         (Page::Behavior, "behavior", "Behavior"),
         (Page::Apps, "apps", "Applications"),
-        (Page::Logging, "logging", "Logging"),
+        (Page::Logging, "logging", "List"),
         (Page::History, "history", "History"),
     ] {
         ui.button(&tabs, &format!("notification-{key}"), title, move |u| {
@@ -407,13 +405,13 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
     }
     add(&root, OwnedWidget::new(tabs), false)?;
     add(&root, OwnedWidget::new(ui.service.clone()), false)?;
-    ui.view.set_min_content_height(280)?;
-    ui.view.set_min_content_width(360)?;
+    ui.view.set_min_content_height(280);
+    ui.view.set_min_content_width(360);
     ui.view
         .widget()
         .set_name(Some("notification-content-view"))?;
     add(&root, OwnedWidget::new(ui.view.clone()), true)?;
-    ui.bar.set_min_content_height(46)?;
+    ui.bar.set_min_content_height(46);
     add(&root, OwnedWidget::new(ui.bar.clone()), false)?;
     ui.status.set_line_wrap(true)?;
     ui.status

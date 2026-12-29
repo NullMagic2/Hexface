@@ -67,10 +67,10 @@ pub fn decode(
     };
     let decoded=match crate::image::decode_image_bytes(bytes,options){
         Ok(decoded)=>decoded,
-        Err(crate::image::ImageError::Png(crate::png::PngDecodeError::UnsupportedIccIntent(_)))=>return Err("Embedded PNG ICC rendering intent is unsupported. Choose an sRGB or relative-colorimetric image.".into()),
+        Err(ref err) if err.has_tag("png decode: unsupported icc intent") => return Err("Embedded PNG ICC rendering intent is unsupported. Choose an sRGB or relative-colorimetric image.".into()),
         Err(error)=>return Err(error.into()),
     };
-    working(decoded.first_frame())
+    working(decoded)
 }
 
 pub fn physical_edge(logical: u32, scale: crate::ScaleFactor) -> Result<u32> {

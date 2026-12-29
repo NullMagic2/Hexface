@@ -22,10 +22,8 @@ const MINIATURE_ASPECT_DENOMINATOR: i32 = 9;
 const CELL_MIN_WIDTH: i32 = 18;
 const CELL_MAX_WIDTH: i32 = 96;
 const CELL_SPACING: i32 = 5;
+use crate::session_host::window_kit::{CONTROL_MASK, MIDDLE_BUTTON, PRIMARY_BUTTON};
 const LEFT_MASK: u16 = 1 << 8;
-const CONTROL_MASK: u32 = 1 << 2;
-const PRIMARY_BUTTON: u32 = 1;
-const MIDDLE_BUTTON: u32 = 2;
 const CYCLE_INTERVAL_MS: u64 = 30;
 const MAX_SCROLL_QUEUE: usize = 16;
 const STATE_TOGGLE: u32 = 2;
@@ -562,11 +560,10 @@ impl OutputSurfaces {
             view.miniature_width = width;
         }
         if let Some(strip) = &view.strip {
-            if strip.widget().is_visible() == view.compact.get() {
-                strip.widget().set_visible(!view.compact.get())?;
-            }
+            window_kit::set_shown(&strip.widget(), !view.compact.get())?;
         }
-        let active_changed = view.active != snapshot.workspace;
+        let old_active = view.active;
+        let active_changed = old_active != snapshot.workspace;
         view.active = snapshot.workspace;
         let color = app
             .preferences
@@ -582,42 +579,53 @@ impl OutputSurfaces {
             view.scene = windows.to_vec();
         }
         for (cell, button) in view.cells.iter().zip(&view.buttons) {
-            let style = button.widget().get_style_context()?;
-            if !settings.miniature && cell.workspace == snapshot.workspace {
-                style.add_class("hextk-task-active")?;
-            } else {
-                style.remove_class("hextk-task-active");
-            }
-            if rebuild || active_changed || changed {
+            let active = !settings.miniature && cell.workspace == snapshot.workspace;
+            window_kit::set_class(button.widget(), "hextk-task-active", active)?;
+            if !settings.miniature && (rebuild || active_changed || changed) {
                 button.widget().queue_draw()?;
             }
         }
-        if rebuild || active_changed || changed {
+        if !view.drawings.is_empty() && (rebuild || active_changed || changed) {
+            let mut cached_wallpaper = None;
+            let scale_f32 = scale.numerator() as f32 / scale.denominator() as f32;
             for miniature in &view.drawings {
+                if !rebuild
+                    && !changed
+                    && miniature.workspace != old_active
+                    && miniature.workspace != snapshot.workspace
+                {
+                    continue;
+                }
                 let logical = miniature.dimensions;
                 let size = PixelDimensions::new(
                     scale.snap_edge(logical.width().into())?.max(1) as u32,
                     scale.snap_edge(logical.height().into())?.max(1) as u32,
                 )?;
+                let wallpaper = match &cached_wallpaper {
+                    Some((cached_size, surface)) if *cached_size == size => surface,
+                    _ => {
+                        cached_wallpaper = Some((size, artwork::wallpaper(size, &view.color)?));
+                        &cached_wallpaper.as_ref().unwrap().1
+                    }
+                };
                 let surface = artwork::miniature_at_scale(
-                    size, miniature.workspace == snapshot.workspace,
-                    &artwork::wallpaper(size, &view.color)?,
-                    scale.numerator() as f32 / scale.denominator() as f32,
+                    size,
+                    miniature.workspace == snapshot.workspace,
+                    wallpaper,
+                    scale_f32,
                 )?;
                 let image = Image::new_from_scaled_pixels(
-                    Arc::new(ImagePixels::new(surface, RgbProfile::Srgb)), logical,
+                    Arc::new(ImagePixels::new(surface, RgbProfile::Srgb)),
+                    logical,
                 )?;
                 image.widget().show()?;
                 miniature.button.set_child(Some(&OwnedWidget::new(image)))?;
             }
         }
-        let button = view.show_button.as_ref().unwrap();
-        let style = button.widget().get_style_context()?;
-        if snapshot.showing_desktop {
-            style.add_class("hextk-task-active")?;
-        } else {
-            style.remove_class("hextk-task-active");
-        }
+        let Some(button) = view.show_button.as_ref() else {
+            return Ok(());
+        };
+        window_kit::set_class(button.widget(), "hextk-task-active", snapshot.showing_desktop)?;
         if view.show_active != snapshot.showing_desktop || view.show_size != show_size {
             let icon = if snapshot.showing_desktop {
                 Symbol::Restore
@@ -634,15 +642,15 @@ impl OutputSurfaces {
         } else {
             "Show Desktop · right-click toggles miniatures · middle-click shades this workspace"
         };
-        if button.widget().get_tooltip_text().as_deref() != Some(tooltip) {
-            button.widget().set_tooltip_text(Some(tooltip))?;
-        }
+        window_kit::set_tooltip(button.widget(), Some(tooltip))?;
         let b = button.widget().allocation();
         let (x, y) = button
             .widget()
             .translate_coordinates(&panel.widget(), 0, 0)?
             .unwrap_or((b.x, b.y));
-        let placement = self.placement.as_ref().unwrap();
+        let Some(placement) = self.placement.as_ref() else {
+            return Ok(());
+        };
         let left = placement.bounds.x() + placement.scale.snap_edge(i64::from(x))?;
         let top = placement.bounds.y() + placement.scale.snap_edge(i64::from(y))?;
         let right = placement.bounds.x()

@@ -4,20 +4,8 @@
 //! Architecture: Xfconf remains the external settings authority. Rust reads the pinned kiosk
 //! format and current process identity; future action providers consume fresh decisions, not hints.
 use super::*;
-use hexface_core::utils::kiosk::{KIOSK_DIRECTORY, KioskPolicy, PolicyIdentity as Account};
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PolicyIdentity {
-    pub user: String,
-    pub groups: BTreeSet<String>,
-}
-
-impl PolicyIdentity {
-    pub fn current() -> io::Result<Self> {
-        let Account { user, groups } = Account::resolve(crate::platform_command::run)?;
-        Ok(Self { user, groups })
-    }
-}
+pub use hexface_core::utils::kiosk::PolicyIdentity;
+use hexface_core::utils::kiosk::{KIOSK_DIRECTORY, KioskPolicy};
 
 #[derive(Clone)]
 pub struct KioskSource {
@@ -35,7 +23,7 @@ impl KioskSource {
     pub fn system() -> io::Result<Self> {
         Ok(Self::new(
             PathBuf::from(KIOSK_DIRECTORY),
-            PolicyIdentity::current()?,
+            PolicyIdentity::resolve(crate::platform_command::run)?,
         ))
     }
 

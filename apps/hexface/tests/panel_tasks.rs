@@ -85,6 +85,7 @@ fn fixture() -> (DesktopSnapshot, BTreeMap<u32, TaskMetadata>) {
                 application: Some("Editor".into()),
                 output: Some("A".into()),
                 urgent: false,
+                icon: None,
             },
         ),
         (
@@ -93,6 +94,7 @@ fn fixture() -> (DesktopSnapshot, BTreeMap<u32, TaskMetadata>) {
                 application: Some("Editor".into()),
                 output: Some("B".into()),
                 urgent: true,
+                icon: None,
             },
         ),
         (3, TaskMetadata::default()),
@@ -137,6 +139,7 @@ fn groups_apply_workspace_monitor_urgency_and_minimized_filters_before_merging()
 fn every_sort_is_stable_under_stacking_changes_and_manual_order_survives_a_new_model() {
     let (mut s, m) = fixture();
     let mut settings = TaskSettings {
+        grouping: false,
         all_workspaces: true,
         ..Default::default()
     };
@@ -166,6 +169,7 @@ fn every_sort_is_stable_under_stacking_changes_and_manual_order_survives_a_new_m
 fn removed_and_returned_windows_get_new_ranks_and_do_not_restore_old_manual_membership() {
     let (mut s, m) = fixture();
     let settings = TaskSettings {
+        grouping: false,
         all_workspaces: true,
         ..Default::default()
     };
@@ -314,7 +318,7 @@ fn composition_schema_one_backs_up_and_upgrades_task_preferences_through_profile
     };
     migrated.save(&path).unwrap();
     assert_eq!(
-        std::fs::read(path.with_file_name("scales.panel-customization.json.pre-v4-0.bak")).unwrap(),
+        std::fs::read(path.with_file_name("scales.panel-customization.json.pre-v5-0.bak")).unwrap(),
         bytes
     );
     let export = tmp.0.join("profile.json");
@@ -331,4 +335,18 @@ fn composition_schema_one_backs_up_and_upgrades_task_preferences_through_profile
             .tasks,
         migrated.panels["A"].tasks
     );
+}
+
+#[test]
+fn settings_from_before_the_stacks_get_the_new_defaults_once() {
+    let chosen = TaskSettings {
+        grouping: false,
+        thumbnails: false,
+        ..Default::default()
+    };
+    assert_eq!(TaskSettings::parse(&chosen.value()).unwrap(), chosen);
+    let mut old = chosen.value();
+    old.as_object_mut().unwrap().remove("thumbnails");
+    let upgraded = TaskSettings::parse(&old).unwrap();
+    assert!(upgraded.grouping && upgraded.thumbnails);
 }

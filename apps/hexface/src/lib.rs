@@ -50,6 +50,10 @@ pub mod panel_applications;
 
 pub mod panel_clock;
 
+pub mod sunset_clock;
+
+pub mod month_view;
+
 pub mod panel_tray;
 
 pub mod legacy_tray;
@@ -59,6 +63,7 @@ pub mod session_actions;
 #[path = "../../../hexface-session/mod.rs"]
 pub mod session_manager;
 
+pub mod display_end;
 pub mod display_modes;
 pub mod display_transaction;
 pub mod settings_catalog;
@@ -77,13 +82,17 @@ pub mod gtk_propagation;
 
 pub mod appearance_policy;
 
+pub mod application_icons;
 pub mod application_shortcuts;
 pub mod keyboard_layout;
 pub mod keyway_config;
 mod platform_command;
 pub mod pointer_policy;
 pub mod shortcut_bindings;
+pub mod switcher_card;
 pub mod window_cycle;
+pub mod window_switcher;
+mod x11_switcher;
 pub mod wm_actions;
 
 pub mod default_applications;
@@ -106,6 +115,7 @@ pub mod density_resources;
 pub use hexface_wm::wm_session;
 
 pub mod wm_protocols;
+pub mod window_pictures;
 pub mod window_requests;
 
 pub mod desktop_ui;
@@ -133,6 +143,7 @@ pub mod session_host;
 /// API. Mesa must never interpret an Xlib Display pointer as a Wayland proxy.
 /// Native Wayland clients paint into shared buffers independently.
 pub fn configure_presentation() {
+    let _ = hextk::theme::set_theme(appearance_policy::resolve_session_theme(None));
     if std::env::var_os("EGL_PLATFORM").is_some_and(|value| value != "x11")
         && matches!(
             hextk::gpu::gpu_preference(),

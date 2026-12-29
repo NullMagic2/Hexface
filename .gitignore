@@ -1,5 +1,6 @@
 /target/
 /hexface-wayland/target/
+/hextk-wayland/target/
 /reference/sdk-review/
 *.rlib
 *.rmeta

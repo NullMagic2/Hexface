@@ -8,26 +8,28 @@ use hex_toolkit::context::MainLoop;
 use hex_toolkit::widget_box::WidgetBox;
 use hex_toolkit::{Button, Label, OwnedWidget, Window};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-fn add(root: &WidgetBox, widget: OwnedWidget) -> Result<()> {
-    widget.widget_state().show()?;
-    root.pack_start(widget, false, true, 0)?;
-    Ok(())
-}
-fn closed_window(window: &Window) -> bool {
+
+// An external WM destroy can retire the native resource before the widget's delete dispatch.
+pub(crate) fn closed_window(window: &Window) -> bool {
     window.widget().is_destroyed()
         || window
             .widget()
             .get_window()
-            .is_some_and(|w| w.is_destroyed())
+            .is_some_and(|native| native.is_destroyed())
+}
+fn add(root: &WidgetBox, widget: OwnedWidget) -> Result<()> {
+    widget.widget_state().show()?;
+    root.pack_start(widget, false, true, 0)?;
+    Ok(())
 }
 
 use hex_toolkit::accessibility::AccessibleRelationType;
 use hex_toolkit::gdk_event::GdkEventType;
 use hex_toolkit::widget::WidgetEventKind;
 use hex_toolkit::{CheckButton, ComboBoxText, ScrolledWindow, SpinButton};
+use crate::session_host::window_kit::KEY_ESCAPE as ESCAPE;
 const LIMIT: usize = 2048;
 const FOCUS_MARGIN: f64 = 4.0;
-const ESCAPE: u32 = 0xff1b;
 const AUDIT_MS: u64 = 100;
 pub fn text(source: &str) -> String {
     let context = hex_toolkit::localization::TranslationContext::new();
@@ -37,6 +39,14 @@ pub fn text(source: &str) -> String {
 }
 
 pub fn name(widget: &hex_toolkit::widget::WidgetState, label: &str) -> Result<()> {
+    if widget
+        .peek_accessible()
+        .and_then(|a| a.explicit_name())
+        .as_deref()
+        == Some(label)
+    {
+        return Ok(());
+    }
     let accessible = widget.get_accessible()?;
     accessible.set_name(Some(label));
     Ok(())
@@ -202,13 +212,19 @@ pub fn prepare(window: &Window, root: &WidgetBox) -> Result<()> {
     let close = Button::new(text("Close"));
     close.widget().set_name(Some("settings-dialog-close"))?;
     name(&close.widget(), &text("Close"))?;
+    close
+        .widget()
+        .get_style_context()?
+        .add_class("suggested-action")?;
     let weak = window.downgrade();
     close.connect_clicked(move |_| {
         if let Some(window) = weak.upgrade() {
             window.widget().destroy();
         }
     })?;
-    add(root, OwnedWidget::new(close))?;
+    let footer = WidgetBox::new(hex_toolkit::box_layout::BoxOrientation::Horizontal, 12);
+    footer.pack_end(OwnedWidget::new(close), false, false, 0)?;
+    add(root, OwnedWidget::new(footer))?;
     prepare_controls(window)
 }
 
@@ -297,28 +313,38 @@ pub fn install(
             }
             true
         })?;
+    let mut last_size = None;
     let mut viewport = None;
+    let mut visited = false;
     let audit_source = main_loop.timeout_add(AUDIT_MS, move || {
         let Some(window) = weak.upgrade().filter(|w| !closed_window(w)) else {
             return false;
         };
         let allocation = window.widget().allocation();
-        let current = (
+        let size = (
             allocation.width,
             allocation.height,
             window.widget().get_window().map(|w| w.get_scale_factor()),
-            viewport_geometry(&window).unwrap_or_default(),
         );
-        if viewport.as_ref() != Some(&current) {
-            viewport = Some(current);
-            pending_focus.set(true);
+        let resized = last_size.as_ref() != Some(&size);
+        if resized {
+            last_size = Some(size);
         }
         let event = navigation.borrow_mut().pop_front();
+        let navigated = event.is_some();
         if let Some((key, shift)) = event {
             let _ = navigate(&window, &key, shift, false);
             pending_focus.set(true);
         }
-        let _ = visit(&OwnedWidget::new(window.clone()), &mut 0, None);
+        if !visited || resized || navigated || pending_focus.get() {
+            let current = viewport_geometry(&window).unwrap_or_default();
+            if viewport.as_ref() != Some(&current) {
+                viewport = Some(current);
+                pending_focus.set(true);
+            }
+            let _ = visit(&OwnedWidget::new(window.clone()), &mut 0, None);
+            visited = true;
+        }
         if pending_focus.replace(false) {
             if let Some(focus) = window.get_focus() {
                 let _ = reveal_target(&window, &focus.widget_state());
@@ -393,7 +419,6 @@ pub(super) fn navigate(window: &Window, key: &str, shift: bool, panel: bool) -> 
     // including panels placed vertically or rearranged by the user.
     if panel {
         let size = window.widget().allocation();
-        controls.retain(|c| c.widget_state().get_name().as_ref() != "panel-drag-handle");
         controls.sort_by_cached_key(|c| {
             let w = c.widget_state();
             let (x, y) = w

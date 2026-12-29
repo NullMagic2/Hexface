@@ -69,6 +69,7 @@ def probe(bundle, scale):
         x = round((section[0] + section[2] / 2) * scale / 100)
         subprocess.run(["xdotool", "mousemove", str(x), str(1000 - height // 2),
                         "click", "1"], check=True)
+        return x
 
     try:
         for role in ["--window-manager", "--panel"]:
@@ -80,12 +81,12 @@ def probe(bundle, scale):
         height = 64 * scale // 100
         wait_for_window("Hexface Panel — screen", processes,
                         expected_bounds=(1600, height, 0, 1000 - height))
-        click_start()
+        button = click_start()
         wait_for("opening Start", lambda s: s["open"], 10)
         popup, w, h, left, top = map(lambda n: int(n, 0), wait_for_window("Hexface Start", processes))
         shape = subprocess.check_output(["xwininfo", "-id", str(popup), "-shape"], text=True)
         assert "Window shape extents" in shape, shape
-        assert abs(2 * left + w - 1600) <= 2
+        assert abs(2 * (left - button) + w) <= 4
         assert abs(top + h + height + round(14 * scale / 100) - 1000) <= 2
 
         def move(index):

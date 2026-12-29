@@ -178,7 +178,7 @@ pub fn fit_initial(
         .scale
         .unscale_edge(i64::from(viewport.usable.height()))?
         .clamp(1, i64::from(DIALOG_EDGE));
-    window.set_default_size(width as i32, height as i32)?;
+    window.set_default_size(width as i32, height as i32);
     Ok(())
 }
 

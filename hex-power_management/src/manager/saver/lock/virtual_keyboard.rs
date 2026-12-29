@@ -6,8 +6,8 @@ use super::{
     wire::{Wire, memfd, word},
 };
 use std::{
-    io::{self, Read},
-    os::unix::net::UnixStream,
+    io,
+    os::unix::{fs::FileExt, net::UnixStream},
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -158,7 +158,8 @@ impl WaylandVirtualKeyboard {
                         let n = get(1)? as usize;
                         if get(0)? == 1 && n > 0 && n <= 4 * 1024 * 1024 {
                             let mut buf = vec![0u8; n];
-                            file.take(n as u64).read_exact(&mut buf)?;
+                            // Other programs share the position of this file.
+                            file.read_exact_at(&mut buf, 0)?;
                             if self.keymap != buf {
                                 self.keymap = buf;
                                 self.upload_keymap()?;

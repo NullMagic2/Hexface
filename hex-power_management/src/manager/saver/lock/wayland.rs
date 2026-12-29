@@ -6,7 +6,10 @@ use super::{
     keyboard::Keyboard,
     wire::{Wire, word},
 };
-use std::{io::Read, os::unix::net::UnixStream, path::PathBuf};
+use std::{
+    os::unix::{fs::FileExt, net::UnixStream},
+    path::PathBuf,
+};
 #[derive(Default)]
 struct Output {
     binding: u32,
@@ -308,7 +311,8 @@ impl Lock {
                             s.map = None;
                             if get(0)? == 1 && n <= 4 * 1024 * 1024 {
                                 let mut buf = vec![0; n];
-                                file.take(n as u64).read_exact(&mut buf)?;
+                                // Other programs share the position of this file.
+                                file.read_exact_at(&mut buf, 0)?;
                                 s.map = Keyboard::from_wayland(&buf).ok();
                             }
                             events.push(Event::Reset);

@@ -52,7 +52,7 @@ struct Reader {
 
 pub fn open(studio: &Rc<Studio>, picture: Arc<Picture>) -> Result<()> {
     let window = studio.window(tr("Recognized text"), STYLE)?;
-    window.set_default_size(SIZE[0], SIZE[1])?;
+    window.set_default_size(SIZE[0], SIZE[1]);
     let reader = Rc::new(Reader {
         studio: studio.clone(),
         window: window.clone(),
@@ -78,7 +78,7 @@ pub fn open(studio: &Rc<Studio>, picture: Arc<Picture>) -> Result<()> {
 impl Reader {
     fn content(self: &Rc<Self>) -> Result<OwnedWidget> {
         let page = column(12);
-        page.widget().set_margins(margins(BORDER))?;
+        page.widget().set_margins(margins(BORDER));
         let title = tr("Language");
         self.language.append_text(tr("Automatic"))?;
         self.language.set_active(Some(0))?;
@@ -96,10 +96,10 @@ impl Reader {
         pack(&page, self.language.clone())?;
         let view = TextView::new_with_buffer(self.text.clone())?;
         view.set_wrap_mode(TextAttributeWrap::WordCharacter)?;
-        view.set_left_margin(TEXT_MARGIN)?;
-        view.set_right_margin(TEXT_MARGIN)?;
-        view.set_top_margin(TEXT_MARGIN)?;
-        view.set_bottom_margin(TEXT_MARGIN)?;
+        view.set_left_margin(TEXT_MARGIN);
+        view.set_right_margin(TEXT_MARGIN);
+        view.set_top_margin(TEXT_MARGIN);
+        view.set_bottom_margin(TEXT_MARGIN);
         view.widget()
             .get_accessible()?
             .set_name(Some(tr("Recognized text")));

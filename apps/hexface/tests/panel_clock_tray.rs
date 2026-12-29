@@ -3,16 +3,25 @@
 //! Created: 2026-12-07
 //! Architecture: Pure policy fixtures and independent SDK D-Bus clients avoid the live desktop.
 
+use hexface::density_resources::inked;
 use hexface::desktop_bus::{BusMessageKind, BusValue, DesktopBusConnection};
 use hexface::local_time::{CivilDate, LocaleTime};
 use hexface::panel_clock::*;
 use hexface::panel_plugins::*;
 use hexface::panel_tray::*;
+use hexface::{
+    geometry::PixelDimensions,
+    surface::{CpuSurface, RgbaPixel},
+};
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+/// The mark of a D-Bus call that wants no answer.
+const NO_REPLY: u8 = 1;
 const WAIT: Duration = Duration::from_secs(5);
 static NEXT: AtomicU64 = AtomicU64::new(0);
 fn seconds(year: i64, month: u32, day: u32, h: i64, m: i64, s: i64) -> i64 {
@@ -438,10 +447,12 @@ fn plugin_schema_two_migrates_with_exact_backup_and_retains_opaque_tray_settings
     let old=serde_json::to_vec(&serde_json::json!({"version":2,"initialized_outputs":["OUT"],"next_id":3,"items":[{"id":1,"output":"OUT","kind":"clock","settings":{"format":"%H:%M","timezone":"UTC"}},{"id":2,"output":"OUT","kind":"systray","settings":opaque}]})).unwrap();
     std::fs::write(&path, &old).unwrap();
     let mut registry = PanelPluginRegistry::load(&path).unwrap();
-    assert!(
-        matches!(&registry.instances[0].settings,PluginSettings::Clock(c)if c.mode==ClockMode::Digital)
-    );
-    assert_eq!(registry.instances[1].settings.value(), opaque);
+    let settings = |id| {
+        let mut items = registry.instances.iter();
+        &items.find(|item| item.id == id).unwrap().settings
+    };
+    assert!(matches!(settings(1), PluginSettings::Clock(c) if c.mode == ClockMode::Digital));
+    assert_eq!(settings(2).value(), opaque);
     let id = registry.add("OUT", "systray").unwrap();
     registry
         .configure(
@@ -464,7 +475,10 @@ fn plugin_schema_two_migrates_with_exact_backup_and_retains_opaque_tray_settings
         .unwrap();
     registry.save(&path).unwrap();
     assert_eq!(
-        std::fs::read(dir.join("scales.extensions.json.pre-v3-0.bak")).unwrap(),
+        std::fs::read(dir.join(format!(
+            "scales.extensions.json.pre-v{RECORD_VERSION}-0.bak"
+        )))
+        .unwrap(),
         old
     );
     let new = PanelPluginRegistry::load(&path).unwrap();
@@ -498,4 +512,177 @@ fn common_clock_formats_and_posix_local_zone_names_preserve_time_and_offsets() {
         Some("+0330")
     );
     assert!(posix_abbreviation("Missing/Zone", 0).is_none());
+}
+
+/// A program with an icon in the tray. It has a menu, and may know what Activate means.
+struct Program {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<Vec<String>>>,
+    key: ItemKey,
+}
+
+impl Program {
+    fn new(address: &str, activates: bool) -> Self {
+        let mut bus = DesktopBusConnection::connect_address(address).unwrap();
+        let key = ItemKey {
+            owner: bus.unique_name().to_owned(),
+            path: ITEM_PATH.into(),
+        };
+        let service = vec![BusValue::String(ITEM_PATH.into())];
+        let member = "RegisterStatusNotifierItem";
+        bus.call(WATCHERS[0], WATCHER_PATH, WATCHERS[0], member, service)
+            .unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = stop.clone();
+        let thread = std::thread::spawn(move || {
+            let mut calls = Vec::new();
+            while !stopping.load(Ordering::Relaxed) {
+                let mut messages = bus.take_pending();
+                messages.extend(bus.receive(Duration::from_millis(10)).unwrap());
+                for message in messages {
+                    let Some(member) = message.member.clone() else {
+                        continue;
+                    };
+                    let body = match member.as_str() {
+                        "GetAll" => vec![properties(&[
+                            ("Title", BusValue::String("Program".into())),
+                            ("Status", BusValue::String("Active".into())),
+                            ("Menu", BusValue::ObjectPath("/Menu".into())),
+                        ])],
+                        "AboutToShow" => vec![BusValue::Bool(false)],
+                        "GetLayout" => vec![BusValue::U32(1), layout()],
+                        "Activate" if activates => Vec::new(),
+                        "Activate" => {
+                            calls.push(member);
+                            let error = "org.freedesktop.DBus.Error.UnknownMethod";
+                            bus.reply_error(&message, error, Vec::new()).unwrap();
+                            continue;
+                        }
+                        _ => continue,
+                    };
+                    calls.push(member);
+                    if message.flags & NO_REPLY == 0 {
+                        bus.reply(&message, body).unwrap();
+                    }
+                }
+            }
+            calls
+        });
+        Self {
+            stop,
+            thread: Some(thread),
+            key,
+        }
+    }
+
+    /// Ends the program, and tells what it was asked.
+    fn end(mut self) -> Vec<String> {
+        self.stop.store(true, Ordering::Relaxed);
+        self.thread.take().unwrap().join().unwrap()
+    }
+}
+
+fn properties(values: &[(&str, BusValue)]) -> BusValue {
+    let entry = |(name, value): &(&str, BusValue)| {
+        let value = BusValue::Variant(Box::new(value.clone()));
+        BusValue::DictEntry(Box::new(BusValue::String((*name).into())), Box::new(value))
+    };
+    BusValue::Array {
+        element_signature: "{sv}".into(),
+        values: values.iter().map(entry).collect(),
+    }
+}
+
+fn layout() -> BusValue {
+    let children = |values| BusValue::Array {
+        element_signature: "v".into(),
+        values,
+    };
+    let label = ("label", BusValue::String("Open".into()));
+    let entry = BusValue::Struct(vec![
+        BusValue::I32(1),
+        properties(&[label]),
+        children(Vec::new()),
+    ]);
+    let entries = children(vec![BusValue::Variant(Box::new(entry))]);
+    BusValue::Struct(vec![BusValue::I32(0), properties(&[]), entries])
+}
+
+#[test]
+fn a_program_without_activation_shows_its_menu_and_another_only_activates() {
+    let f = BusFixture::new();
+    let host = StatusNotifierHost::connect(Some(f.address.clone())).unwrap();
+    until(|| host.snapshot().owns_watcher);
+    for activates in [false, true] {
+        let program = Program::new(&f.address, activates);
+        let key = program.key.clone();
+        let item = || {
+            let items = host.snapshot().items;
+            items.into_iter().find(|item| item.key == key)
+        };
+        until(|| item().is_some_and(|item| item.menu_path.is_some()));
+        host.action(key.clone(), TrayAction::Activate(1, 2))
+            .unwrap();
+        if activates {
+            std::thread::sleep(Duration::from_millis(300));
+        } else {
+            until(|| item().is_some_and(|item| item.menu_generation > 0));
+            assert_eq!(item().unwrap().menu.unwrap().children[0].label, "Open");
+        }
+        assert_eq!(item().unwrap().menu_only, !activates);
+        let calls = program.end();
+        assert!(calls.iter().any(|call| call == "Activate"));
+        assert_eq!(calls.iter().any(|call| call == "GetLayout"), !activates);
+    }
+}
+
+#[test]
+fn only_pale_icons_without_colours_are_drawn_in_ink() {
+    let size = PixelDimensions::new(4, 1).unwrap();
+    let ink = RgbaPixel::new(10, 20, 30, 255);
+    let icon = |pixels: [[u8; 4]; 4]| {
+        let mut surface = CpuSurface::new(size, RgbaPixel::TRANSPARENT).unwrap();
+        for (x, [red, green, blue, alpha]) in (0..).zip(pixels) {
+            let pixel = RgbaPixel::new(red, green, blue, alpha);
+            surface.set_pixel(x, 0, pixel).unwrap();
+        }
+        inked(&surface, ink).map(|icon| icon.pixels().to_vec())
+    };
+    let pale = [200, 200, 200, 255];
+    let shades = icon([[0; 4], pale, [100, 100, 100, 255], pale]).unwrap();
+    assert!(
+        shades
+            .iter()
+            .all(|p| [p.red, p.green, p.blue] == [10, 20, 30])
+    );
+    let alphas: Vec<_> = shades.iter().map(|p| p.alpha).collect();
+    assert_eq!(alphas, [0, 255, 127, 255]);
+    assert_eq!(icon([pale, pale, pale, [88, 101, 242, 255]]), None);
+    assert_eq!(icon([[30, 30, 30, 255]; 4]), None);
+    assert_eq!(icon([[0; 4]; 4]), None);
+}
+
+#[test]
+fn icon_files_are_found_by_name_in_the_folder_of_the_program_and_nowhere_else() {
+    let number = NEXT.fetch_add(1, Ordering::Relaxed);
+    let name = format!("hexface-tray-icons-{}-{number}", std::process::id());
+    let root = std::env::temp_dir().join(name);
+    let file = |path: &str| {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"").unwrap();
+        path
+    };
+    let plain = file("plain.png");
+    file("hicolor/16x16/apps/sized.png");
+    let large = file("hicolor/64x64/apps/sized.png");
+    let folder = root.to_str().unwrap();
+    let find = |folder: &str, name: &str| icon_file(name, folder);
+    assert_eq!(find(folder, "plain"), Some(plain.clone()));
+    assert_eq!(find("", plain.to_str().unwrap()), Some(plain));
+    assert_eq!(find(folder, "sized"), Some(large));
+    assert_eq!(find(folder, "../plain"), None);
+    assert_eq!(find(folder, "other"), None);
+    assert_eq!(find("", "plain"), None);
+    std::fs::remove_dir_all(root).unwrap();
 }

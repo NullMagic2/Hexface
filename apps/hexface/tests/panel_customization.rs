@@ -240,11 +240,23 @@ fn external_service_reorders_keep_item_slots_packing_and_launcher_identities() {
         )
         .unwrap();
     let before = f.store.panels["a"].items.clone();
-    f.plugins.move_by(separator, -1).unwrap();
+    let others: Vec<_> = f
+        .plugins
+        .instances
+        .iter()
+        .filter(|p| p.output == "a")
+        .collect();
+    let others = others.iter().map(|p| PanelItemId::Plugin(p.id));
+    let others: Vec<_> = others
+        .filter(|id| *id != PanelItemId::Plugin(separator))
+        .collect();
+    for _ in &others {
+        f.plugins.move_by(separator, -1).unwrap();
+    }
     f.panels.panel_mut("a").unwrap().launchers.rotate_left(1);
     assert!(f.store.synchronize(&f.panels, &f.plugins).unwrap());
     let after = &f.store.panels["a"].items;
-    let expected_plugins = [PanelItemId::Plugin(separator), PanelItemId::Plugin(clock)];
+    let expected_plugins = [vec![PanelItemId::Plugin(separator)], others].concat();
     let expected_launchers = [
         PanelItemId::Launcher(launchers[1].id),
         PanelItemId::Launcher(launchers[2].id),
@@ -284,13 +296,10 @@ fn complete_bar_provider_moves_mirror_legacy_service_order_and_survive_reload() 
     let mut f = Fixture::new();
     let separator = f.plugins.add("a", "separator").unwrap();
     f.store.synchronize(&f.panels, &f.plugins).unwrap();
-    let clock = f
-        .plugins
-        .instances
-        .iter()
-        .find(|p| p.output == "a")
-        .unwrap()
-        .id;
+    let items = f.plugins.instances.iter();
+    let others = items.filter(|p| p.output == "a" && p.id != separator);
+    let mut expected: Vec<_> = others.map(|p| p.id).collect();
+    expected.insert(0, separator);
     let other_before = f
         .plugins
         .instances
@@ -315,7 +324,7 @@ fn complete_bar_provider_moves_mirror_legacy_service_order_and_survive_reload() 
             .filter(|p| p.output == "a")
             .map(|p| p.id)
             .collect::<Vec<_>>(),
-        [separator, clock]
+        expected
     );
     assert_eq!(
         f.plugins
@@ -327,6 +336,8 @@ fn complete_bar_provider_moves_mirror_legacy_service_order_and_survive_reload() 
         other_before
     );
     assert!(!f.store.synchronize(&f.panels, &f.plugins).unwrap());
+    let mut expected: Vec<_> = other_before.iter().map(|p| p.id).collect();
+    expected.insert(0, separator);
     f.store
         .move_item(
             &mut f.panels,
@@ -344,7 +355,7 @@ fn complete_bar_provider_moves_mirror_legacy_service_order_and_survive_reload() 
             .filter(|p| p.output == "b")
             .map(|p| p.id)
             .collect::<Vec<_>>(),
-        [separator, other_before[0].id]
+        expected
     );
     f.save();
     let mut reloaded =

@@ -23,9 +23,7 @@ use std::{
     time::Duration,
 };
 
-/// Take the name now or fail, never wait for it.
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
+use hexface_core::dbus::{DO_NOT_QUEUE, PRIMARY_OWNER};
 const NO_REPLY: u8 = 1;
 /// How often the thread looks whether the login is over.
 const WAKE: Duration = Duration::from_millis(500);

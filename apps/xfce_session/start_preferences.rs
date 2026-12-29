@@ -88,25 +88,28 @@ impl View {
         ] {
             let line = WidgetBox::new(BoxOrientation::Horizontal, 8);
             let title = Label::new(label);
-            title.widget().set_size_request(86, 34)?;
+            title.widget().set_size_request(86, 34);
             add(&line, OwnedWidget::new(title), false)?;
             settings_access::name(&scale.widget(), label)?;
-            scale.set_digits(0)?;
+            scale.set_digits(0);
             scale.set_value(value as f64)?;
             add(&line, OwnedWidget::new(scale.clone()), true)?;
             add(&panel, OwnedWidget::new(line), false)?;
         }
         for (i, name) in ["Berry", "Violet", "Frost"].into_iter().enumerate() {
             let b = Button::new(name);
-            b.widget().set_size_request(92, 36)?;
+            b.widget().set_size_request(92, 36);
             on_click(&b, self, move |v| {
                 v.prefs.borrow_mut().accent = i;
+                let _ = crate::theme::set_accent(
+                    crate::panel_navigation::verano::accent_for_choice(i),
+                );
                 v.paint_tabs()
             })?;
             add(&row, OwnedWidget::new(b), true)?;
         }
         let done = Button::new("Done");
-        done.widget().set_size_request(92, 36)?;
+        done.widget().set_size_request(92, 36);
         on_click(&done, self, |v| v.toggle_preferences())?;
         add(&row, OwnedWidget::new(done), true)?;
         add(&panel, OwnedWidget::new(row), false)?;

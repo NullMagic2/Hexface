@@ -148,7 +148,7 @@ def panel(b,bus,f,level):
         wait(lambda:indicator()["label"] is None)
         assert indicator()["menu"]
         set_value(bus,"show-tray-icon","b",True)
-        config.with_suffix(".extensions.json").write_text(json.dumps(dict(version=3,next_id=6,initialized_outputs=[surface()["output"]],items=[
+        config.with_suffix(".extensions.json").write_text(json.dumps(dict(version=4,next_id=6,initialized_outputs=[surface()["output"]],items=[
             dict(kind="systray",settings=dict(legacy=False,notifier=True,icon_size=0),output=surface()["output"],id=5)])))
         wait(lambda:indicator().get("tray") and indicator().get("visible"),10)
         assert not indicator()["menu"]

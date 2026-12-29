@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     capture::{Area, Picture},
-    session_host::window_kit::{class, column, icon, margins, note, pack},
+    session_host::window_kit::{class, column, icon, margins, note, pack, rounded},
 };
 use hextk::{
     Button, EventControllerKey, Fixed, Image, Label, OwnedWidget, RadioButton, ToggleButton,
@@ -28,14 +28,12 @@ use hextk::{
     gesture::GestureDrag,
     image::ImagePixels,
     surface::{CpuSurface, RgbaPixel},
-    vector_path::{
-        FlattenOptions, FlattenedPath, PathBuilder, PathCommand, PathFillRule, PathPoint,
-    },
+    vector_path::PathFillRule,
     vector_render::VectorClipRect,
     widget_box::WidgetBox,
 };
 use std::{
-    cell::{Cell, RefCell},
+    cell::{Cell, OnceCell, RefCell},
     rc::Rc,
     sync::Arc,
 };
@@ -46,8 +44,6 @@ const SHADE: f64 = 0.45;
 const LINE: f64 = 2.;
 const HANDLE: f64 = 5.;
 const BAR_RADIUS: f64 = 14.;
-/// Lines that make up each rounded corner of the bar.
-const CORNER_STEPS: usize = 8;
 const BAR_COLOR: [f64; 3] = [0.98, 0.98, 0.984];
 const BAR_EDGE: [f64; 3] = [0.79, 0.784, 0.804];
 /// Distance from an edge that still takes hold of it, on the window.
@@ -82,31 +78,6 @@ pub enum Choice {
     Settings,
     Picture(Area),
     Video(Area),
-}
-
-fn rounded([left, top, right, bottom]: [f64; 4], radius: f64) -> Result<Arc<FlattenedPath>> {
-    let mut path = PathBuilder::new();
-    let corners = [
-        [right - radius, bottom - radius],
-        [left + radius, bottom - radius],
-        [left + radius, top + radius],
-        [right - radius, top + radius],
-    ];
-    for (quarter, [x, y]) in corners.into_iter().enumerate() {
-        for step in 0..=CORNER_STEPS {
-            let turn = quarter as f64 + step as f64 / CORNER_STEPS as f64;
-            let angle = turn * std::f64::consts::FRAC_PI_2;
-            let point = PathPoint::new(x + radius * angle.cos(), y + radius * angle.sin())?;
-            path.push(match (quarter, step) {
-                (0, 0) => PathCommand::Move(point),
-                _ => PathCommand::Line(point),
-            })?;
-        }
-    }
-    path.push(PathCommand::Close)?;
-    Ok(Arc::new(
-        path.snapshot().flatten(FlattenOptions::default())?,
-    ))
 }
 
 fn pixels(picture: &Picture) -> Result<Arc<ImagePixels>> {
@@ -218,9 +189,9 @@ impl Bar {
                 widget.set_visible(false)?;
             }
         }
-        bar.hint.set_xalign(0.5)?;
+        bar.hint.set_xalign(0.5);
         let content = column(6);
-        content.widget().set_margins(margins([BAR_PADDING; 4]))?;
+        content.widget().set_margins(margins([BAR_PADDING; 4]));
         pack(&content, line)?;
         pack(&content, bar.hint.clone())?;
         bar.root
@@ -281,6 +252,8 @@ pub struct Selector {
     pub window: Window,
     shot: Rc<Shot>,
     layers: Fixed,
+    /// The lowest layer, which holds the pictures.
+    back: Fixed,
     bar: Bar,
     bar_id: Cell<Option<FixedChildId>>,
     /// Where the user dragged the bar.
@@ -288,7 +261,8 @@ pub struct Selector {
     canvas: DrawingArea,
     /// The size of the monitor as widgets measure it.
     logical: [i32; 2],
-    pictures: [Image; 2],
+    /// Without and with the pointer. Each one is made when it is first shown.
+    pictures: [OnceCell<Image>; 2],
     area: Cell<Option<Area>>,
     remembered: Option<Area>,
     drag: Cell<Option<(Held, [f64; 2])>>,
@@ -314,13 +288,11 @@ impl Selector {
         let selector = Rc::new(Self {
             bar: Bar::new(&preferences, video, studio.only_picture())?,
             layers: Fixed::new(),
+            back: Fixed::new(),
             bar_id: Cell::new(None),
             bar_place: Cell::new(None),
             canvas: DrawingArea::new(),
-            pictures: [
-                image(&shot.picture, logical)?,
-                image(&shot.with_pointer, logical)?,
-            ],
+            pictures: Default::default(),
             area: Cell::new(remembered.filter(|_| preferences.select)),
             remembered,
             drag: Cell::new(None),
@@ -329,26 +301,25 @@ impl Selector {
             logical,
             shot,
         });
-        for picture in &selector.pictures {
-            picture.widget().set_no_show_all(true)?;
-            selector
-                .layers
-                .put(&OwnedWidget::new(picture.clone()), 0, 0)?;
-        }
+        let back = OwnedWidget::new(selector.back.clone());
+        selector.layers.put(&back, 0, 0)?;
         let canvas = &selector.canvas;
         canvas.set_window_policy(DrawingAreaWindowPolicy::ParentWindow)?;
-        canvas.widget().set_size_request(logical[0], logical[1])?;
+        canvas.widget().set_size_request(logical[0], logical[1]);
         selector
             .layers
             .put(&OwnedWidget::new(canvas.clone()), 0, 0)?;
         let bar = OwnedWidget::new(selector.bar.root.clone());
         selector.bar_id.set(Some(selector.layers.put(&bar, 0, 0)?));
+        for widget in [canvas.widget(), selector.bar.root.widget()] {
+            widget.set_no_show_all(true)?;
+        }
+        selector.show_picture()?;
         window.set_child(Some(&OwnedWidget::new(selector.layers.clone())))?;
         // Shown before the window is laid out, so that its first picture already holds them.
         selector.layers.widget().show_all()?;
-        window.set_default_size(logical[0], logical[1])?;
+        window.set_default_size(logical[0], logical[1]);
         selector.connect(studio)?;
-        selector.refresh()?;
         // The bar has its real size only once the window gives it its style. It cannot move
         // while that layout is still running.
         let (weak, owner) = (Rc::downgrade(&selector), Rc::downgrade(studio));
@@ -367,12 +338,22 @@ impl Selector {
                     studio.later(0, move |_| {
                         if let Some(selector) = weak.upgrade() {
                             selector.report(selector.place_bar());
-                            selector.canvas.queue_draw();
                         }
                     });
                 }
             })?;
         Ok(selector)
+    }
+
+    /// Adds the selection and the bar once the window covers the monitor. Until then it only
+    /// has the picture, since a window is drawn several times while it opens, and the selection
+    /// takes the longest.
+    pub fn fill(&self) -> Result<()> {
+        for widget in [self.canvas.widget(), self.bar.root.widget()] {
+            widget.set_no_show_all(false)?;
+            widget.show_all()?;
+        }
+        self.refresh()
     }
 
     fn connect(self: &Rc<Self>, studio: &Rc<Studio>) -> Result<()> {
@@ -552,12 +533,32 @@ impl Selector {
 
     fn refresh(&self) -> Result<()> {
         self.bar.refresh(self.area.get())?;
-        let pointer = self.bar.pointer.is_active();
-        for (picture, on) in self.pictures.iter().zip([!pointer, pointer]) {
-            picture.widget().set_visible(on)?;
-        }
+        self.show_picture()?;
         self.place_bar()?;
         self.canvas.queue_draw();
+        Ok(())
+    }
+
+    /// Shows the picture that would be captured, below everything else.
+    fn show_picture(&self) -> Result<()> {
+        let pointer = self.bar.pointer.is_active();
+        let [plain, pointed] = &self.pictures;
+        let (shown, other, source) = if pointer {
+            (pointed, plain, &self.shot.with_pointer)
+        } else {
+            (plain, pointed, &self.shot.picture)
+        };
+        if shown.get().is_none() {
+            let picture = image(source, self.logical)?;
+            picture.widget().set_no_show_all(true)?;
+            self.back.put(&OwnedWidget::new(picture.clone()), 0, 0)?;
+            let _ = shown.set(picture);
+        }
+        for (picture, on) in [(shown, true), (other, false)] {
+            if let Some(picture) = picture.get() {
+                picture.widget().set_visible(on)?;
+            }
+        }
         Ok(())
     }
 
@@ -580,8 +581,11 @@ impl Selector {
         let usual = [middle, if covered { BAR_MARGIN } else { bottom }];
         let place = self.bar_place.get().unwrap_or(usual);
         let [x, y] = [0, 1].map(|side| place[side].clamp(0, (space[side] - own[side]).max(0)));
-        if let Some(id) = self.bar_id.get() {
+        if let Some(id) = self.bar_id.get()
+            && self.layers.child_position(id)? != (x, y)
+        {
             self.layers.move_child(id, x, y)?;
+            self.canvas.queue_draw();
         }
         Ok(())
     }

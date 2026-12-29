@@ -7,6 +7,7 @@
 use crate::desktop_bus::{BusMessage, BusMessageKind, BusValue, DesktopBusConnection};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -29,14 +30,17 @@ pub const MAX_MENU_NODES: usize = 512;
 const MAX_TEXT: usize = 4096;
 const MAX_MENU_DEPTH: usize = 12;
 const MAX_PIXMAPS: usize = 8;
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
-const POLL: Duration = Duration::from_millis(20);
+/// Icon files of a program lie in its folder, or as deep as a theme sorts them: by theme, size
+/// and purpose.
+const ICON_TYPES: [&str; 2] = ["svg", "png"];
+use hexface_core::dbus::{DO_NOT_QUEUE, PRIMARY_OWNER, PROPERTIES, SERVICE as BUS};
+const ICON_DEPTH: usize = 3;
+const MAX_FOLDERS: usize = 64;
+const POLL: Duration = Duration::from_millis(50);
 const REQUEST_TIMEOUT: Duration = Duration::from_millis(250);
-const REFRESH: Duration = Duration::from_secs(2);
+/// Programs tell of their changes. This is for those that forget to.
+const REFRESH: Duration = Duration::from_secs(30);
 const RETRY: Duration = Duration::from_secs(1);
-const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
-const BUS: &str = "org.freedesktop.DBus";
 const CHANNELS: usize = 4;
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -75,11 +79,54 @@ pub struct NotifierItem {
     pub overlay_pixmaps: Vec<Pixmap>,
     pub tooltip: String,
     pub item_is_menu: bool,
+    /// The program refused to be activated, and showed its menu instead.
+    pub menu_only: bool,
+    /// Where the program keeps icons of its own.
+    pub icon_path: String,
     pub menu_path: Option<String>,
     pub menu: Option<Arc<MenuEntry>>,
     pub menu_revision: u32,
     pub menu_generation: u64,
 }
+/// The file of an icon: its name may be a whole path, or belong to a folder of the program.
+pub fn icon_file(name: &str, folder: &str) -> Option<PathBuf> {
+    if Path::new(name).is_absolute() {
+        return Some(name.into());
+    }
+    let root = Path::new(folder);
+    if !root.is_absolute() || name.is_empty() || name.contains('/') {
+        return None;
+    }
+    let names = ICON_TYPES.map(|kind| format!("{name}.{kind}"));
+    let mut folders = vec![root.to_owned()];
+    // The largest picture is in the folder with the largest size, below that of the theme.
+    let mut best = None;
+    for depth in 0..=ICON_DEPTH {
+        for folder in &folders {
+            let size = folder
+                .ancestors()
+                .filter_map(|part| part.file_name()?.to_str()?.split('x').next()?.parse().ok())
+                .next()
+                .unwrap_or(0u32);
+            let files = names.iter().map(|name| folder.join(name));
+            let file = files.into_iter().find(|file| file.is_file());
+            if let Some(file) = file
+                && best.as_ref().is_none_or(|(known, _)| *known < size)
+            {
+                best = Some((size, file));
+            }
+        }
+        if depth == ICON_DEPTH || best.is_some() && depth == 0 {
+            break;
+        }
+        let read = folders.iter().filter_map(|folder| folder.read_dir().ok());
+        let entries = read.flat_map(|entries| entries.flatten());
+        let below = entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+        folders = below.map(|entry| entry.path()).take(MAX_FOLDERS).collect();
+    }
+    best.map(|(_, file)| file)
+}
+
 impl NotifierItem {
     fn new(key: ItemKey, service: String) -> Self {
         Self {
@@ -95,6 +142,8 @@ impl NotifierItem {
             overlay_pixmaps: Vec::new(),
             tooltip: String::new(),
             item_is_menu: false,
+            menu_only: false,
+            icon_path: String::new(),
             menu_path: None,
             menu: None,
             menu_revision: 0,
@@ -111,6 +160,7 @@ impl NotifierItem {
         self.status = status;
         self.icon = string_property(&props, "IconName")?;
         self.attention_icon = string_property(&props, "AttentionIconName")?;
+        self.icon_path = string_property(&props, "IconThemePath")?;
         self.overlay_icon = string_property(&props, "OverlayIconName")?;
         self.pixmaps = props
             .get("IconPixmap")
@@ -158,6 +208,16 @@ impl NotifierItem {
         };
         Ok(())
     }
+    /// Whether the program wants its icon to be seen.
+    pub fn shown(&self) -> bool {
+        self.status != "Passive"
+    }
+
+    /// The file with the icon, for a program that brings its own.
+    pub fn icon_file(&self) -> Option<PathBuf> {
+        icon_file(self.display_icon().0, &self.icon_path)
+    }
+
     pub fn display_icon(&self) -> (&str, &[Pixmap]) {
         if self.status == "NeedsAttention"
             && (!self.attention_icon.is_empty() || !self.attention_pixmaps.is_empty())
@@ -437,6 +497,7 @@ impl Drop for StatusNotifierHost {
 enum PendingKind {
     Item(ItemKey),
     Menu(ItemKey),
+    Activate(ItemKey),
     ExternalItems,
 }
 struct Pending {
@@ -760,7 +821,7 @@ impl Watcher {
             return Ok(());
         };
         let (path, interface, member, body) = match action {
-            TrayAction::Activate(x, y) if !item.item_is_menu => (
+            TrayAction::Activate(x, y) if !item.item_is_menu && !item.menu_only => (
                 &key.path[..],
                 ITEM_INTERFACE,
                 "Activate",
@@ -837,6 +898,11 @@ impl Watcher {
         } else {
             interface
         };
+        if member == "Activate" && item.menu_path.is_some() {
+            // Not every program knows this request. The others have only a menu.
+            let (path, kind) = (path.to_owned(), PendingKind::Activate(key.clone()));
+            return self.query(&key.owner, &path, interface, member, body, kind);
+        }
         let mut message = call(&key.owner, path, interface, member, body);
         message.flags = 1;
         self.bus.send(message).map_err(io::Error::other)?;
@@ -857,7 +923,12 @@ impl Watcher {
                 return Ok(());
             }
             if message.kind == BusMessageKind::Error {
-                if let PendingKind::Item(key) = pending.kind {
+                if let PendingKind::Activate(key) = pending.kind {
+                    if let Some(item) = self.items.get_mut(&key) {
+                        item.menu_only = true;
+                        self.action(&key, TrayAction::Menu)?;
+                    }
+                } else if let PendingKind::Item(key) = pending.kind {
                     if !self.fd_items.contains(&key) {
                         self.fd_items.insert(key.clone());
                         self.query_item(&key)?;
@@ -906,6 +977,7 @@ impl Watcher {
                         }
                     }
                 }
+                PendingKind::Activate(_) => (),
                 PendingKind::ExternalItems => {
                     if let [value] = message.body.as_slice() {
                         if let BusValue::Array { values, .. } = unvariant(value) {

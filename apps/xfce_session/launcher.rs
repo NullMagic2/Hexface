@@ -157,7 +157,7 @@ impl App {
             }
         })))?;
         let pane = ScrolledWindow::new()?;
-        pane.set_min_content_width(70)?;
+        pane.set_min_content_width(70);
         pane.set_child(Some(OwnedWidget::new(groups.clone())))?;
         body.add_first(OwnedWidget::new(pane.clone()))?;
         let results = WidgetBox::new(BoxOrientation::Vertical, 0);
@@ -189,7 +189,7 @@ impl App {
         add(&results, OwnedWidget::new(list_scroll.clone()), true)?;
         add(&results, OwnedWidget::new(grid_scroll.clone()), true)?;
         body.add_second(OwnedWidget::new(results.clone()))?;
-        body.set_position(geometry.pane)?;
+        body.set_position(geometry.pane);
         add(&root, OwnedWidget::new(body.clone()), true)?;
         let footer = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         let preview = Label::new("");
@@ -560,7 +560,7 @@ impl View {
                 let content = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
                 let icon = self.category_icon(app, index, model)?;
                 let label = Label::new(name);
-                label.set_xalign(0.0)?;
+                label.set_xalign(0.0);
                 label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
                 add(&content, OwnedWidget::new(icon.clone()), false)?;
                 add(&content, OwnedWidget::new(label.clone()), true)?;

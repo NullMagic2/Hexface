@@ -164,7 +164,7 @@ pub(crate) fn separator(current: SeparatorStyle) -> Result<Vec<(SeparatorStyle, 
 pub(crate) fn position(maximum: u16, value: i16) -> Result<SpinButton> {
     let limit = f64::from(maximum.min(i16::MAX as u16));
     let spin = SpinButton::with_range(-limit, limit, 1.0)?;
-    spin.set_digits(0)?;
+    spin.set_digits(0);
     spin.set_numeric(true)?;
     spin.set_update_policy(SpinButtonUpdatePolicy::IfValid)?;
     spin.set_value(f64::from(value))?;

@@ -344,7 +344,7 @@ def contracts(bus):
         iface=xml.find("./interface[@name='"+INTERFACES.get(service,service)+"']")
         assert {m.get("name"):"".join(a.get("type") for a in m.findall("./arg[@direction='out']"))
                 for m in iface.findall("method")}==expected
-    assert call(bus,PM,"GetInfo")==("hex-power_management","0.5.0","Hexface")
+    assert call(bus,PM,"GetInfo")==("hex-power_management","0.6.0","Hexface")
     result=call(bus,PM,"GetConfig")[0]
     assert len(result)==14 and set(result.values())=={"TRUE","FALSE"}
     assert result["has-battery"]==result["has-lid"]==result["auth-suspend"]=="TRUE"

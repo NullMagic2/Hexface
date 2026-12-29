@@ -187,7 +187,7 @@ fn native_menu_captions_paint_and_follow_map_unmap_at_five_exact_densities() {
     button.set_caption("Open menu").unwrap();
     button.set_popup(Some(&menu)).unwrap();
     let window = Window::with_environment(&runtime.window_environment()).unwrap();
-    window.set_default_size(300, 180).unwrap();
+    window.set_default_size(300, 180);
     window.set_child(Some(&OwnedWidget::new(button))).unwrap();
     window.widget().show_all().unwrap();
     pump(&runtime);
@@ -300,7 +300,7 @@ fn run_native_tooltip_scenario() {
         .set_tooltip_text(Some("Readable tooltip caption"))
         .unwrap();
     let window = Window::with_environment(&runtime.window_environment()).unwrap();
-    window.set_default_size(300, 180).unwrap();
+    window.set_default_size(300, 180);
     window
         .set_child(Some(&OwnedWidget::new(button.clone())))
         .unwrap();

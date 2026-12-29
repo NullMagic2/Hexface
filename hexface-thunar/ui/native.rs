@@ -140,7 +140,7 @@ fn pixbuf(c: &Control) -> ColumnValue {
 }
 fn label(text: &str) -> Result<crate::Label> {
     let l = crate::Label::new(text);
-    l.set_xalign(0.0)?;
+    l.set_xalign(0.0);
     l.set_single_line_mode(true)?;
     l.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
     Ok(l)
@@ -228,18 +228,18 @@ fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
             let [_, _, w, h] = c.bounds;
             let cell = crate::WidgetBox::new(BoxOrientation::Horizontal, 4);
             if let Some(icon) = image(c)? {
-                icon.widget().set_margin_start(4)?;
+                icon.widget().set_margin_start(4);
                 cell.add(OwnedWidget::new(icon))?;
             }
             let text = label(&c.label)?;
             if c.numeric {
-                text.set_xalign(1.)?;
+                text.set_xalign(1.);
             }
             if row[0].active {
                 apply_style(&text.widget())?;
             }
             cell.pack_start(OwnedWidget::new(text), true, true, 4)?;
-            cell.widget().set_size_request(w as i32, h as i32)?;
+            cell.widget().set_size_request(w as i32, h as i32);
             line.add(OwnedWidget::new(cell))?;
         }
         let item = list.insert(OwnedWidget::new(line), -1)?;
@@ -264,23 +264,23 @@ fn icons(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     let grid = crate::FlowBox::new();
     grid.set_selection_mode(ListSelectionMode::Multiple)?;
     grid.set_homogeneous(true)?;
-    grid.set_max_children_per_line(cells.len() as u32)?;
-    grid.set_min_children_per_line(cells.len() as u32)?;
-    grid.set_column_spacing(0)?;
-    grid.set_row_spacing(0)?;
+    grid.set_max_children_per_line(cells.len() as u32);
+    grid.set_min_children_per_line(cells.len() as u32);
+    grid.set_column_spacing(0);
+    grid.set_row_spacing(0);
     for c in cells {
         let [_, _, w, h] = c.bounds;
         let tile = crate::WidgetBox::new(BoxOrientation::Vertical, 4);
         if let Some(icon) = image(c)? {
-            icon.widget().set_margin_top(6)?;
+            icon.widget().set_margin_top(6);
             tile.pack_start(OwnedWidget::new(icon), false, true, 0)?;
         }
         let name = crate::Label::new(&c.label);
-        name.set_xalign(0.5)?;
+        name.set_xalign(0.5);
         name.set_justify(crate::LabelJustification::Center)?;
         tile.pack_start(OwnedWidget::new(name.clone()), false, true, 0)?;
         tile.widget()
-            .set_size_request(w.saturating_sub(1) as i32, h as i32)?;
+            .set_size_request(w.saturating_sub(1) as i32, h as i32);
         let child = grid.insert(OwnedWidget::new(tile), -1)?;
         identify(&child.widget(), c)?;
         if c.active {
@@ -299,15 +299,15 @@ fn places(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     let list = crate::ListBox::new();
     for c in cells {
         let line = crate::WidgetBox::new(BoxOrientation::Horizontal, 6);
-        line.widget().set_margin_start(14)?;
+        line.widget().set_margin_start(14);
         if let Some(icon) = image(c)? {
             line.add(OwnedWidget::new(icon))?;
         }
         let text = label(&c.label)?;
-        text.set_max_width_chars(1)?;
+        text.set_max_width_chars(1);
         line.pack_start(OwnedWidget::new(text.clone()), true, true, 0)?;
         let row = list.insert(OwnedWidget::new(line), -1)?;
-        row.widget().set_size_request(-1, c.bounds[3] as i32)?;
+        row.widget().set_size_request(-1, c.bounds[3] as i32);
         identify(&row.widget(), c)?;
         if c.active {
             show_selected(&row.widget(), &text.widget())?;
@@ -333,10 +333,10 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         if dialog {
             caption
                 .widget()
-                .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18)?;
+                .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18);
         } else {
-            caption.set_max_width_chars(1)?;
-            caption.widget().set_size_request(1, 18)?;
+            caption.set_max_width_chars(1);
+            caption.widget().set_size_request(1, 18);
         }
         tab.pack_start(OwnedWidget::new(caption), true, true, 0)?;
         if let Some(close) = pair.get(1) {
@@ -344,7 +344,7 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
             b.set_relief(crate::ButtonRelief::None)?;
             apply_style(b.widget())?;
             b.widget().get_style_context()?.add_class("tab-close")?;
-            b.widget().set_size_request(18, 18)?;
+            b.widget().set_size_request(18, 18);
             identify(&b.widget(), close)?;
             let act = activate.clone();
             b.connect_clicked(move |_| act(i * 2 + 1))?;
@@ -458,53 +458,307 @@ pub(super) fn update_title(
     item.set_label(&text)?;
     let widget = item.widget();
     identify(&widget, c)?;
-    widget.set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+    widget.set_size_request(c.bounds[2] as i32, c.bounds[3] as i32);
     Ok(())
 }
 
-/// The colours of GTK 3's Adwaita theme, which the title bar has as well. A sheet reaches only the
-/// widget it is added to, with the parts that the widget draws itself.
+/// Scoped Thunar structural classes only; native HexTk widgets (menus, menubar, buttons,
+/// entries, scrollbars, trees, notebooks) inherit directly from HexTk's default StyleEngine.
 const STYLE: &str = "
-* { color: #2e3436; }
-box, fixed, label, list, row, flowbox, flowboxchild, treeview, notebook, check, separator { background-color: #ffffff; }
-selection, list row:selected, list row:selected *, flowboxchild:selected, flowboxchild:selected *, treeview:selected, treeview:active { background-color: #3584e4; color: #ffffff; }
-entry { background-color: #ffffff; border: 1px solid #cdc7c2; border-radius: 5px; padding: 0 8px; }
-entry:focus { border-color: #3584e4; }
-entry image.left { margin-right: 6px; }
-button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; background-color: transparent; }
-button.flat { border-radius: 5px; }
-button:hover, button.flat:hover, button.flat:focus, menubar menuitem:hover { background-color: #e6e3e1; }
-button.flat:active { background-color: #d6d1cd; }
-button.flat.window-close:hover, button.flat.window-close:active { background-color: #f3b5b0; }
-.chosen, button.flat.chosen { background-color: #d5d0cc; }
-button.tab-close { padding: 0; }
-.toolbar, toolbar, menubar { background-color: #f6f5f4; }
+button.flat.window-close:hover, button.flat.window-close:active { background-color: @status_destructive_bg; }
+.chosen, button.flat.chosen { background-color: @active; }
+button.tab-close { padding: 0; min-width: 0; min-height: 0; }
+.toolbar, toolbar { background-color: @surface_panel; }
 label.toolbar { padding: 0 12px; }
-menubar { border: 0px solid transparent; padding: 0; }
-menu { background-color: #ffffff; border: 1px solid #cdc7c2; padding: 4px 0; }
-menuitem { background-color: transparent; min-height: 16px; padding: 4px 8px; }
-menu menuitem:hover, menu menuitem:hover > label, menu menuitem:hover > arrow, menu menuitem:hover > check, menu menuitem:hover > radio { background-color: #3584e4; color: #ffffff; }
-menu separator { background-color: #e1dedb; min-height: 1px; margin: 4px 0; padding: 0; }
-scrollbar, scrollbar.toolbar { background-color: #e1dedb; }
-scrollbar trough { background-color: transparent; border: 0px solid transparent; }
-scrollbar slider { background-color: #8b8e8f; border: 0px solid transparent; border-radius: 6px; min-width: 6px; min-height: 6px; margin: 3px; }
-scrollbar slider:hover { background-color: #5f6466; }
-scrollbar slider:active { background-color: #3584e4; }
-.pane-strip { background-color: #cdc7c2; }
-.pane-strip.focused, .band { background-color: #3584e4; }
-.pane-strip.target { background-color: #2ec27e; }
-.grip { background-color: #d5d0cc; }
-.cursor { border: 1px solid #3584e4; }
-*:disabled { color: #929595; }
+.pane-strip { background-color: @border_default; }
+.pane-strip.focused, .band { background-color: @accent; }
+.pane-strip.target { background-color: @status_success; }
+.grip { background-color: @border_default; }
+.cursor { border: 1px solid @accent; }
+#transfer-title, #transfer-place, #transfer-count, #transfer-percent, #transfer-figure, #transfer-icon, #transfer-icon label, #transfer-line, #transfer-line label { background-color: transparent; }
 ";
+
+fn pill_bg_css(spec: &hextk::PillChromeSpec) -> String {
+    if spec.has_gradient {
+        format!(
+            "background-color: {}; background-image: linear-gradient(to bottom, {}, {});",
+            spec.background.to_css(),
+            spec.gradient_top.to_css(),
+            spec.gradient_bottom.to_css()
+        )
+    } else {
+        format!(
+            "background-color: {}; background-image: none;",
+            spec.background.to_css()
+        )
+    }
+}
+
+fn pill_specular_css(spec: &hextk::PillChromeSpec) -> String {
+    if spec.specular_alpha > 0 {
+        format!(
+            "box-shadow: inset 0 1px rgba(255, 255, 255, {:.3});",
+            f32::from(spec.specular_alpha) / 255.0
+        )
+    } else {
+        "box-shadow: none;".to_owned()
+    }
+}
+
+/// Generate transfer dialog pill and progress CSS from [`hextk::resolve_pill_chrome`] and
+/// [`hextk::resolve_progress_chrome`] so live theme and visual-effect toggles apply cleanly (`FX11`).
+fn transfer_chrome_css(theme: &hextk::Theme, effects: &hextk::EffectSettings) -> String {
+    use std::fmt::Write as _;
+    let scale_milli = hextk::DEFAULT_CHROME_SCALE_MILLI;
+    let neutral = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Neutral,
+        hextk::ChromeInteractionState::Normal,
+        scale_milli,
+    );
+    let neutral_hover = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Neutral,
+        hextk::ChromeInteractionState::Hovered,
+        scale_milli,
+    );
+    let neutral_active = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Neutral,
+        hextk::ChromeInteractionState::Pressed,
+        scale_milli,
+    );
+    let accent = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Accent,
+        hextk::ChromeInteractionState::Normal,
+        scale_milli,
+    );
+    let accent_hover = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Accent,
+        hextk::ChromeInteractionState::Hovered,
+        scale_milli,
+    );
+    let accent_active = hextk::resolve_pill_chrome(
+        theme,
+        effects,
+        hextk::PillVariant::Accent,
+        hextk::ChromeInteractionState::Pressed,
+        scale_milli,
+    );
+    let progress = hextk::resolve_progress_chrome(theme, effects, 1.0, Some(0.5), scale_milli);
+
+    let nav_r = neutral.pill_radius_px.min(16);
+    let round_r = neutral.pill_radius_px.min(20);
+    let hide_r = accent.pill_radius_px.min(20);
+    let details_r = neutral.pill_radius_px.min(10);
+    let text_primary = theme.palette.text.primary.to_css();
+    let text_secondary = theme.palette.text.secondary.to_css();
+    let percent_color = theme.resolve_accent().active.to_css();
+    let divider_color = theme.palette.borders.divider.to_css();
+    let hover_flat = theme.resolve_accent().soft_hover.to_css();
+
+    let mut css = String::with_capacity(2048);
+    let _ = writeln!(css, "#transfer-line {{ color: {text_primary}; }}");
+    let _ = writeln!(
+        css,
+        "#transfer-title {{ color: {text_primary}; font-size: 17px; font-weight: bold; }}"
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-place, #transfer-figure {{ color: {text_secondary}; font-size: 14px; }}"
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-count {{ color: {text_primary}; font-size: 14px; }}"
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-percent {{ color: {percent_color}; font-size: 17px; font-weight: bold; }}"
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-prev, #transfer-next {{ {} border: {}px solid {}; border-radius: {nav_r}px; padding: 0; font-size: 18px; color: {}; {} }}",
+        pill_bg_css(&neutral),
+        neutral.border_width_px,
+        neutral.border.to_css(),
+        neutral.text.to_css(),
+        pill_specular_css(&neutral),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-prev:hover, #transfer-next:hover {{ {} border-color: {}; }}",
+        pill_bg_css(&neutral_hover),
+        neutral_hover.border.to_css(),
+    );
+    let _ = writeln!(css, "#transfer-rule {{ background-color: {divider_color}; }}");
+    let _ = writeln!(
+        css,
+        "#transfer-details {{ background-color: transparent; border-radius: {details_r}px; padding: 4px 10px; color: {text_primary}; font-size: 15px; }}"
+    );
+    if effects.effective_hover().needs_hover_pass() {
+        let _ = writeln!(
+            css,
+            "#transfer-details:hover {{ background-color: {hover_flat}; }}"
+        );
+    }
+    let _ = writeln!(
+        css,
+        "#transfer-round {{ {} border: {}px solid {}; border-radius: {round_r}px; padding: 0; {} }}",
+        pill_bg_css(&neutral),
+        neutral.border_width_px,
+        neutral.border.to_css(),
+        pill_specular_css(&neutral),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-round:hover {{ {} border-color: {}; }}",
+        pill_bg_css(&neutral_hover),
+        neutral_hover.border.to_css(),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-round:active {{ {} border-color: {}; }}",
+        pill_bg_css(&neutral_active),
+        neutral_active.border.to_css(),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-hide {{ {} border: {}px solid {}; border-radius: {hide_r}px; color: {}; font-size: 15px; font-weight: bold; {} }}",
+        pill_bg_css(&accent),
+        accent.border_width_px,
+        accent.border.to_css(),
+        accent.text.to_css(),
+        pill_specular_css(&accent),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-hide label {{ color: {}; font-weight: bold; }}",
+        accent.text.to_css()
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-hide:hover {{ {} border-color: {}; }}",
+        pill_bg_css(&accent_hover),
+        accent_hover.border.to_css(),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-hide:active {{ {} border-color: {}; }}",
+        pill_bg_css(&accent_active),
+        accent_active.border.to_css(),
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-bar, #transfer-bar-still {{ background-color: transparent; }}"
+    );
+    let _ = writeln!(
+        css,
+        "#transfer-bar trough, #transfer-bar-still trough {{ background-color: {}; border: {}px solid {}; border-radius: {}px; min-height: {}px; }}",
+        progress.track_bg.to_css(),
+        progress.border_width_px,
+        progress.track_border.to_css(),
+        progress.corner_radius_px,
+        progress.track_height_px,
+    );
+    let fill_layer = if progress.has_fill_gradient {
+        format!(
+            "linear-gradient(to bottom, {}, {})",
+            progress.fill_gradient_top.to_css(),
+            progress.fill_gradient_bottom.to_css()
+        )
+    } else {
+        format!(
+            "linear-gradient(to bottom, {}, {})",
+            progress.fill_bg.to_css(),
+            progress.fill_bg.to_css()
+        )
+    };
+    let fill_image_rule = if progress.has_fill_gradient {
+        format!("background-image: {fill_layer};")
+    } else {
+        "background-image: none;".to_owned()
+    };
+    let _ = writeln!(
+        css,
+        "#transfer-bar progress, #transfer-bar-still progress {{ background-color: {}; {fill_image_rule} border: {}px solid {}; border-radius: {}px; min-height: {}px; }}",
+        progress.fill_bg.to_css(),
+        progress.border_width_px,
+        progress.fill_border.to_css(),
+        progress.corner_radius_px,
+        progress.track_height_px,
+    );
+    if progress.glint_alpha > 0 {
+        let glint_a = f32::from(progress.glint_alpha) / 255.0;
+        let glint_pct = (progress.glint_width_fraction * 100.0).round().clamp(10.0, 80.0) as u32;
+        let _ = writeln!(
+            css,
+            "#transfer-bar progress {{ background-image: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, {glint_a:.3}), rgba(255, 255, 255, 0)), {fill_layer}; background-size: {glint_pct}% 100%, 100% 100%; background-repeat: no-repeat; background-position: -60% 0, 0 0; animation: transfer-glint 2.4s linear infinite; }}"
+        );
+        let _ = writeln!(
+            css,
+            "@keyframes transfer-glint {{ from {{ background-position: -60% 0, 0 0; }} to {{ background-position: 160% 0, 0 0; }} }}"
+        );
+    }
+    css
+}
+
+/// Resolve the transfer progress bar CSS widget ID, binding glint animation to both active job
+/// state and HexTk motion/reflection settings (`FX28`).
+pub(super) fn transfer_bar_name(running: bool, paused: bool, has_conflict: bool) -> &'static str {
+    let state = if has_conflict {
+        hextk::motion::TransferJobState::Conflict
+    } else if paused {
+        hextk::motion::TransferJobState::Paused
+    } else if running {
+        hextk::motion::TransferJobState::Running
+    } else {
+        hextk::motion::TransferJobState::Completed
+    };
+    if hextk::motion::ProgressGlintController::should_animate_glint(
+        state,
+        &hextk::motion::current_motion_settings(),
+        &hextk::effects::current_effect_settings(),
+    ) {
+        "transfer-bar"
+    } else {
+        "transfer-bar-still"
+    }
+}
 
 pub(super) fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
     let style = widget.get_style_context()?;
+    let theme_gen = hextk::theme::theme_generation();
+    let fx_gen = hextk::effects::effect_generation();
     thread_local! {
-        static SHEET: Result<Arc<crate::css::CssStylesheet>> =
-            crate::css::CssStylesheet::parse(STYLE, 650).map(Arc::new).map_err(Into::into);
+        static SHEET: std::cell::RefCell<Option<(u64, u64, Arc<crate::css::CssStylesheet>)>> =
+            const { std::cell::RefCell::new(None) };
     }
-    style.add_provider(SHEET.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
+    let sheet = SHEET.with(|slot| -> Result<Arc<crate::css::CssStylesheet>> {
+        if let Some((tg, fg, cached)) = slot.borrow().as_ref()
+            && *tg == theme_gen
+            && *fg == fx_gen
+        {
+            return Ok(cached.clone());
+        }
+        let combined = format!(
+            "{STYLE}{}",
+            transfer_chrome_css(
+                &hextk::theme::current_theme(),
+                &hextk::effects::current_effect_settings(),
+            )
+        );
+        let parsed = Arc::new(crate::css::CssStylesheet::parse(&combined, 650)?);
+        *slot.borrow_mut() = Some((theme_gen, fx_gen, parsed.clone()));
+        Ok(parsed)
+    })?;
+    style.add_provider(sheet);
     Ok(())
 }
 
@@ -537,7 +791,7 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         apply_style(widget)?;
         tool.button().widget().set_sensitive(c.cmd != Cmd::None)?;
         if c.cmd == Cmd::None {
-            tool.button().widget().set_opacity(0.42)?;
+            tool.button().widget().set_opacity(0.42);
         }
         if c.active {
             tool.button()
@@ -548,7 +802,7 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         identify(&tool.item().widget(), c)?;
         tool.item()
             .widget()
-            .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+            .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32);
         tool.item().widget().set_sensitive(c.cmd != Cmd::None)?;
         let act = activate.clone();
         tool.connect_clicked(move |_| act(i));
@@ -613,7 +867,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             let heading = label(&c.label)?;
             // Only fixed group labels pass through the markup parser.
             heading.set_markup(format!("<b>{}</b>", c.label))?;
-            heading.widget().set_margin_start(6)?;
+            heading.widget().set_margin_start(6);
             let row = crate::WidgetBox::new(BoxOrientation::Horizontal, 0);
             row.pack_start(OwnedWidget::new(heading), true, true, 0)?;
             OwnedWidget::new(row)
@@ -630,6 +884,11 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             OwnedWidget::new(bar)
         }
         Kind::Tools => tools(cells, activate)?,
+        Kind::Progress if c.name.starts_with("transfer-bar") => {
+            let bar = crate::ProgressBar::new();
+            bar.set_fraction(c.label.parse().unwrap_or(0.));
+            OwnedWidget::new(bar)
+        }
         Kind::Progress => {
             let bar = crate::ProgressBar::new();
             bar.set_show_text(true)?;
@@ -645,8 +904,8 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             let text = status.label().widget().clone();
             apply_style(&text)?;
             text.get_style_context()?.add_class("toolbar")?;
-            text.set_size_request(w as i32, h as i32)?;
-            status.label().set_xalign(0.)?;
+            text.set_size_request(w as i32, h as i32);
+            status.label().set_xalign(0.);
             OwnedWidget::new(status)
         }
         Kind::Scroll(horizontal, r) => {
@@ -711,13 +970,17 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
                 line.add(OwnedWidget::new(label(&c.label)?))?;
                 OwnedWidget::new(line)
             } else {
-                OwnedWidget::new(label(&c.label)?)
+                let text = label(&c.label)?;
+                if c.numeric {
+                    text.set_xalign(1.);
+                }
+                OwnedWidget::new(text)
             }
         }
         Kind::Command => {
             let button = Button::new(c.caption());
             if c.name.starts_with("sort-") || c.name.starts_with("location-") {
-                button.set_xalign(if c.numeric { 1. } else { 0. })?;
+                button.set_xalign(if c.numeric { 1. } else { 0. });
             }
             button.set_relief(crate::ButtonRelief::None)?;
             if let Some(icon) = image(c)? {
@@ -769,15 +1032,15 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
     } else {
         0
     };
-    widget.set_margin_start(margin as i16)?;
-    widget.set_margin_end(margin as i16)?;
+    widget.set_margin_start(margin as i16);
+    widget.set_margin_end(margin as i16);
     if matches!(part.kind, Kind::Grip | Kind::Rule) {
         style.add_class("grip")?;
     }
     if c.name.starts_with("rubber-") {
         style.add_class("band")?;
     }
-    widget.set_size_request((w - 2 * margin).max(1) as i32, h.max(1) as i32)?;
+    widget.set_size_request((w - 2 * margin).max(1) as i32, h.max(1) as i32);
     widget.show_all()?;
     Ok(object)
 }
@@ -812,8 +1075,8 @@ pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
     let overlay = crate::overlay::Overlay::new();
     overlay.add_overlay(&OwnedWidget::new(fixed.clone()))?;
     surface.set_child(Some(&OwnedWidget::new(overlay)))?;
-    surface.widget().set_size_request(w as i32, h as i32)?;
-    surface.window().set_default_size(w as i32, h as i32)?;
+    surface.widget().set_size_request(w as i32, h as i32);
+    surface.window().set_default_size(w as i32, h as i32);
     surface.widget().show_all()?;
     surface.render_at_scale(crate::ScaleFactor::new(scale, 120)?)?;
     let field = v.field.take();
@@ -1237,5 +1500,26 @@ mod tests {
         }
         assert_eq!(v.work.pane().path, dir.join("Folder A"));
         Ok(())
+    }
+
+    #[test]
+    fn transfer_chrome_css_parses_across_themes_and_effect_presets() {
+        for theme in [hextk::Theme::light(), hextk::Theme::dark()] {
+            for fx in [
+                hextk::EffectSettings::full(),
+                hextk::EffectSettings::minimal(),
+                hextk::EffectSettings::off(),
+            ] {
+                let generated = transfer_chrome_css(&theme, &fx);
+                let combined = format!("{STYLE}{generated}");
+                crate::css::CssStylesheet::parse(&combined, 650)
+                    .expect("transfer chrome CSS must parse without errors");
+                if !fx.enabled {
+                    assert!(generated.contains("border-radius: 0px;"));
+                    assert!(!generated.contains("linear-gradient("));
+                    assert!(!generated.contains("@keyframes transfer-glint"));
+                }
+            }
+        }
     }
 }

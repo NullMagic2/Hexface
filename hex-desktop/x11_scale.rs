@@ -5,7 +5,8 @@
 //! there. This part of the library tells the X server the full size and converts each length in
 //! the Wayland messages between the two. x11_windows.rs does the same in those of Sway's X11
 //! window manager, and finds the programs that cannot draw larger. Sway still enlarges those.
-use super::{Argument, EVENT, Message, NEXT, REQUEST, dlsym};
+//! x11_edges.rs cuts pictures whose size cannot be converted.
+use super::{Argument, EVENT, Message, NEXT, REQUEST, dlsym, x11_edges};
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -29,8 +30,14 @@ const HANDLE_SCALE: usize = 8;
 /// The request that names a surface for the X server's window, and that for its serial number.
 const GET_SURFACE: c_int = 1;
 const SET_SERIAL: c_int = 0;
-/// The wl_shm_pool request for a picture, and the wl_pointer one that shows a surface as pointer.
+/// The request for a surface's part, and those for a picture in shared or graphics memory. Both
+/// tell the picture's number first.
+const GET_VIEWPORT: c_int = 1;
 const CREATE_BUFFER: c_int = 0;
+const CREATE_IMMEDIATELY: c_int = 3;
+const PICTURE_SIZE: usize = 2;
+const IMMEDIATE_SIZE: usize = 1;
+/// The wl_pointer request that shows a surface as pointer.
 const SET_CURSOR: c_int = 0;
 /// The wl_pointer request that ends its use.
 const RELEASE: c_int = 1;
@@ -93,7 +100,7 @@ type ClassOf = unsafe extern "C" fn(*mut c_void) -> *const c_char;
 /// The first of the two halves that name one surface: the one from Wayland or the one from X11.
 enum Half {
     Surface(*mut c_void),
-    Window { enlarged: bool },
+    Window { window: u32, enlarged: bool },
 }
 
 /// The surface that the X server shows as the pointer, as it last asked for it.
@@ -117,10 +124,12 @@ thread_local! {
     static POINTER_SIZE: Cell<i32> = const { Cell::new(USUAL_POINTER) };
     static SHOWN: Cell<Option<Pointer>> = const { Cell::new(None) };
     static HANDLE_CURSOR: Cell<Option<SetCursor>> = const { Cell::new(None) };
-    /// The longer edge of pictures in shared memory, which pointers are.
-    static PICTURES: RefCell<HashMap<u32, i32>> = RefCell::default();
+    /// The width and height of each picture.
+    static PICTURES: RefCell<HashMap<u32, [i32; 2]>> = RefCell::default();
     /// The surfaces that Sway enlarges.
     static ENLARGED: RefCell<Vec<*mut c_void>> = const { RefCell::new(Vec::new()) };
+    /// The surface of each X11 window.
+    static SHOWING: RefCell<HashMap<u32, *mut c_void>> = RefCell::default();
     static NAMED: RefCell<HashMap<u32, *mut c_void>> = RefCell::default();
     static HALVES: RefCell<HashMap<[u32; 2], Half>> = RefCell::default();
 }
@@ -152,8 +161,10 @@ pub fn restarted() {
     POINTED.set(factor());
     PICTURES.with_borrow_mut(HashMap::clear);
     ENLARGED.with_borrow_mut(Vec::clear);
+    SHOWING.with_borrow_mut(HashMap::clear);
     NAMED.with_borrow_mut(HashMap::clear);
     HALVES.with_borrow_mut(HashMap::clear);
+    x11_edges::restarted();
 }
 
 pub fn serves(client: *const c_void) {
@@ -174,7 +185,12 @@ fn factor_of(surface: *mut c_void) -> i32 {
 
 unsafe fn scale(surface: *mut c_void) {
     if let Some((set, _)) = HANDLERS.get() {
-        unsafe { set(SERVER.get(), surface, factor_of(surface)) };
+        let factor = x11_edges::usable(surface, factor_of(surface));
+        unsafe { set(SERVER.get(), surface, factor) };
+        // Sway takes pointers of any size.
+        if SHOWN.get().is_none_or(|pointer| pointer.surface != surface) {
+            unsafe { x11_edges::fit(SERVER.get(), surface, factor) };
+        }
     }
 }
 
@@ -182,15 +198,13 @@ unsafe fn scale(surface: *mut c_void) {
 fn join(serial: [u32; 2], half: Half) {
     let other = HALVES.with_borrow_mut(|halves| halves.remove(&serial));
     match (half, other) {
-        (Half::Surface(surface), Some(Half::Window { enlarged }))
-        | (Half::Window { enlarged }, Some(Half::Surface(surface))) => {
+        (Half::Surface(surface), Some(Half::Window { window, enlarged }))
+        | (Half::Window { window, enlarged }, Some(Half::Surface(surface))) => {
+            SHOWING.with_borrow_mut(|all| all.insert(window, surface));
             if enlarged {
                 ENLARGED.with_borrow_mut(|all| all.push(surface));
                 // Its first picture may be there already.
-                unsafe { scale(surface) };
-                if let Some((_, commit)) = HANDLERS.get() {
-                    unsafe { commit(SERVER.get(), surface) };
-                }
+                unsafe { renew(surface) };
             }
         }
         (half, _) => {
@@ -199,18 +213,48 @@ fn join(serial: [u32; 2], half: Half) {
     }
 }
 
+/// Shows the picture that a surface has with the scale that it has now.
+unsafe fn renew(surface: *mut c_void) {
+    unsafe { scale(surface) };
+    if let Some((_, commit)) = HANDLERS.get() {
+        unsafe { commit(SERVER.get(), surface) };
+    }
+}
+
+/// Does so for a window that keeps its size, and may not draw another picture.
+pub fn stays(window: u32) {
+    if let Some(surface) = SHOWING.with_borrow(|all| all.get(&window).copied()) {
+        // SAFETY: a destroyed surface has left the list.
+        unsafe { renew(surface) };
+    }
+}
+
 /// X11 names the surface of a window, which Sway enlarges for a program that cannot.
-pub fn window(serial: [u32; 2], enlarged: bool) {
-    join(serial, Half::Window { enlarged });
+pub fn window(serial: [u32; 2], window: u32, enlarged: bool) {
+    join(serial, Half::Window { window, enlarged });
+}
+
+/// Changes that for a window which is shown already, from its next picture on.
+pub fn enlarge(window: u32, enlarged: bool) {
+    let Some(surface) = SHOWING.with_borrow(|all| all.get(&window).copied()) else {
+        return;
+    };
+    ENLARGED.with_borrow_mut(|all| {
+        all.retain(|other| *other != surface);
+        if enlarged {
+            all.push(surface);
+        }
+    });
 }
 
 /// Many X11 programs load a pointer of the logical size, or draw one for a screen without scale.
 /// Such a small picture is shown as large as it is.
-unsafe fn attach(surface: *mut c_void, picture: Option<i32>) {
-    let Some((pointer, picture)) = SHOWN.get().zip(picture) else {
+unsafe fn attach(surface: *mut c_void, picture: Option<[i32; 2]>) {
+    x11_edges::attached(surface, picture);
+    let Some((pointer, [width, height])) = SHOWN.get().zip(picture) else {
         return;
     };
-    let small = 2 * picture < POINTER_SIZE.get() * (factor() + 1);
+    let small = 2 * width.max(height) < POINTER_SIZE.get() * (factor() + 1);
     let factor = if small { 1 } else { factor() };
     if pointer.surface != surface || pointer.factor == factor {
         return;
@@ -238,19 +282,32 @@ unsafe fn request(class: &CStr, message: &Message) {
     let id_of = |object: *mut c_void| {
         next!(c"wl_resource_get_id" as IdOf).map_or(0, |id_of| unsafe { id_of(object) })
     };
+    let note = |start| {
+        let size = [start, start + 1].map(|index| word(index) as i32);
+        PICTURES.with_borrow_mut(|all| all.insert(word(0), size));
+    };
     if class == c"wl_surface" && message.opcode == COMMIT {
         // The X server may have set another scale for a pointer.
         unsafe { scale(message.resource) };
     } else if class == c"wl_surface" && message.opcode == DESTROY {
         ENLARGED.with_borrow_mut(|all| all.retain(|surface| *surface != message.resource));
+        SHOWING.with_borrow_mut(|all| all.retain(|_, surface| *surface != message.resource));
+        unsafe { x11_edges::destroyed(message.resource) };
+    } else if class == c"wp_viewporter" && message.opcode == GET_VIEWPORT {
+        unsafe { x11_edges::asked(word(0), object(1)) };
+    } else if class == c"wp_viewport" {
+        x11_edges::used(id_of(message.resource), message.opcode);
     } else if class == c"xwayland_shell_v1" && message.opcode == GET_SURFACE {
         NAMED.with_borrow_mut(|named| named.insert(word(0), object(1)));
     } else if class == c"wl_shm_pool" && message.opcode == CREATE_BUFFER {
-        let longer = word(2).max(word(3)) as i32;
-        PICTURES.with_borrow_mut(|all| all.insert(word(0), longer));
-    } else if class == c"wl_surface" && message.opcode == ATTACH && !object(0).is_null() {
-        let id = id_of(object(0));
-        let picture = PICTURES.with_borrow(|all| all.get(&id).copied());
+        note(PICTURE_SIZE);
+    } else if class == c"zwp_linux_buffer_params_v1" && message.opcode == CREATE_IMMEDIATELY {
+        note(IMMEDIATE_SIZE);
+    } else if class == c"wl_surface" && message.opcode == ATTACH {
+        let id = Some(object(0))
+            .filter(|picture| !picture.is_null())
+            .map(id_of);
+        let picture = id.and_then(|id| PICTURES.with_borrow(|all| all.get(&id).copied()));
         unsafe { attach(message.resource, picture) };
     } else if class == c"wl_pointer" && message.opcode == SET_CURSOR {
         let before = SHOWN.get().map(|pointer| pointer.factor);
@@ -346,5 +403,10 @@ pub unsafe extern "C" fn wl_resource_set_implementation(
             (set, commit)
         };
         HANDLERS.set(Some(known));
+    } else if CLIENT_OF
+        .get()
+        .is_some_and(|of| unsafe { of(resource) } == SERVER.get())
+    {
+        unsafe { x11_edges::implemented(class, resource, handlers) };
     }
 }

@@ -6,27 +6,19 @@
 //! while grabbed. Connection teardown also releases its unmapped manager window.
 //! Provenance: xfdesktop 4.20.3 xfdesktop-x11.c (GPL-2.0-or-later) is the behavior reference;
 //! core request layouts follow X.Org Xproto.h. No C library or binding is used.
-use crate::native_wire::{NativeWire, put16, put32, u32_at};
+use crate::native_wire::{
+    CHANGE_PROPERTY, CREATE_WINDOW, DELETE_PROPERTY, DESTROY_WINDOW, GET_FOCUS, GET_GEOMETRY,
+    GET_PROPERTY, GET_SELECTION as GET_SELECTION_OWNER, GRAB_SERVER, INTERN_ATOM,
+    IO_TIMEOUT as BATCH_TIMEOUT, NativeWire, SET_SELECTION as SET_SELECTION_OWNER, UNGRAB_SERVER,
+    put16, put32, u32_at,
+};
 use std::io;
-use std::time::{Duration, Instant};
-const CREATE_WINDOW: u8 = 1;
-const DESTROY_WINDOW: u8 = 4;
-const INTERN_ATOM: u8 = 16;
-const CHANGE_PROPERTY: u8 = 18;
-const DELETE_PROPERTY: u8 = 19;
-const GET_PROPERTY: u8 = 20;
-const SET_SELECTION_OWNER: u8 = 22;
-const GET_SELECTION_OWNER: u8 = 23;
+use std::time::Instant;
 const SEND_EVENT: u8 = 25;
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const GET_FOCUS: u8 = 43;
-const GET_GEOMETRY: u8 = 14;
 const WINDOW: u32 = 33;
 const STRING: u32 = 31;
 const STRUCTURE_NOTIFY: u32 = 1 << 17;
 const PROPERTY_CHANGE: u32 = 1 << 22;
-const BATCH_TIMEOUT: Duration = Duration::from_secs(2);
 fn invalid(message: &str) -> io::Error {
     io::Error::other(message)
 }

@@ -206,7 +206,14 @@
      gpu_epoch: Cell<u64>,
      background: RefCell<Option<GdkBackgroundPattern>>,
      invalidate: RefCell<Option<Rc<dyn Fn(&mut GdkWindowRegion)>>>,
-@@ -6937,8 +6962,8 @@
+@@ -6931,14 +6956,14 @@
+         let rendered = match slot.as_mut() {
+             Some(GpuWindowSlot::Active(presenter)) if presenter.supports_draw_list() => {
+                 let cuts = self.0.raster.corner_cuts.borrow();
+-                presenter.render_pass(list, present, cuts.as_deref().unwrap_or_default(), damage).is_ok()
++                presenter.render_pass(list, present, cuts.as_deref(), damage).is_ok()
+             }
+             _ => return false,
          };
          if !rendered {
              self.0.raster.full_damage.set(true);
@@ -216,7 +223,7 @@
          rendered
      }
  
-@@ -6963,12 +6988,19 @@
+@@ -6963,12 +6988,24 @@
                  .is_ok(),
              _ => return false,
          };
@@ -233,13 +240,18 @@
 +        let failed_before = self.0.raster.gpu_failed.replace(!worked);
 +        if !worked {
 +            *slot = failed_before.then_some(GpuWindowSlot::Disabled);
++            // The picture went with the presenter, and a still window has no other next frame.
++            self.mark_tree_full_damage();
++            let paint = crate::frame_pacing::GdkFramePhase::Paint;
++            let phases = crate::frame_pacing::GdkFramePhases::phase(paint);
++            let _ = self.0.frame_clock.request_phase(phases);
 +        }
 +    }
 +
      fn cached_physical_bounds(&self) -> Option<(i32, i32, i32, i32)> {
          let (x, y) = self
              .0
-@@ -7196,7 +7228,7 @@
+@@ -7196,7 +7233,7 @@
                      clip: dst_rect,
                      src_w: cw as u32,
                      src_h: ch as u32,
@@ -248,7 +260,7 @@
                  });
              }
          }
-@@ -7588,11 +7620,16 @@
+@@ -7588,11 +7625,16 @@
      }
  
      // An exposure is answered from the retained pixels or, without a finished picture, rendered.
@@ -279,6 +291,28 @@
  
  use crate::surface::RgbaPixel;
  use std::fmt;
+@@ -414,17 +414,18 @@
+ 
+     /// Executes a recorded 2D widget `GpuDrawList` directly on the GPU and presents the frame.
+     pub fn render_draw_list(&mut self, list: &GpuDrawList) -> Result<(), GpuError> {
+-        self.render_pass(list, true, &[], &[list.clip])
++        self.render_pass(list, true, None, &[list.clip])
+     }
+ 
++    /// A window with `cuts` keeps its transparency, also when nothing is cut out of it.
+     pub(crate) fn render_pass(
+         &mut self, list: &GpuDrawList, present: bool,
+-        cuts: &[crate::geometry::PixelRect], damage: &[crate::geometry::PixelRect],
++        cuts: Option<&[crate::geometry::PixelRect]>, damage: &[crate::geometry::PixelRect],
+     ) -> Result<(), GpuError> {
+         #[cfg(target_os = "linux")]
+         match &mut self.backend {
+             PresenterBackend::Vulkan(win) => win.render_draw_list(list, present, cuts, damage),
+-            PresenterBackend::OpenGl(win) => win.render_draw_list(list, present, cuts),
++            PresenterBackend::OpenGl(win) => win.render_draw_list(list, present, cuts.unwrap_or_default()),
+         }
+         #[cfg(not(target_os = "linux"))]
+         {
 --- a/src/gpu/opengl.rs
 +++ b/src/gpu/opengl.rs
 @@ -9,7 +9,7 @@
@@ -783,7 +817,65 @@
  }
  const _: () = assert!(size_of::<VkPhysicalDevicePropertiesRaw>() == 824);
  
-@@ -1361,6 +1364,13 @@
+@@ -1007,6 +1010,20 @@
+         Ok((shared, surface))
+     }
+ 
++    /// The device other windows on this display use. Sleep and graphics resets end a device for
++    /// good, so one that no longer answers is left to its old windows and a new one is made.
++    fn existing(key: &str) -> Option<std::rc::Rc<Self>> {
++        let shared = SHARED_VULKAN.with(|slot| slot.borrow().clone())?;
++        if shared.display_key != key {
++            return None;
++        }
++        if unsafe { (shared.fns.device_wait_idle)(shared.device) } == VK_SUCCESS {
++            return Some(shared);
++        }
++        SHARED_VULKAN.with(|slot| slot.borrow_mut().take());
++        None
++    }
++
+     fn verify_existing_surface(
+         existing: &std::rc::Rc<Self>,
+         surface: VkSurfaceKHR,
+@@ -1034,12 +1051,7 @@
+         first_window_id: u32,
+     ) -> Result<(std::rc::Rc<Self>, VkSurfaceKHR), GpuError> {
+         let key = format!("x11:{}", display_name.unwrap_or(""));
+-        if let Some(existing) = SHARED_VULKAN.with(|slot| {
+-            slot.borrow()
+-                .as_ref()
+-                .filter(|s| s.display_key == key)
+-                .cloned()
+-        }) {
++        if let Some(existing) = Self::existing(&key) {
+             let create_xlib = existing
+                 .fns
+                 .create_xlib_surface
+@@ -1131,12 +1143,7 @@
+             return Err(GpuError("null Wayland display or surface".into()));
+         }
+         let key = format!("wayland:{wl_display:p}");
+-        if let Some(existing) = SHARED_VULKAN.with(|slot| {
+-            slot.borrow()
+-                .as_ref()
+-                .filter(|s| s.display_key == key)
+-                .cloned()
+-        }) {
++        if let Some(existing) = Self::existing(&key) {
+             let create_wl = existing
+                 .fns
+                 .create_wayland_surface
+@@ -1328,7 +1335,7 @@
+         &mut self,
+         list: &super::scene::GpuDrawList,
+         present: bool,
+-        cuts: &[crate::geometry::PixelRect],
++        cuts: Option<&[crate::geometry::PixelRect]>,
+         damage: &[PixelRect],
+     ) -> Result<(), GpuError> {
+         super::vulkan_2d::Vulkan2dState::render(self, list, present, cuts, damage)
+@@ -1361,6 +1368,13 @@
          Ok(())
      }
  
@@ -897,7 +989,19 @@
      pub(super) fn release_framebuffer(&mut self, device: VkDevice) {
          unsafe {
              if self.rgba_fb != 0 {
-@@ -1294,7 +1355,7 @@
+@@ -1266,8 +1327,10 @@
+ 
+     pub(super) fn render(
+         win: &mut VulkanWindow, list: &GpuDrawList, present: bool,
+-        cuts: &[PixelRect], damage: &[PixelRect],
++        cuts: Option<&[PixelRect]>, damage: &[PixelRect],
+     ) -> Result<(), GpuError> {
++        let alpha = cuts.is_some();
++        let cuts = cuts.unwrap_or_default();
+         let w = list.width.max(1);
+         let h = list.height.max(1);
+         let wf = w as f32;
+@@ -1294,7 +1357,7 @@
              let mut glyph_copies: Vec<(usize, AtlasSlot, &[u8])> = Vec::new();
              let mut img_copies: Vec<(usize, AtlasSlot, usize)> = Vec::new();
              let mut op_slots: Vec<Option<AtlasSlot>> = vec![None; list.ops.len()];
@@ -906,7 +1010,7 @@
  
              for (idx, op) in list.ops.iter().enumerate() {
                  match op {
-@@ -1353,35 +1414,9 @@
+@@ -1353,35 +1416,9 @@
                          pixels,
                          ..
                      } => {
@@ -944,7 +1048,7 @@
                      }
                      _ => {}
                  }
-@@ -1389,6 +1424,18 @@
+@@ -1389,6 +1426,18 @@
  
              // Wait for any previous frame BEFORE writing staging buffer!
              win.wait_previous_frame();
@@ -963,7 +1067,7 @@
              if staging_bytes > 0 {
                  win.ensure_staging(staging_bytes as VkDeviceSize)?;
                  unsafe {
-@@ -1412,7 +1459,7 @@
+@@ -1412,7 +1461,7 @@
                                  win.staging_ptr.add(*off).cast::<u32>(),
                                  count,
                              );
@@ -972,7 +1076,16 @@
                                  *word = u32::from_ne_bytes([px.red, px.green, px.blue, px.alpha]);
                              }
                          }
-@@ -1616,7 +1663,7 @@
+@@ -1420,7 +1469,7 @@
+                 }
+             }
+ 
+-            let swap = present.then(|| win.acquire_swap_image(w, h, !cuts.is_empty())).transpose()?;
++            let swap = present.then(|| win.acquire_swap_image(w, h, alpha)).transpose()?;
+             let cmd = win.begin_one_time_command();
+             let subres = VkImageSubresourceRange {
+                 aspect_mask: VK_IMAGE_ASPECT_COLOR_BIT,
+@@ -1616,7 +1665,7 @@
                  },
              };
              let inv_glyph = 1.0 / GLYPH_ATLAS_DIM as f32;
@@ -981,7 +1094,7 @@
              let rgba_f = |c: crate::surface::RgbaPixel| {
                  [
                      f32::from(c.red) / 255.0,
-@@ -1736,10 +1783,10 @@
+@@ -1736,10 +1785,10 @@
                                      fill: [1.0; 4],
                                      border: [0.0; 4],
                                      uv: [
@@ -996,7 +1109,16 @@
                                      ],
                                      params: [wf, hf, 0.0, 2.0],
                                  },
-@@ -1795,3 +1842,22 @@
+@@ -1786,7 +1835,7 @@
+ 
+             win.record_damage(damage, cuts);
+             if let Some((image_index, swap_image)) = swap {
+-                win.blit_rgba_and_present(swap_image, image_index, w, h, !cuts.is_empty())
++                win.blit_rgba_and_present(swap_image, image_index, w, h, alpha)
+             } else {
+                 win.submit_offscreen()
+             }
+@@ -1795,3 +1844,22 @@
          res
      }
  }
@@ -1342,6 +1464,269 @@
                  return Ok(None);
              }
              ancestor = parent.get_parent_shell();
+--- a/src/pulse_native.rs
++++ b/src/pulse_native.rs
+@@ -42,6 +42,8 @@
+ const MAX_RAW_VOLUME: u32 = u32::MAX / 2;
+ const SUBSCRIPTION_MASK: u32 = 0x02ff;
+ const EXACT_STREAM_FLAGS: [bool; 7] = [true, true, false, false, false, false, false];
++/// A meter takes any channels, but never moves to another endpoint such as a microphone.
++const METER_STREAM_FLAGS: [bool; 7] = [false, false, false, false, false, true, false];
+ 
+ const ERROR: u32 = 0;
+ const REPLY: u32 = 2;
+@@ -59,6 +61,7 @@
+ const GET_SOURCE_OUTPUTS: u32 = 32;
+ const SUBSCRIBE: u32 = 35;
+ const SET_SINK_VOLUME: u32 = 36;
++const SET_SINK_INPUT_VOLUME: u32 = 37;
+ const SET_SOURCE_VOLUME: u32 = 38;
+ const SET_SINK_MUTE: u32 = 39;
+ const SET_SOURCE_MUTE: u32 = 40;
+@@ -76,17 +79,27 @@
+ const SUBSCRIBE_EVENT: u32 = 66;
+ const MOVE_SINK_INPUT: u32 = 67;
+ const MOVE_SOURCE_OUTPUT: u32 = 68;
++const SET_SINK_INPUT_MUTE: u32 = 69;
+ const PLAYBACK_SUSPENDED: u32 = 76;
+ const CAPTURE_SUSPENDED: u32 = 77;
+ const PLAYBACK_MOVED: u32 = 78;
+ const CAPTURE_MOVED: u32 = 79;
+ const STARTED: u32 = 86;
++const EXTENSION: u32 = 87;
+ const GET_CARDS: u32 = 89;
+ const SET_CARD_PROFILE: u32 = 90;
+ const PLAYBACK_BUFFER_CHANGED: u32 = 94;
+ const CAPTURE_BUFFER_CHANGED: u32 = 95;
+ const SET_SINK_PORT: u32 = 96;
+ const SET_SOURCE_PORT: u32 = 97;
++const SET_SOURCE_OUTPUT_VOLUME: u32 = 98;
++const SET_SOURCE_OUTPUT_MUTE: u32 = 99;
++
++/// Volumes that the server keeps for a kind of stream, also while none of it plays.
++const SAVED_VOLUMES: &str = "module-stream-restore";
++const SAVED_READ: u32 = 1;
++const SAVED_WRITE: u32 = 2;
++const SAVED_REPLACE: u32 = 2;
+ 
+ #[derive(Clone, Debug, Eq, PartialEq)]
+ pub enum PulseNativeError {
+@@ -468,15 +481,17 @@
+                         return Err(PulseNativeError::Limit("property fields"));
+                     }
+                     validate_text(key)?;
+-                    if fields.iter().any(|(existing, _)| *existing == key) {
+-                        return Err(PulseNativeError::Malformed("duplicate property"));
+-                    }
+                     let length = self.reader.u32()? as usize;
+                     self.reader.tag(b'x')?;
+                     if self.reader.raw_u32()? as usize != length {
+                         return Err(PulseNativeError::Malformed("property length"));
+                     }
+-                    fields.push((key, self.reader.take(length)?));
++                    let value = self.reader.take(length)?;
++                    // Devices can report a property twice. As in PulseAudio, the last one counts.
++                    match fields.iter_mut().find(|(existing, _)| *existing == key) {
++                        Some((_, old)) => *old = value,
++                        None => fields.push((key, value)),
++                    }
+                 }
+                 PulseNativeValue::Properties(fields)
+             }
+@@ -785,12 +800,7 @@
+     ) -> Result<u32, PulseNativeError> {
+         self.require_ready()?;
+         validate_text(endpoint)?;
+-        if volumes.is_empty()
+-            || volumes.len() > MAX_PULSE_NATIVE_CHANNELS
+-            || volumes.iter().any(|volume| *volume > MAX_RAW_VOLUME)
+-        {
+-            return Err(PulseNativeError::InvalidBuffer);
+-        }
++        validate_volumes(volumes)?;
+         let mut body = Tags::new();
+         body.u32(INVALID_INDEX);
+         body.string(Some(endpoint));
+@@ -872,6 +882,89 @@
+         self.enqueue(SET_CARD_PROFILE, body.bytes, PendingKind::Plain, false)
+     }
+ 
++    /// Set the volume of one stream of an application, by its index on this connection.
++    pub fn set_application_volume(
++        &mut self,
++        direction: PulseNativeDirection,
++        index: u32,
++        volumes: &[u32],
++    ) -> Result<u32, PulseNativeError> {
++        self.require_ready()?;
++        validate_application(index)?;
++        validate_volumes(volumes)?;
++        let mut body = Tags::new();
++        body.u32(index);
++        body.cvolume(volumes);
++        self.enqueue(
++            by_direction(direction, SET_SINK_INPUT_VOLUME, SET_SOURCE_OUTPUT_VOLUME),
++            body.bytes,
++            PendingKind::Plain,
++            false,
++        )
++    }
++
++    pub fn set_application_muted(
++        &mut self,
++        direction: PulseNativeDirection,
++        index: u32,
++        muted: bool,
++    ) -> Result<u32, PulseNativeError> {
++        self.require_ready()?;
++        validate_application(index)?;
++        let mut body = Tags::new();
++        body.u32(index);
++        body.boolean(muted);
++        self.enqueue(
++            by_direction(direction, SET_SINK_INPUT_MUTE, SET_SOURCE_OUTPUT_MUTE),
++            body.bytes,
++            PendingKind::Plain,
++            false,
++        )
++    }
++
++    /// Ask for the saved volumes. The reply repeats name, channel map, volume, device and mute.
++    /// A server without this module answers with an error.
++    pub fn query_saved_volumes(&mut self) -> Result<u32, PulseNativeError> {
++        self.require_ready()?;
++        let mut body = Tags::new();
++        body.u32(INVALID_INDEX);
++        body.string(Some(SAVED_VOLUMES));
++        body.u32(SAVED_READ);
++        self.enqueue(EXTENSION, body.bytes, PendingKind::Query, false)
++    }
++
++    /// Save the volume of a name from query_saved_volumes and apply it to its streams.
++    pub fn set_saved_volume(
++        &mut self,
++        name: &str,
++        positions: &[u8],
++        volumes: &[u32],
++        muted: bool,
++    ) -> Result<u32, PulseNativeError> {
++        self.require_ready()?;
++        validate_text(name)?;
++        validate_volumes(volumes)?;
++        if positions.len() != volumes.len()
++            || positions
++                .iter()
++                .any(|position| *position > MAX_CHANNEL_POSITION)
++        {
++            return Err(PulseNativeError::InvalidSampleSpec);
++        }
++        let mut body = Tags::new();
++        body.u32(INVALID_INDEX);
++        body.string(Some(SAVED_VOLUMES));
++        body.u32(SAVED_WRITE);
++        body.u32(SAVED_REPLACE);
++        body.boolean(true);
++        body.string(Some(name));
++        body.channel_map(positions);
++        body.cvolume(volumes);
++        body.string(None);
++        body.boolean(muted);
++        self.enqueue(EXTENSION, body.bytes, PendingKind::Plain, false)
++    }
++
+     /// Application-stream indices are scoped to this live connection, not physical identity.
+     /// Callers must observe their target; acknowledgement is not readback.
+     pub fn move_application_stream(
+@@ -882,9 +975,7 @@
+     ) -> Result<u32, PulseNativeError> {
+         self.require_ready()?;
+         validate_text(endpoint)?;
+-        if index == INVALID_INDEX {
+-            return Err(PulseNativeError::UnknownStream);
+-        }
++        validate_application(index)?;
+         let mut body = Tags::new();
+         body.u32(index);
+         body.u32(INVALID_INDEX);
+@@ -901,6 +992,29 @@
+         &mut self,
+         config: &PulseNativeStreamConfig,
+     ) -> Result<u32, PulseNativeError> {
++        self.create(config, None)
++    }
++
++    /// Capture the highest sample of each period instead of the sound itself, for a level
++    /// meter at a rate of a few frames per second. The endpoint is the monitor of an output;
++    /// an application index limits it to one playback stream of that output.
++    pub fn create_peak_meter(
++        &mut self,
++        config: &PulseNativeStreamConfig,
++        application: Option<u32>,
++    ) -> Result<u32, PulseNativeError> {
++        if config.direction != PulseNativeDirection::Capture {
++            return Err(PulseNativeError::InvalidBuffer);
++        }
++        self.create(config, Some(application))
++    }
++
++    /// `meter` has the measured playback stream, if any, when only peaks are wanted.
++    fn create(
++        &mut self,
++        config: &PulseNativeStreamConfig,
++        meter: Option<Option<u32>>,
++    ) -> Result<u32, PulseNativeError> {
+         self.require_ready()?;
+         config.sample.validate()?;
+         validate_text(&config.media_name)?;
+@@ -931,14 +1045,20 @@
+         } else {
+             body.u32(config.buffer.capture_fragment_bytes);
+         }
+-        for flag in EXACT_STREAM_FLAGS {
++        let flags = if meter.is_some() {
++            METER_STREAM_FLAGS
++        } else {
++            EXACT_STREAM_FLAGS
++        };
++        for flag in flags {
+             body.boolean(flag);
+         }
+-        body.boolean(false);
+-        body.boolean(false);
++        // Peak detection, then latency adjustment, which keeps small peak fragments on time.
++        body.boolean(meter.is_some());
++        body.boolean(meter.is_some());
+         body.properties(&[("media.name", &config.media_name)]);
+         if config.direction == PulseNativeDirection::Capture {
+-            body.u32(INVALID_INDEX);
++            body.u32(meter.flatten().unwrap_or(INVALID_INDEX));
+         }
+         if config.direction == PulseNativeDirection::Playback {
+             body.boolean(false);
+@@ -1729,6 +1849,23 @@
+     PulseNativeError::Io(error.to_string())
+ }
+ 
++fn validate_application(index: u32) -> Result<(), PulseNativeError> {
++    if index == INVALID_INDEX {
++        return Err(PulseNativeError::UnknownStream);
++    }
++    Ok(())
++}
++
++fn validate_volumes(volumes: &[u32]) -> Result<(), PulseNativeError> {
++    if volumes.is_empty()
++        || volumes.len() > MAX_PULSE_NATIVE_CHANNELS
++        || volumes.iter().any(|volume| *volume > MAX_RAW_VOLUME)
++    {
++        return Err(PulseNativeError::InvalidBuffer);
++    }
++    Ok(())
++}
++
+ fn validate_text(text: &str) -> Result<(), PulseNativeError> {
+     if text.is_empty() || text.len() > MAX_PULSE_NATIVE_TEXT_BYTES || text.contains('\0') {
+         Err(PulseNativeError::InvalidText)
 --- a/src/settings.rs
 +++ b/src/settings.rs
 @@ -2115,11 +2115,15 @@
@@ -1530,6 +1915,15 @@
  mod shm;
  
  use crate::accelerator::{
+@@ -32,7 +33,7 @@
+     X11PeerWindow, X11PixmapFormat, X11PointerObservation, X11PropertyData, X11PropertyReply,
+     X11PropertyState, X11Request, X11RequestSerial, X11ResizeEdge, X11Screen, X11ScreenMetadata,
+     X11ServerMessage, X11Setup, X11SyncReport, X11TreeObservation, X11Visual, X11Window,
+-    X11WindowAttributes, X11WindowControl, X11WindowGeometry, X11WindowMapState, X11WmStateHint,
++    X11WindowAttributes, X11WindowControl, X11WindowGeometry, X11WindowMapState, X11WmStateHint, X11ShapeKind,
+ };
+ use crate::x11_keyboard::{
+     X11CoreKeymap, X11CoreModifierMap, X11KeyboardMappingRequest, X11KeyboardRange,
 @@ -56,7 +57,7 @@
      XDG_WM_BASE_INTERFACE, XKB_KEYMAP_FORMAT_TEXT_V1, XKB_STATE_MODS_EFFECTIVE, XkbLib,
      ZXDG_DECORATION_MANAGER_V1_INTERFACE, ZXDG_TOPLEVEL_DECORATION_V1_INTERFACE,
@@ -1539,7 +1933,7 @@
      ZWLR_LAYER_SURFACE_ANCHOR_RIGHT, ZWLR_LAYER_SURFACE_ANCHOR_TOP, ZWLR_LAYER_SURFACE_V1_INTERFACE,
      close, fcntl, mmap, munmap, pipe2, poll, read,
      wl_fixed_to_f64, write,
-@@ -87,6 +88,8 @@
+@@ -87,10 +88,17 @@
  struct WaylandSurfaceRegistryInner {
      handles: HashMap<u32, WaylandSurfaceHandles>,
      gpu_bound: HashSet<u32>,
@@ -1548,7 +1942,16 @@
      server_decorations: bool,
      frame_depth: usize,
  }
-@@ -137,6 +140,7 @@
+ 
++/// How far a finger moves for one wheel step, in the units of the axis event.
++const SCROLL_STEP: f64 = 10.0;
++/// More steps of one event than this are left out.
++const MAX_SCROLL_STEPS: u32 = 8;
++
+ /// Thread-safe registry mapping synthetic HexTk window IDs to live `(wl_display, wl_surface)`
+ /// pointers while their Wayland toplevel/popup surface is alive.
+ #[derive(Clone, Default)]
+@@ -137,6 +145,7 @@
          if let Ok(mut guard) = self.inner.lock() {
              guard.handles.remove(&id);
              guard.gpu_bound.remove(&id);
@@ -1556,7 +1959,7 @@
          }
      }
  
-@@ -157,6 +161,20 @@
+@@ -157,6 +166,20 @@
              .unwrap_or(false)
      }
  
@@ -1577,7 +1980,7 @@
      pub fn set_server_decorations(&self, supported: bool) {
          if let Ok(mut guard) = self.inner.lock() {
              guard.server_decorations = supported;
-@@ -293,6 +311,7 @@
+@@ -293,6 +316,7 @@
  struct WlOutputInfo {
      global_name: u32,
      proxy: *mut WlProxy,
@@ -1585,7 +1988,7 @@
      x: i32,
      y: i32,
      width: i32,
-@@ -301,6 +320,8 @@
+@@ -301,6 +325,8 @@
      height_mm: i32,
      refresh_mhz: i32,
      scale: i32,
@@ -1594,7 +1997,7 @@
      subpixel: u8,
      make: Option<String>,
      model: Option<String>,
-@@ -324,12 +345,16 @@
+@@ -324,12 +350,16 @@
      /// Panel window a popup belongs to; its position is relative to that panel.
      layer_parent: Option<u32>,
      configured: bool,
@@ -1611,7 +2014,16 @@
      scale: i32,
      title: CString,
      app_id: CString,
-@@ -460,6 +485,7 @@
+@@ -360,6 +390,8 @@
+     geometry: X11WindowGeometry,
+     events: X11EventMask,
+     input_only: bool,
++    /// Only the children take the pointer.
++    pass_through: bool,
+     override_redirect: bool,
+     /// Typed as a menu: the popup takes the pointer and keyboard when it opens.
+     menu: bool,
+@@ -460,6 +492,7 @@
      display: *mut WlDisplay,
      registry: *mut WlProxy,
      compositor: *mut WlProxy,
@@ -1619,7 +2031,7 @@
      shm: *mut WlProxy,
      seat: *mut WlProxy,
      pointer: *mut WlProxy,
-@@ -515,6 +541,8 @@
+@@ -515,9 +548,13 @@
      /// Window holding a keyboard grab (an open menu); keys go to it.
      keyboard_grab_win: Option<u32>,
      pointer_grab_win: Option<u32>,
@@ -1628,7 +2040,12 @@
      active_cursor_id: Option<u32>,
      axis_accum_v: f64,
      axis_accum_h: f64,
-@@ -528,6 +556,9 @@
++    /// Whole wheel notches of this frame, down and to the right, that the next axis event moves.
++    axis_notches: [i32; 2],
+ 
+     // Data offers / clipboard
+     offers: HashMap<usize, ActiveOffer>,
+@@ -528,6 +565,9 @@
      surfaces: WaylandSurfaceRegistry,
      clipboard: WaylandClipboardBridge,
      output_watch: Option<X11OutputWatch>,
@@ -1638,7 +2055,7 @@
  }
  
  impl WaylandState {
-@@ -584,8 +615,12 @@
+@@ -584,8 +624,12 @@
  
      fn screen_dimensions(&self) -> (u16, u16, u16, u16) {
          if let Some(out) = self.outputs.first() {
@@ -1653,7 +2070,7 @@
              let wm = out.width_mm.clamp(100, i32::from(u16::MAX)) as u16;
              let hm = out.height_mm.clamp(100, i32::from(u16::MAX)) as u16;
              (w, h, wm, hm)
-@@ -594,11 +629,126 @@
+@@ -594,11 +638,126 @@
          }
      }
  
@@ -1785,7 +2202,67 @@
      }
  
      fn intern_atom_bytes(&mut self, bytes: &[u8]) -> u32 {
-@@ -824,7 +974,7 @@
+@@ -744,40 +903,26 @@
+     /// Hit-tests the mapped window tree rooted at `surface_win` at surface-local physical coords
+     /// `(px, py)` and returns `(deepest_window_id, local_x, local_y)`.
+     fn hit_test(&self, surface_win: u32, px: i32, py: i32) -> (u32, i32, i32) {
+-        let mut cur = surface_win;
+-        let mut lx = px;
+-        let mut ly = py;
+-        for _ in 0..64 {
+-            let Some(entry) = self.windows.get(&cur) else {
+-                break;
+-            };
+-            // Topmost child is last in `children` (X11 stacking order).
+-            let mut next = None;
+-            for &cid in entry.children.iter().rev() {
+-                if let Some(child) = self.windows.get(&cid) {
+-                    if !child.mapped {
+-                        continue;
+-                    }
+-                    let cx = i32::from(child.geometry.x);
+-                    let cy = i32::from(child.geometry.y);
+-                    let cw = i32::from(child.geometry.width);
+-                    let ch = i32::from(child.geometry.height);
+-                    if lx >= cx && ly >= cy && lx < cx + cw && ly < cy + ch {
+-                        next = Some((cid, lx - cx, ly - cy));
+-                        break;
+-                    }
+-                }
+-            }
+-            match next {
+-                Some((cid, nx, ny)) => {
+-                    cur = cid;
+-                    lx = nx;
+-                    ly = ny;
+-                }
+-                None => break,
++        self.child_at(surface_win, px, py)
++            .unwrap_or((surface_win, px, py))
++    }
++
++    // The deepest mapped window below the parent that takes the pointer at this place.
++    fn child_at(&self, parent: u32, x: i32, y: i32) -> Option<(u32, i32, i32)> {
++        // Topmost child is last in children (X11 stacking order).
++        self.windows.get(&parent)?.children.iter().rev().find_map(|&id| {
++            let child = self.windows.get(&id).filter(|child| child.mapped)?;
++            let (x, y) = (x - i32::from(child.geometry.x), y - i32::from(child.geometry.y));
++            let inside = x >= 0
++                && y >= 0
++                && x < i32::from(child.geometry.width)
++                && y < i32::from(child.geometry.height);
++            if !inside {
++                return None;
+             }
+-        }
+-        (cur, lx, ly)
++            self.child_at(id, x, y)
++                .or((!child.pass_through).then_some((id, x, y)))
++        })
+     }
+ 
+     /// Finds the effective installed cursor by walking up from `win_id` to its toplevel.
+@@ -824,7 +969,7 @@
              .and_then(|id| self.windows.get(&id))
              .and_then(|w| w.role.as_ref())
              .map(|r| r.scale.max(1))
@@ -1794,7 +2271,209 @@
  
          let scale = if unsafe { (self.wl.proxy_get_version)(self.cursor_surface) } >= 3 {
              scale
-@@ -1020,7 +1170,7 @@
+@@ -954,6 +1099,76 @@
+         }
+     }
+ 
++    /// Tell the windows that the pointer leaves or enters, as the X server does: also those around
++    /// the innermost one, with the part that each has in the way.
++    fn move_pointer(&mut self, to: Option<u32>, (px, py): (i32, i32)) {
++        const ANCESTOR: u8 = 0;
++        const VIRTUAL: u8 = 1;
++        const INFERIOR: u8 = 2;
++        const NONLINEAR: u8 = 3;
++        const NONLINEAR_VIRTUAL: u8 = 4;
++        let from = std::mem::replace(&mut self.pointer_hover_win, to);
++        let [left, entered] = [from, to].map(|window| self.nested_in(window));
++        let shared = |window: &u32| left.contains(window) && entered.contains(window);
++        let within = left.first().is_some_and(shared) || entered.first().is_some_and(shared);
++        let [end, middle] = if within { [ANCESTOR, VIRTUAL] } else { [NONLINEAR, NONLINEAR_VIRTUAL] };
++        let detail = |index: usize, window: &u32| match index {
++            0 if shared(window) => INFERIOR,
++            0 => end,
++            _ => middle,
++        };
++        let crossed = |path: &[u32]| -> Vec<(u32, u8)> {
++            let steps = path.iter().enumerate();
++            let steps = steps.filter(|(index, window)| *index == 0 || !shared(window));
++            steps.map(|(index, window)| (*window, detail(index, window))).collect()
++        };
++        let leaves = crossed(&left).into_iter().map(|step| (false, step));
++        let enters = crossed(&entered).into_iter().rev().map(|step| (true, step));
++        let steps: Vec<_> = leaves.chain(enters).collect();
++        for (entered, (window, detail)) in steps {
++            let surface = self.surface_ancestor_and_offset(window);
++            let (surface, ox, oy) = surface.unwrap_or((window, 0, 0));
++            self.push_event(X11EventKind::Crossing(X11CrossingEvent {
++                entered,
++                detail,
++                time_ms: self.last_time_ms,
++                root: ROOT_WINDOW_ID,
++                window,
++                child: 0,
++                root_x: px as i16,
++                root_y: py as i16,
++                x: (px - ox) as i16,
++                y: (py - oy) as i16,
++                state: self.current_modifiers(),
++                mode: 0,
++                focus: self.keyboard_focus_win == Some(surface),
++                same_screen: true,
++            }));
++        }
++    }
++
++    /// A window and those around it, up to the one with the surface.
++    fn nested_in(&self, window: Option<u32>) -> Vec<u32> {
++        let mut path = Vec::new();
++        let mut next = window;
++        while let Some((id, entry)) = next.and_then(|id| Some((id, self.windows.get(&id)?))) {
++            path.push(id);
++            let inside = entry.role.is_none() && entry.parent != ROOT_WINDOW_ID && path.len() < 64;
++            next = inside.then_some(entry.parent);
++        }
++        path
++    }
++
++    /// The pointer is in none of the windows any more.
++    fn pointer_left(&mut self) {
++        let (px, py) = self.pointer_pixels();
++        self.move_pointer(None, (px, py));
++        self.pointer_surface_win = None;
++        self.pointer_presses.clear();
++        self.pointer_drag_target = None;
++        self.pointer_buttons_mask = 0;
++    }
++
+     fn update_pointer_hover(&mut self, surface_win: u32, sx: f64, sy: f64) {
+         let scale = self
+             .windows
+@@ -963,51 +1178,85 @@
+             .unwrap_or(1);
+         let px = (sx * f64::from(scale)).round() as i32;
+         let py = (sy * f64::from(scale)).round() as i32;
+-        let (target_win, lx, ly) = self.hit_test(surface_win, px, py);
+-        let mods = self.current_modifiers();
+-        let time_ms = self.last_time_ms;
+-
++        let (target_win, ..) = self.hit_test(surface_win, px, py);
+         if self.pointer_hover_win != Some(target_win) {
+-            if let Some(prev) = self.pointer_hover_win {
+-                self.push_event(X11EventKind::Crossing(X11CrossingEvent {
+-                    entered: false,
+-                    detail: 0,
+-                    time_ms,
+-                    root: ROOT_WINDOW_ID,
+-                    window: prev,
+-                    child: 0,
+-                    root_x: px as i16,
+-                    root_y: py as i16,
+-                    x: lx as i16,
+-                    y: ly as i16,
+-                    state: mods,
+-                    mode: 0,
+-                    focus: self.keyboard_focus_win == Some(surface_win),
+-                    same_screen: true,
+-                }));
+-            }
+-            self.pointer_hover_win = Some(target_win);
+-            self.push_event(X11EventKind::Crossing(X11CrossingEvent {
+-                entered: true,
+-                detail: 0,
+-                time_ms,
+-                root: ROOT_WINDOW_ID,
+-                window: target_win,
+-                child: 0,
+-                root_x: px as i16,
+-                root_y: py as i16,
+-                x: lx as i16,
+-                y: ly as i16,
+-                state: mods,
+-                mode: 0,
+-                focus: self.keyboard_focus_win == Some(surface_win),
+-                same_screen: true,
+-            }));
++            self.move_pointer(Some(target_win), (px, py));
+             let cursor = self.effective_cursor_for(target_win);
+             self.apply_wayland_cursor(cursor);
+         }
+     }
+ 
++    /// Where a popup belongs, relative to the origin of its parent.
++    fn popup_positioner(&self, geom: X11WindowGeometry, origin: (i16, i16)) -> *mut WlProxy {
++        let scale = self.common_scale().max(1);
++        let pos = unsafe {
++            let mut args = [WlArgument::new_id()];
++            self.wl
++                .create(self.xdg_wm_base, 1, &XDG_POSITIONER_INTERFACE, &mut args)
++        };
++        if pos.is_null() {
++            return pos;
++        }
++        let logical_w = (i32::from(geom.width) / scale).max(1);
++        let logical_h = (i32::from(geom.height) / scale).max(1);
++        let logical_x = (i32::from(geom.x) - i32::from(origin.0)) / scale;
++        let logical_y = (i32::from(geom.y) - i32::from(origin.1)) / scale;
++        unsafe {
++            // set_size (opcode 1)
++            let mut sz = [WlArgument::int(logical_w), WlArgument::int(logical_h)];
++            self.wl.call(pos, 1, &mut sz);
++            // set_anchor_rect (opcode 2)
++            let mut ar = [
++                WlArgument::int(logical_x),
++                WlArgument::int(logical_y),
++                WlArgument::int(1),
++                WlArgument::int(1),
++            ];
++            self.wl.call(pos, 2, &mut ar);
++            // set_anchor (opcode 3)
++            let mut an = [WlArgument::uint(XDG_POSITIONER_ANCHOR_TOP_LEFT)];
++            self.wl.call(pos, 3, &mut an);
++            // set_gravity (opcode 4)
++            let mut gr = [WlArgument::uint(XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT)];
++            self.wl.call(pos, 4, &mut gr);
++            // set_constraint_adjustment (opcode 5)
++            let mut ca = [WlArgument::uint(
++                XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X
++                    | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y
++                    | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_X
++                    | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y,
++            )];
++            self.wl.call(pos, 5, &mut ca);
++        }
++        pos
++    }
++
++    /// Move an open popup of a panel to its new geometry.
++    fn place_popup(&self, win_id: u32) {
++        const REPOSITION: u32 = 2;
++        const SINCE_VERSION: u32 = 3;
++        let place = self.windows.get(&win_id).and_then(|entry| {
++            let role = entry.role.as_ref()?;
++            let panel = self.windows.get(&role.layer_parent?)?.geometry;
++            (role.configured && !role.xdg_popup.is_null())
++                .then_some((role.xdg_popup, entry.geometry, (panel.x, panel.y)))
++        });
++        let Some((popup, geometry, origin)) = place else {
++            return;
++        };
++        if unsafe { (self.wl.proxy_get_version)(popup) } < SINCE_VERSION {
++            return;
++        }
++        let pos = self.popup_positioner(geometry, origin);
++        if !pos.is_null() {
++            unsafe {
++                let mut args = [WlArgument::obj(pos.cast()), WlArgument::uint(0)];
++                self.wl.call(popup, REPOSITION, &mut args);
++                self.wl.call_destroy(pos, 0);
++            }
++        }
++    }
++
+     fn create_surface_role(
+         &mut self,
+         win_id: u32,
+@@ -1020,7 +1269,7 @@
                  "Wayland compositor lacks wl_compositor or xdg_wm_base",
              ));
          }
@@ -1803,7 +2482,77 @@
          let wl_surface = unsafe {
              let mut args = [WlArgument::new_id()];
              self.wl
-@@ -1222,12 +1372,14 @@
+@@ -1075,55 +1324,27 @@
+                 .or(self.keyboard_focus_win)
+                 .or(self.pointer_surface_win)
+                 .and_then(|pid| self.windows.get(&pid))
+-                .and_then(|w| w.role.as_ref())
+-                .map(|r| r.xdg_surface)
+-                .filter(|p| !p.is_null())
++                .and_then(|w| Some((w.role.as_ref()?, w.geometry)))
++                .filter(|(r, _)| !r.xdg_surface.is_null())
++                .map(|(r, g)| {
++                    // A menu knows its place beside its own parent, so a submenu starts from it.
++                    let menu = !r.xdg_popup.is_null();
++                    (r.xdg_surface, if menu { (g.x, g.y) } else { (0, 0) })
++                })
+                 .or_else(|| {
+                     self.windows
+                         .values()
+-                        .find_map(|w| w.role.as_ref().filter(|r| !r.xdg_toplevel.is_null()).map(|r| r.xdg_surface))
++                        .find_map(|w| w.role.as_ref().filter(|r| !r.xdg_toplevel.is_null()).map(|r| (r.xdg_surface, (0, 0))))
+                 });
+-            let parent_xdg = if parent_layer.is_some() { Some(ptr::null_mut()) } else { parent_xdg };
++            let parent_xdg = match parent_layer {
++                Some((_, g, _)) => Some((ptr::null_mut(), (g.x, g.y))),
++                None => parent_xdg,
++            };
+             popup_panel = parent_layer.map(|(_, _, id)| id);
+-            if let Some(parent_xdg) = parent_xdg {
+-                let pos = unsafe {
+-                    let mut args = [WlArgument::new_id()];
+-                    self.wl
+-                        .create(self.xdg_wm_base, 1, &XDG_POSITIONER_INTERFACE, &mut args)
+-                };
++            if let Some((parent_xdg, origin)) = parent_xdg {
++                let pos = self.popup_positioner(geom, origin);
+                 if !pos.is_null() {
+-                    let logical_w = (i32::from(geom.width) / scale.max(1)).max(1);
+-                    let logical_h = (i32::from(geom.height) / scale.max(1)).max(1);
+-                    let origin = parent_layer.map_or((0, 0), |(_, g, _)| (i32::from(g.x), i32::from(g.y)));
+-                    let logical_x = (i32::from(geom.x) - origin.0) / scale.max(1);
+-                    let logical_y = (i32::from(geom.y) - origin.1) / scale.max(1);
+                     unsafe {
+-                        // set_size (opcode 1)
+-                        let mut sz = [WlArgument::int(logical_w), WlArgument::int(logical_h)];
+-                        self.wl.call(pos, 1, &mut sz);
+-                        // set_anchor_rect (opcode 2)
+-                        let mut ar = [
+-                            WlArgument::int(logical_x),
+-                            WlArgument::int(logical_y),
+-                            WlArgument::int(1),
+-                            WlArgument::int(1),
+-                        ];
+-                        self.wl.call(pos, 2, &mut ar);
+-                        // set_anchor (opcode 3)
+-                        let mut an = [WlArgument::uint(XDG_POSITIONER_ANCHOR_TOP_LEFT)];
+-                        self.wl.call(pos, 3, &mut an);
+-                        // set_gravity (opcode 4)
+-                        let mut gr = [WlArgument::uint(XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT)];
+-                        self.wl.call(pos, 4, &mut gr);
+-                        // set_constraint_adjustment (opcode 5)
+-                        let mut ca = [WlArgument::uint(
+-                            XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X
+-                                | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y
+-                                | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_X
+-                                | XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_FLIP_Y,
+-                        )];
+-                        self.wl.call(pos, 5, &mut ca);
+-
+                         let mut pop_args = [
+                             WlArgument::new_id(),
+                             WlArgument::obj(parent_xdg.cast()),
+@@ -1222,12 +1443,14 @@
                  grabbed: false,
                  layer_parent: popup_panel,
                  configured: false,
@@ -1818,7 +2567,7 @@
                  scale,
                  title: CString::default(),
                  app_id: CString::default(),
-@@ -1259,9 +1411,12 @@
+@@ -1259,9 +1482,12 @@
          let (x, y) = (i32::from(geometry.x), i32::from(geometry.y));
          self.outputs
              .iter()
@@ -1833,7 +2582,7 @@
      }
  
      /// Give a dock window a layer-shell panel role on the output under its geometry.
-@@ -1278,7 +1433,7 @@
+@@ -1278,7 +1504,7 @@
          let exclusive = entry.role.as_ref().map_or(0, |r| r.exclusive);
          let output = self.output_for(geometry).map_or(ptr::null_mut(), |o| o.0);
          self.destroy_surface_role(win_id);
@@ -1842,7 +2591,7 @@
          let wl_surface = unsafe {
              let mut args = [WlArgument::new_id()];
              self.wl.create(self.compositor, 0, self.wl.wl_surface_interface, &mut args)
-@@ -1321,12 +1476,14 @@
+@@ -1321,12 +1547,14 @@
                  grabbed: false,
                  layer_parent: None,
                  configured: false,
@@ -1857,7 +2606,7 @@
                  scale,
                  title: CString::default(),
                  app_id: CString::default(),
-@@ -1359,7 +1516,7 @@
+@@ -1359,7 +1587,7 @@
              .outputs
              .iter()
              .find(|o| o.proxy == role.layer_output)
@@ -1866,7 +2615,7 @@
              .or_else(|| self.output_for(g).map(|o| o.1))
              .unwrap_or([0, 0, i32::from(g.width), i32::from(g.height)]);
          let (x, y, w, h) = (i32::from(g.x) - ox, i32::from(g.y) - oy, i32::from(g.width), i32::from(g.height));
-@@ -1467,6 +1624,61 @@
+@@ -1467,6 +1695,61 @@
          }
      }
  
@@ -1928,7 +2677,7 @@
      fn synthesize_property_reply(
          &mut self,
          win_id: u32,
-@@ -1540,6 +1752,65 @@
+@@ -1540,6 +1823,65 @@
          }
      }
  
@@ -1994,7 +2743,7 @@
      /// A panel has no keyboard focus. While one of its menus holds a keyboard grab the
      /// panel takes the keyboard, and keys go to the menu as they do on X11.
      fn grab_keyboard(&mut self, win_id: u32) {
-@@ -1548,39 +1819,66 @@
+@@ -1548,39 +1890,66 @@
          }
          self.release_keyboard_grab();
          self.keyboard_grab_win = Some(win_id);
@@ -2066,7 +2815,7 @@
                  self.surface_to_win.remove(&(role.wl_surface as usize));
                  self.xdg_surface_to_win.remove(&(role.xdg_surface as usize));
                  if !role.xdg_toplevel.is_null() {
-@@ -1615,6 +1913,7 @@
+@@ -1615,6 +1984,7 @@
                  }
              }
          }
@@ -2074,7 +2823,7 @@
          if self.pointer_surface_win == Some(win_id) {
              self.pointer_surface_win = None;
              self.pointer_hover_win = None;
-@@ -1837,7 +2136,7 @@
+@@ -1837,7 +2207,7 @@
              manager: None,
              final_manager: None,
              serial: None,
@@ -2083,7 +2832,7 @@
              stable_owner: true,
              bytes: Arc::from([]),
              error: None,
-@@ -1883,11 +2182,10 @@
+@@ -1883,11 +2253,10 @@
              });
          } else {
              for (idx, out) in self.outputs.iter().enumerate() {
@@ -2098,7 +2847,7 @@
                  let id = X11OutputId::from_parts(self.owner, ROOT_WINDOW_ID, out.global_name);
                  let name = out
                      .name
-@@ -1908,7 +2206,7 @@
+@@ -1908,7 +2277,7 @@
                      rotation: 1,
                      current_transform: [65_536, 0, 0, 0, 65_536, 0, 0, 0, 65_536],
                      scale,
@@ -2107,7 +2856,7 @@
                          X11OutputScaleSource::DesktopDefault
                      } else {
                          X11OutputScaleSource::DefaultPolicy
-@@ -2021,6 +2319,13 @@
+@@ -2021,6 +2390,13 @@
                      )
                  };
              }
@@ -2121,7 +2870,7 @@
              "wl_shm" if state.shm.is_null() => {
                  state.shm = unsafe {
                      state
-@@ -2072,6 +2377,18 @@
+@@ -2072,6 +2448,18 @@
                      )
                  };
              }
@@ -2140,7 +2889,7 @@
              "zwlr_layer_shell_v1" if state.layer_shell.is_null() => {
                  state.layer_shell = unsafe {
                      state
-@@ -2099,6 +2416,7 @@
+@@ -2099,6 +2487,7 @@
                      state.outputs.push(WlOutputInfo {
                          global_name: name,
                          proxy,
@@ -2148,7 +2897,7 @@
                          x: 0,
                          y: 0,
                          width: 1920,
-@@ -2107,6 +2425,7 @@
+@@ -2107,6 +2496,7 @@
                          height_mm: 286,
                          refresh_mhz: 60_000,
                          scale: 1,
@@ -2156,7 +2905,7 @@
                          subpixel: 0,
                          make: None,
                          model: None,
-@@ -2120,6 +2439,7 @@
+@@ -2120,6 +2510,7 @@
                              ptr::null_mut(),
                          );
                      }
@@ -2164,7 +2913,7 @@
                  }
              }
              _ => {}
-@@ -2184,6 +2504,7 @@
+@@ -2184,6 +2575,7 @@
                  out.refresh_mhz = unsafe { (*args.add(3)).i };
              }
          }
@@ -2172,7 +2921,7 @@
          3 => {
              // scale(factor)
              out.scale = unsafe { (*args.add(0)).i }.max(1);
-@@ -2200,6 +2521,34 @@
+@@ -2200,6 +2592,34 @@
      0
  }
  
@@ -2207,7 +2956,7 @@
  unsafe extern "C" fn wl_surface_dispatcher(
      implementation: *const c_void,
      target: *mut c_void,
-@@ -2217,24 +2566,7 @@
+@@ -2217,24 +2637,7 @@
      if opcode == 2 {
          // preferred_buffer_scale(factor)
          let factor = unsafe { (*args.add(0)).i }.max(1);
@@ -2233,7 +2982,7 @@
      }
      0
  }
-@@ -2251,6 +2583,9 @@
+@@ -2251,6 +2654,9 @@
      }
      let state = unsafe { &mut *(implementation as *mut WaylandState) };
      let serial = unsafe { (*args.add(0)).u };
@@ -2243,7 +2992,7 @@
      // Always acknowledge configure promptly (required by xdg-shell protocol!).
      unsafe {
          let mut ack = [WlArgument::uint(serial)];
-@@ -2275,6 +2610,9 @@
+@@ -2275,6 +2681,9 @@
      }
      let state = unsafe { &mut *(implementation as *mut WaylandState) };
      let (serial, width, height) = unsafe { ((*args.add(0)).u, (*args.add(1)).u, (*args.add(2)).u) };
@@ -2253,7 +3002,7 @@
      unsafe {
          let mut ack = [WlArgument::uint(serial)];
          state.wl.call(target.cast(), 6, &mut ack);
-@@ -2292,7 +2630,7 @@
+@@ -2292,7 +2701,7 @@
  
  /// Apply a compositor configure (xdg or layer surface) and tell the toolkit.
  fn surface_configured(state: &mut WaylandState, win_id: u32) {
@@ -2262,7 +3011,7 @@
          let Some(entry) = state.windows.get_mut(&win_id) else {
              return;
          };
-@@ -2313,36 +2651,16 @@
+@@ -2313,36 +2722,16 @@
          entry.geometry.height = nh;
          let first = !role.configured;
          role.configured = true;
@@ -2303,7 +3052,7 @@
  }
  
  unsafe extern "C" fn xdg_toplevel_dispatcher(
-@@ -2402,6 +2720,7 @@
+@@ -2402,6 +2791,7 @@
                  }
              }
              if wm_state_changed {
@@ -2311,7 +3060,7 @@
                  let atom = state.intern_atom_bytes(b"_NET_WM_STATE");
                  let time_ms = state.last_time_ms;
                  state.push_event(X11EventKind::PropertyChanged {
-@@ -2466,28 +2785,7 @@
+@@ -2466,28 +2856,7 @@
          }
          1 => {
              // popup_done() -> compositor dismissed the popup (outside click / Escape).
@@ -2341,7 +3090,59 @@
          }
          _ => {}
      }
-@@ -2673,12 +2971,14 @@
+@@ -2506,8 +2875,17 @@
+     }
+     let state = unsafe { &mut *(implementation as *mut WaylandState) };
+     let caps = unsafe { (*args.add(0)).u };
++    // The compositor drops the device objects with the last device of a kind, so a mouse or
++    // keyboard that comes back needs new ones.
+     if caps & WL_SEAT_CAPABILITY_KEYBOARD == 0 {
+         state.key_repeat.held = None;
++        let keyboard = std::mem::replace(&mut state.keyboard, ptr::null_mut());
++        unsafe { state.wl.call_destroy(keyboard, 0) };
++    }
++    if caps & WL_SEAT_CAPABILITY_POINTER == 0 {
++        state.pointer_left();
++        let pointer = std::mem::replace(&mut state.pointer, ptr::null_mut());
++        unsafe { state.wl.call_destroy(pointer, 1) };
+     }
+     if (caps & WL_SEAT_CAPABILITY_POINTER) != 0 && state.pointer.is_null() {
+         let mut p_args = [WlArgument::new_id()];
+@@ -2583,32 +2961,7 @@
+             // leave(serial, surface)
+             let serial = unsafe { (*args.add(0)).u };
+             state.last_input_serial = serial;
+-            let (px, py) = state.pointer_pixels();
+-            let (px, py) = (px as i16, py as i16);
+-            let mods = state.current_modifiers();
+-            let time_ms = state.last_time_ms;
+-            if let Some(prev) = state.pointer_hover_win.take() {
+-                state.push_event(X11EventKind::Crossing(X11CrossingEvent {
+-                    entered: false,
+-                    detail: 0,
+-                    time_ms,
+-                    root: ROOT_WINDOW_ID,
+-                    window: prev,
+-                    child: 0,
+-                    root_x: px,
+-                    root_y: py,
+-                    x: px,
+-                    y: py,
+-                    state: mods,
+-                    mode: 0,
+-                    focus: false,
+-                    same_screen: true,
+-                }));
+-            }
+-            state.pointer_surface_win = None;
+-            state.pointer_presses.clear();
+-            state.pointer_drag_target = None;
+-            state.pointer_buttons_mask = 0;
++            state.pointer_left();
+         }
+         2 => {
+             // motion(time, sx, sy)
+@@ -2673,12 +3026,14 @@
              };
              if pressed {
                  state.pointer_buttons_mask |= bit;
@@ -2357,7 +3158,81 @@
              }
              if let Some(surface_win) = state.pointer_surface_win {
                  let scale = state
-@@ -2871,6 +3171,7 @@
+@@ -2720,32 +3075,31 @@
+             let axis = unsafe { (*args.add(1)).u };
+             let value = wl_fixed_to_f64(unsafe { (*args.add(2)).f });
+             state.last_time_ms = time_ms;
+-            let (btn, steps) = match axis {
++            let (accum, notches, [back, forward]) = match axis {
+                 WL_POINTER_AXIS_VERTICAL_SCROLL => {
+-                    state.axis_accum_v += value;
+-                    let step = 10.0;
+-                    let n = (state.axis_accum_v / step).trunc() as i32;
+-                    if n != 0 {
+-                        state.axis_accum_v -= f64::from(n) * step;
+-                        (if n < 0 { 4u8 } else { 5u8 }, n.unsigned_abs().min(8))
+-                    } else {
+-                        (0, 0)
+-                    }
++                    (&mut state.axis_accum_v, &mut state.axis_notches[0], [4u8, 5])
+                 }
+                 WL_POINTER_AXIS_HORIZONTAL_SCROLL => {
+-                    state.axis_accum_h += value;
+-                    let step = 10.0;
+-                    let n = (state.axis_accum_h / step).trunc() as i32;
+-                    if n != 0 {
+-                        state.axis_accum_h -= f64::from(n) * step;
+-                        (if n < 0 { 6u8 } else { 7u8 }, n.unsigned_abs().min(8))
+-                    } else {
+-                        (0, 0)
+-                    }
++                    (&mut state.axis_accum_h, &mut state.axis_notches[1], [6u8, 7])
++                }
++                _ => return 0,
++            };
++            // The length of a notch differs between compositors, so a wheel counts its notches.
++            let n = match std::mem::take(notches) {
++                0 => {
++                    *accum += value;
++                    let n = (*accum / SCROLL_STEP).trunc();
++                    *accum -= n * SCROLL_STEP;
++                    n as i32
++                }
++                notches => {
++                    *accum = 0.0;
++                    notches
+                 }
+-                _ => (0, 0),
+             };
+-            if btn != 0 && steps > 0 {
++            let btn = if n < 0 { back } else { forward };
++            let steps = n.unsigned_abs().min(MAX_SCROLL_STEPS);
++            if steps > 0 {
+                 if let Some(surface_win) = state.pointer_surface_win {
+                     let scale = state
+                         .windows
+@@ -2778,6 +3132,20 @@
+                 }
+             }
+         }
++        5 => state.axis_notches = [0; 2],
++        7 => {
++            // axis_stop(time, axis): what a finger left over does not count for the next one.
++            state.axis_accum_v = 0.0;
++            state.axis_accum_h = 0.0;
++        }
++        8 => {
++            // axis_discrete(axis, discrete) comes before the axis event of the same notch.
++            let axis = unsafe { (*args.add(0)).u };
++            let notches = unsafe { (*args.add(1)).i };
++            if let Some(slot) = state.axis_notches.get_mut(axis as usize) {
++                *slot = notches;
++            }
++        }
+         _ => {}
+     }
+     0
+@@ -2871,6 +3239,7 @@
              let pressed = unsafe { (*args.add(3)).u } == WL_KEYBOARD_KEY_STATE_PRESSED;
              state.last_input_serial = serial;
              state.last_time_ms = time_ms;
@@ -2365,7 +3240,7 @@
              let x11_keycode = (evdev_key.saturating_add(8)).min(255) as u8;
              if let Some(focus_win) = state.keyboard_grab_win.or(state.keyboard_focus_win).or(state.pointer_surface_win) {
                  let mods = state.current_modifiers();
-@@ -3174,6 +3475,9 @@
+@@ -3174,6 +3543,9 @@
              if !s.keyboard.is_null() {
                  s.wl.call_destroy(s.keyboard, 0);
              }
@@ -2375,7 +3250,7 @@
              if !s.decoration_mgr.is_null() {
                  s.wl.call_destroy(s.decoration_mgr, 0);
              }
-@@ -3222,6 +3526,7 @@
+@@ -3222,6 +3594,7 @@
              display,
              registry: ptr::null_mut(),
              compositor: ptr::null_mut(),
@@ -2383,7 +3258,7 @@
              shm: ptr::null_mut(),
              seat: ptr::null_mut(),
              pointer: ptr::null_mut(),
-@@ -3269,6 +3574,7 @@
+@@ -3269,15 +3642,19 @@
              keyboard_focus_win: None,
              keyboard_grab_win: None,
              pointer_grab_win: None,
@@ -2391,7 +3266,10 @@
              active_cursor_id: None,
              axis_accum_v: 0.0,
              axis_accum_h: 0.0,
-@@ -3278,6 +3584,8 @@
++            axis_notches: [0; 2],
+             offers: HashMap::new(),
+             selection_offer: None,
+             pending_events: VecDeque::new(),
              surfaces,
              clipboard,
              output_watch: None,
@@ -2400,7 +3278,15 @@
          });
          state.seed_predefined_atoms();
  
-@@ -3431,6 +3739,9 @@
+@@ -3296,6 +3673,7 @@
+                 },
+                 events: X11EventMask::from_bits(0).expect("empty event mask"),
+                 input_only: false,
++                pass_through: false,
+                 override_redirect: false,
+                 menu: false,
+                 alpha: false,
+@@ -3431,6 +3809,9 @@
              if let Some(role) = &mut entry.role {
                  if entry.mapped && role.configured && !state.surfaces.is_gpu_bound(id) {
                      let _ = role.shm.retry_pending(&state.wl, state.shm, role.wl_surface, role.scale);
@@ -2410,7 +3296,15 @@
                  }
              }
          }
-@@ -3660,6 +3971,11 @@
+@@ -3477,6 +3858,7 @@
+             geometry,
+             events,
+             input_only,
++            pass_through: false,
+             override_redirect,
+             menu: false,
+             alpha,
+@@ -3660,6 +4042,11 @@
                      let state_ptr: *mut WaylandState = &mut *self.state;
                      self.state.make_layer_role(window.id(), state_ptr);
                  }
@@ -2422,7 +3316,7 @@
                  let parent = match operation {
                      Replace { name, data, .. } if name.as_bytes() == b"WM_TRANSIENT_FOR" => {
                          Some(data.encoded().try_into().ok().map(u32::from_le_bytes))
-@@ -3799,6 +4115,7 @@
+@@ -3799,6 +4186,7 @@
                          .and_then(|e| e.role.as_ref())
                          .is_some_and(|r| r.layer_parent.is_some() && !r.configured && !r.grabbed)
                  {
@@ -2430,7 +3324,7 @@
                      self.state.grab_keyboard(id);
                      let (seat, serial) = (self.state.seat, self.state.last_input_serial);
                      if let Some(role) = self.state.windows.get_mut(&id)
-@@ -3836,6 +4153,7 @@
+@@ -3836,6 +4224,7 @@
                  }
                  if !needs_commit.is_null() {
                      self.state.apply_surface_scale_and_geometry(id, was_configured);
@@ -2438,15 +3332,29 @@
                      unsafe {
                          // Initial empty commit triggers compositor's xdg_surface.configure!
                          self.state.wl.call(needs_commit, 6, &mut []);
-@@ -3887,6 +4205,7 @@
+@@ -3878,15 +4267,21 @@
+                 let id = window.id();
+                 let mut sync_surface = false;
+                 let mut set_geom = false;
++                let mut moved = false;
+                 if let Some(entry) = self.state.windows.get_mut(&id) {
++                    moved = entry.geometry != geometry;
+                     entry.geometry = geometry;
+                     if let Some(role) = entry.role.as_ref() {
+                         sync_surface = true;
+                         set_geom = role.configured;
+                     }
                  }
++                if moved {
++                    self.state.place_popup(id);
++                }
                  if sync_surface {
                      self.state.apply_surface_scale_and_geometry(id, set_geom);
 +                    self.state.sync_shadow(id);
                      self.state.commit_layer(id);
                  }
                  Ok(R::Configured(self.state.next_request(12)))
-@@ -4351,7 +4670,9 @@
+@@ -4351,7 +4746,9 @@
                      .ok_or(X11Error::Invalid("unknown Wayland ancestor"))?;
                  let win_w = u32::from(entry.geometry.width).max(1);
                  let win_h = u32::from(entry.geometry.height).max(1);
@@ -2457,18 +3365,32 @@
                  let role = entry
                      .role
                      .as_mut()
-@@ -4714,6 +5035,10 @@
+@@ -4714,6 +5111,24 @@
                      });
                  Ok(N::Property(reply))
              }
-+            X11NativeDesktopOperation::ShapeSet { window, .. } => {
++            X11NativeDesktopOperation::ChildShapes {
++                window,
++                kind: X11ShapeKind::Input,
++                merge: false,
++                ..
++            } => {
++                if let Some(entry) = self.state.windows.get_mut(&window.id()) {
++                    entry.pass_through = true;
++                }
++                Ok(N::Done)
++            }
++            X11NativeDesktopOperation::ShapeSet { window, kind, .. } => {
++                if let Some(entry) = self.state.windows.get_mut(&window.id()) {
++                    entry.pass_through &= kind != X11ShapeKind::Input;
++                }
 +                self.state.sync_shadow(window.id());
 +                Ok(N::Done)
 +            }
              X11NativeDesktopOperation::Version(_) => Ok(N::Version(None)),
              X11NativeDesktopOperation::StoreClipboard { .. } => Ok(N::ClipboardStore(false)),
              _ => Ok(N::Done),
-@@ -4736,16 +5061,20 @@
+@@ -4736,16 +5151,20 @@
                  Ok(C::Done)
              }
              X11CoreWindowOperation::Unmap => {
@@ -2490,7 +3412,7 @@
                              unsafe {
                                  // Detach buffer + commit hides the Wayland surface.
                                  let mut a = [
-@@ -4759,6 +5088,13 @@
+@@ -4759,6 +5178,13 @@
                          }
                      }
                  }
@@ -2504,7 +3426,7 @@
                  Ok(C::Sent(self.state.next_request(10)))
              }
              X11CoreWindowOperation::Move { x, y } => {
-@@ -4781,6 +5117,7 @@
+@@ -4781,6 +5207,7 @@
                  }
                  if sync_surface {
                      self.state.apply_surface_scale_and_geometry(id, set_geom);
@@ -2512,7 +3434,7 @@
                  }
                  Ok(C::Sent(self.state.next_request(12)))
              }
-@@ -4803,6 +5140,22 @@
+@@ -4803,6 +5230,22 @@
                  }
                  Ok(C::Sent(self.state.next_request(7)))
              }
@@ -2904,7 +3826,16 @@
              });
              return Ok(());
          }
-@@ -2647,10 +2685,9 @@
+@@ -2613,6 +2651,8 @@
+             crate::surface::RgbaPixel::TRANSPARENT
+         };
+         let has_border = bw > 0.0 && border.alpha != 0;
++        // The background also lies under a border that cannot be seen.
++        let bw = if has_border { bw } else { 0.0 };
+         let has_bg = bg.alpha != 0;
+         if !has_bg && !has_border {
+             return Ok(true);
+@@ -2647,10 +2687,9 @@
      ) -> Result<usize, WidgetError> {
          let opacity = self.checked_opacity()?;
          // A translated native child has a sample clip even when every
@@ -2918,7 +3849,7 @@
          if self.basis.is_some() || (self.sample_clip.is_some() && !aligned) {
              let source =
                  crate::color::ProfiledColor::from_pixel(color, crate::color::RgbProfile::Srgb);
-@@ -2825,7 +2862,7 @@
+@@ -2825,7 +2864,7 @@
      transform: VectorTransform,
      profile: crate::color::RgbProfile,
      window: Option<crate::X11Window>,
@@ -2927,7 +3858,7 @@
      handled: bool,
  }
  
-@@ -3202,16 +3239,56 @@
+@@ -3202,16 +3241,56 @@
                  ..context.clone()
              });
          }
@@ -2988,7 +3919,7 @@
                      let mut out = Vec::with_capacity(clip.width() as usize * clip.height() as usize);
                      for row in 0..source.height() {
                          let y = source.y() as u32 + row;
-@@ -3231,7 +3308,7 @@
+@@ -3231,7 +3310,7 @@
                          clip,
                          src_w: clip.width(),
                          src_h: clip.height(),
@@ -2997,7 +3928,7 @@
                      });
                  } else {
                      context
-@@ -3286,17 +3363,22 @@
+@@ -3286,17 +3365,22 @@
              gpu_list: None,
              ..context.clone()
          })?;
@@ -3023,7 +3954,7 @@
                  handled,
              })));
          }
-@@ -3761,7 +3843,11 @@
+@@ -3761,7 +3845,11 @@
              GdkFramePhase::Update => self.dispatch_frame_ticks(clock, &tree),
              GdkFramePhase::Layout => {
                  let _styles = WidgetFrameStyleScope::enter(&tree);

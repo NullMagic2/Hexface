@@ -20,8 +20,8 @@ use hex_toolkit::{CheckButton, Entry, SpinButton};
 use std::collections::BTreeSet;
 use std::time::SystemTime;
 
+use crate::session_host::window_kit::{CONTROL_MASK, KEY_ESCAPE as ESCAPE, MIDDLE_BUTTON};
 const CUSTOM_STYLE_PRIORITY: u32 = STYLE_PRIORITY + 1;
-const MIDDLE_BUTTON: u32 = 2;
 const DRAG_LIMIT_MS: u64 = 30_000;
 
 #[derive(Clone)]
@@ -142,7 +142,10 @@ impl ItembarView {
             } else if item.packing.expand {
                 return Ok(None);
             } else {
-                let w = self.objects[&item.id]
+                let Some(object) = self.objects.get(&item.id) else {
+                    continue;
+                };
+                let w = object
                     .widget_state()
                     .get_preferred_width()?
                     .natural
@@ -181,7 +184,7 @@ impl ItembarView {
     }
 
     pub(super) fn status(&self) -> serde_json::Value {
-        serde_json::json!({"items":self.rendered.iter().map(|i|{let widget=self.objects.get(&i.id).unwrap().widget_state();let b=widget.allocation();serde_json::json!({"id":i.id.key(),"sensitive":widget.is_sensitive(),"bounds":[b.x,b.y,b.width,b.height],"physical_bounds":self.rendered_bounds.iter().find(|r|r.id==i.id).map(|r|[r.bounds.x(),r.bounds.y(),i64::from(r.bounds.width()),i64::from(r.bounds.height())]),"expand":i.packing.expand,"row_span":i.packing.row_span})}).collect::<Vec<_>>(),"appearance":self.look.as_ref().map(|look|serde_json::json!({"requested":look.appearance.value(),"effective_opacity":look.effective_opacity,"note":look.note}))})
+        serde_json::json!({"items":self.rendered.iter().filter_map(|i|{let widget=self.objects.get(&i.id)?.widget_state();let b=widget.allocation();Some(serde_json::json!({"id":i.id.key(),"sensitive":widget.is_sensitive(),"bounds":[b.x,b.y,b.width,b.height],"physical_bounds":self.rendered_bounds.iter().find(|r|r.id==i.id).map(|r|[r.bounds.x(),r.bounds.y(),i64::from(r.bounds.width()),i64::from(r.bounds.height())]),"expand":i.packing.expand,"row_span":i.packing.row_span}))}).collect::<Vec<_>>(),"appearance":self.look.as_ref().map(|look|serde_json::json!({"requested":look.appearance.value(),"effective_opacity":look.effective_opacity,"note":look.note}))})
     }
 
     pub(super) fn refresh(
@@ -219,6 +222,7 @@ impl ItembarView {
             .filter(|p| match &p.settings {
                 PluginSettings::Clock(_)
                 | PluginSettings::Notifications
+                | PluginSettings::Mixer
                 | PluginSettings::Tray(_)
                 | PluginSettings::Directory(_)
                 | PluginSettings::Windows(_) => true,
@@ -253,17 +257,7 @@ impl ItembarView {
         let mut retired = Vec::new();
         let fresh_launchers = launcher_box.snapshot().children;
         if !fresh_launchers.is_empty() {
-            for key in self
-                .objects
-                .keys()
-                .filter(|key| matches!(key, PanelItemId::Launcher(_)))
-                .cloned()
-                .collect::<Vec<_>>()
-            {
-                if let Some(old) = self.objects.remove(&key) {
-                    retired.push(old);
-                }
-            }
+            let mut prepared = Vec::with_capacity(fresh_launchers.len());
             for child in fresh_launchers {
                 let index = child
                     .widget
@@ -275,9 +269,23 @@ impl ItembarView {
                     .launchers
                     .get(index)
                     .ok_or("launcher binding changed")?;
+                prepared.push((binding.id, child));
+            }
+            for key in self
+                .objects
+                .keys()
+                .filter(|key| matches!(key, PanelItemId::Launcher(_)))
+                .cloned()
+                .collect::<Vec<_>>()
+            {
+                if let Some(old) = self.objects.remove(&key) {
+                    retired.push(old);
+                }
+            }
+            for (binding_id, child) in prepared {
                 launcher_box.remove(child.id)?;
                 self.objects
-                    .insert(PanelItemId::Launcher(binding.id), child.object);
+                    .insert(PanelItemId::Launcher(binding_id), child.object);
             }
             changed = true;
         }
@@ -342,10 +350,26 @@ impl ItembarView {
             if let Some(grip) = &self.grip {
                 grip.remove_from_parent()?;
             }
-            let cells = pack_items(&rendered, layout.rows)?;
+            // The grip and the keyboard switcher stand before the modules at the end.
+            let module = |item: &PanelItem| {
+                matches!(
+                    item.id,
+                    PanelItemId::Plugin(_) | PanelItemId::Builtin(BuiltinItem::PowerIndicator)
+                )
+            };
+            let first = rendered.iter().rposition(|item| !module(item));
+            let (items, modules) = rendered.split_at(first.map_or(0, |index| index + 1));
+            let mut cells = pack_items(items, layout.rows)?;
+            let edge = cells.iter().map(|c| c.major + 1).max().unwrap_or(0);
+            cells.extend(pack_items(modules, layout.rows)?.into_iter().map(|cell| {
+                let major = cell.major + edge + 1;
+                ItemCell { major, ..cell }
+            }));
             let horizontal = layout.mode.horizontal();
             for (item, cell) in rendered.iter().zip(&cells) {
-                let object = self.objects.get(&item.id).unwrap();
+                let Some(object) = self.objects.get(&item.id) else {
+                    continue;
+                };
                 let widget = object.widget_state();
                 widget.set_expand(
                     WidgetLayoutAxis::Horizontal,
@@ -409,7 +433,7 @@ impl ItembarView {
                     } else {
                         height
                     },
-                )?;
+                );
                 let attachment = if horizontal {
                     GridAttachment::new(cell.major as i32, cell.cross as i32, 1, cell.span)?
                 } else {
@@ -419,21 +443,25 @@ impl ItembarView {
                 widget.show()?;
             }
             if let Some(grip) = &self.grip {
-                let end = cells.iter().map(|c| c.major + 1).max().unwrap_or(0);
                 grid.attach_object(
                     grip.clone(),
                     if horizontal {
-                        GridAttachment::new(end as i32, 0, 1, layout.rows)?
+                        GridAttachment::new(edge as i32, 0, 1, layout.rows)?
                     } else {
-                        GridAttachment::new(0, end as i32, layout.rows, 1)?
+                        GridAttachment::new(0, edge as i32, layout.rows, 1)?
                     },
                 )?;
                 grip.widget_state().show()?;
             }
             self.rendered = rendered;
         }
+        self.rendered
+            .retain(|item| self.objects.contains_key(&item.id));
         for item in &self.rendered {
-            let widget = self.objects[&item.id].widget_state();
+            let Some(object) = self.objects.get(&item.id) else {
+                continue;
+            };
+            let widget = object.widget_state();
             if self
                 .hooked
                 .get(&item.id)
@@ -448,7 +476,10 @@ impl ItembarView {
             .retain(|id, _| self.objects.contains_key(id));
         let mut bounds = Vec::new();
         for item in &self.rendered {
-            let widget = self.objects[&item.id].widget_state();
+            let Some(object) = self.objects.get(&item.id) else {
+                continue;
+            };
+            let widget = object.widget_state();
             let allocation = widget.allocation();
             if allocation.width <= 0 || allocation.height <= 0 {
                 continue;
@@ -497,10 +528,10 @@ impl ItembarView {
     ) -> Result<()> {
         let class = format!("hexface-panel-{}", source.id);
         let child = window.child().ok_or("panel viewport disappeared")?;
-        child
-            .widget_state()
-            .get_style_context()?
-            .add_class(&class)?;
+        let child_style = child.widget_state().get_style_context()?;
+        if !child_style.has_class(&class) {
+            child_style.add_class(&class)?;
+        }
         let stamp = appearance
             .image
             .as_ref()
@@ -539,38 +570,48 @@ impl ItembarView {
                 });
             }
         }
-        let pointer = app.customization_pointer();
-        let inside = pointer.is_some_and(|(x, y)| {
-            x >= placement.bounds.x()
-                && x < placement.bounds.right()
-                && y >= placement.bounds.y()
-                && y < placement.bounds.bottom()
-        });
         let composited = app.customization.borrow().composited;
+        let inside = if !app.display.is_wayland()
+            && composited
+            && appearance.enter_opacity != appearance.leave_opacity
+        {
+            app.customization_pointer().is_some_and(|(x, y)| {
+                x >= placement.bounds.x()
+                    && x < placement.bounds.right()
+                    && y >= placement.bounds.y()
+                    && y < placement.bounds.bottom()
+            })
+        } else {
+            false
+        };
         let effective = appearance.effective_opacity(inside, composited);
-        if self.look.as_ref().unwrap().effective_opacity != effective {
-            let native = window
-                .widget()
-                .get_window()
-                .ok_or("panel window disappeared")?;
-            let peer = match app.panel_x11(X11DesktopOperation::PeerWindow {
-                id: native.native_window().id(),
-            })? {
-                X11DesktopResult::PeerWindow(peer) => peer,
-                _ => return Err("missing panel peer".into()),
-            };
-            let property = app.task_atom(b"_NET_WM_WINDOW_OPACITY")?;
-            let cardinal = app.task_atom(b"CARDINAL")?;
-            let opacity = ((u64::from(u32::MAX) * u64::from(effective)) / 100) as u32;
-            app.panel_x11(X11DesktopOperation::Native(
-                X11NativeDesktopOperation::PeerPropertyChange {
-                    window: peer,
-                    property,
-                    property_type: cardinal,
-                    data: X11PropertyData::from_words(vec![opacity])?,
-                },
-            ))?;
-            self.look.as_mut().unwrap().effective_opacity = effective;
+        if let Some(look) = self.look.as_mut()
+            && look.effective_opacity != effective
+        {
+            if !app.display.is_wayland() {
+                let native = window
+                    .widget()
+                    .get_window()
+                    .ok_or("panel window disappeared")?;
+                let peer = match app.panel_x11(X11DesktopOperation::PeerWindow {
+                    id: native.native_window().id(),
+                })? {
+                    X11DesktopResult::PeerWindow(peer) => peer,
+                    _ => return Err("missing panel peer".into()),
+                };
+                let property = app.task_atom(b"_NET_WM_WINDOW_OPACITY")?;
+                let cardinal = app.task_atom(b"CARDINAL")?;
+                let opacity = ((u64::from(u32::MAX) * u64::from(effective)) / 100) as u32;
+                app.panel_x11(X11DesktopOperation::Native(
+                    X11NativeDesktopOperation::PeerPropertyChange {
+                        window: peer,
+                        property,
+                        property_type: cardinal,
+                        data: X11PropertyData::from_words(vec![opacity])?,
+                    },
+                ))?;
+            }
+            look.effective_opacity = effective;
         }
         Ok(())
     }
@@ -981,7 +1022,6 @@ impl App {
                 return false;
             }
             // Plain middle-click belongs to Show Desktop; Ctrl+middle-drag retains item moves.
-            const CONTROL_MASK: u32 = 1 << 2;
             if id == PanelItemId::Builtin(BuiltinItem::ShowDesktop)
                 && !event
                     .event
@@ -1066,7 +1106,6 @@ impl App {
         let weak = Rc::downgrade(self);
         let grip = widget.clone();
         widget.connect_specific_event(WidgetEventKind::KeyPress, move |event| {
-            const ESCAPE: u32 = 0xff1b;
             if event.event.get_keyval() == Some(ESCAPE) {
                 if let Some(app) = weak.upgrade() {
                     app.cancel_item_drag();

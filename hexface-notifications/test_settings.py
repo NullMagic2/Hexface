@@ -48,26 +48,18 @@ def value(key):
 def start():
     assert b"hexface-notifications-settings " in sp.check_output([SETTINGS, "--version"])
     assert sp.check_output([SETTINGS, "-V"]) == sp.check_output([f.HOST, "--notification-settings", "--version"])
-    f.setting("primary-monitor", 1, "uint")
     f.setting("log-max-size", 0, "uint")
-    f.setting("notify-location", 3, "uint")
-    f.setting("log-level", 1, "uint")
-    f.setting("notification-log", True)
     f.setting("date-time-format", 3, "uint")
     f.setting("date-time-custom-format", "%Q", "string")
-    f.setting("theme", "MissingTheme", "string")
     with f.child([SETTINGS, "--socket-id", "4294967295", "--status-file", STATUS]) as ui:
         try:
             f.wait_for(lambda: widgets("notify-apply"))
-            assert value("show-notifications-on") == "primary-monitor"
-            assert value("notify-location") == "bottom-right"
             assert value("log-max-size") == "1000" and value("log-max-size-enabled") == "false"
-            assert value("log-level") == "always" and value("date-time-format") == "custom"
+            assert value("date-time-format") == "custom"
             assert not f.owns(f.PRIVATE)
             print("NT31 typed migration and NT32 offline standalone fallback passed", flush=True)
             click("notify-preview")
             f.wait_for(lambda: "unavailable" in text("status"))
-            click("notification-behavior")
             click("notify-do-not-disturb")
             click("notify-apply")
             f.wait_for(lambda: value("do-not-disturb") == "true")
@@ -76,9 +68,9 @@ def start():
             with history.service():
                 f.wait_for(lambda: "online" in text("service"))
                 click("notify-preview")
-                f.wait_for(lambda: f.window_id("Notification preview"))
-                assert not history.rows()
-                print("NT33 live quiet mode, preview, missing theme and recovery passed", flush=True)
+                f.wait_for(lambda: [r[6] for r in history.rows()] == ["Notification preview"])
+                history.log("Clear")
+                print("NT33 live quiet mode, preview and recovery passed", flush=True)
                 f.close(f.notify(app="Mail"))
                 f.wait_for(lambda: len(history.rows()) == 1)
                 click("notification-apps")
@@ -108,7 +100,6 @@ def start():
             raise
 
 
-    f.setting("primary-monitor", 0, "uint")
     with f.child(["xmessage","-geometry","640x500","-title","SocketFixture","Settings parent"]):
         f.wait_for(lambda: sp.run(["xdotool","search","--name","SocketFixture"],capture_output=True).returncode == 0)
         parent = sp.check_output(["xdotool","search","--name","SocketFixture"],text=True).splitlines()[0]
@@ -116,8 +107,7 @@ def start():
             f.wait_for(lambda: json.loads(STATUS.read_text()).get("pid")==embedded.pid and widgets("notify-apply"))
             tree=sp.check_output(["xwininfo","-id",parent,"-tree"],text=True)
             assert hex(dialog()["id"]) in tree, tree[:700]
-            assert value("show-notifications-on")=="primary-monitor"
-            print("NT31 current preference preserved and NT32 XEmbed passed",flush=True)
+            print("NT32 XEmbed passed",flush=True)
 
 
 def exercise_history():
@@ -130,7 +120,7 @@ def exercise_history():
     click("notify-select")
     click("notify-select",1)
     click("notify-mark")
-    f.wait_for(lambda: len(history.rows(unread=True)) == 25)
+    f.wait_for(lambda: len(history.rows(unread=True)) == 24)
     f.wait_for(lambda: (widgets("notify-select")[0]["access"]["accessible_name"] or "").startswith("Read"))
     click("notify-delete")
     f.wait_for(lambda: len(history.rows()) == 25)

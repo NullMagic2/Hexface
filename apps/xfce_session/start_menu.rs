@@ -4,13 +4,15 @@ use super::*;
 use crate::Entry;
 use crate::fixed::Fixed;
 use crate::gdk_event::{GdkEventMask as Mask, GdkScrollDirection as Scroll};
-use crate::geometry::{PixelDimensions, PixelRect};
+use crate::geometry::{GdkRectangle, PixelDimensions, PixelRect};
 use crate::panel_applications::{ApplicationsSettings, MenuInventory, MenuNode};
 use crate::widget::{WidgetEventKind as Event, WidgetState};
 use std::rc::Weak;
 use std::time::Instant;
 #[path = "start_glass.rs"]
 mod glass;
+use glass::Tail;
+pub(super) use glass::back_with_card;
 #[path = "start_preferences.rs"]
 mod preferences;
 #[path = "start_session.rs"]
@@ -54,14 +56,20 @@ impl Host {
             v.dismiss();
         }
     }
-    pub(super) fn reposition(&self, app: &App, p: &PanelPlacement, edge: PanelEdge) -> Result<()> {
+    pub(super) fn reposition(
+        &self,
+        app: &App,
+        p: &PanelPlacement,
+        edge: PanelEdge,
+        button: Option<PixelRect>,
+    ) -> Result<()> {
         let Some(view) = self.popup.borrow().clone() else {
             return Ok(());
         };
         if !view.window.widget().get_mapped() {
             return Ok(());
         }
-        let Some(layout) = Layout::for_panel(p, edge)? else {
+        let Some(layout) = Layout::for_panel(p, edge, button)? else {
             self.close();
             return Ok(());
         };
@@ -88,7 +96,7 @@ impl Host {
         if policy.icons
             && policy.custom_file.is_none()
             && let Some(p) = placement
-            && let Ok(Some(layout)) = Layout::for_panel(p, edge)
+            && let Ok(Some(layout)) = Layout::for_panel(p, edge, None)
         {
             let side = layout.icon_size() as u32;
             let physical = p.scale.snap_edge(i64::from(side)).unwrap_or(side.into()) as u32;
@@ -144,7 +152,7 @@ impl OutputSurfaces {
         .max(PANEL_START_INSET);
         let grid = self.panel_grid.widget();
         if grid.layout_properties().margins().left != left {
-            grid.set_margin_left(left)?;
+            grid.set_margin_left(left);
             app.task_layout_changed.set(true);
         }
         Ok(())
@@ -156,8 +164,10 @@ impl App {
         key: &str,
         pointer: bool,
     ) -> Result<bool> {
-        let (host, placement, edge, menu, button) = {
-            let surfaces = self.surfaces.borrow();
+        let (host, placement, edge, menu, bounds, button) = {
+            let Ok(surfaces) = self.surfaces.try_borrow() else {
+                return Ok(false);
+            };
             let Some(s) = surfaces.get(key) else {
                 return Ok(false);
             };
@@ -170,6 +180,7 @@ impl App {
                 p.clone(),
                 l.edge,
                 m,
+                s.button_bounds(&b),
                 b,
             )
         };
@@ -179,7 +190,8 @@ impl App {
         }
         host.close();
         let Some(layout) =
-            Layout::for_panel(&placement, edge)?.filter(|_| host.policy.custom_file.is_none())
+            Layout::for_panel(&placement, edge, bounds)?
+                .filter(|_| host.policy.custom_file.is_none())
         else {
             if pointer {
                 menu.popup(None, None, None, 0, 0)?
@@ -207,6 +219,57 @@ impl App {
     }
 }
 
+/// Physical bounds and logical size of a popup beside the panel, up to the given logical size.
+/// It is centred on the button along the panel, as far as the screen allows.
+pub(super) fn beside_panel(
+    p: &PanelPlacement,
+    edge: PanelEdge,
+    button: Option<PixelRect>,
+    most: (i32, i32),
+) -> Result<Option<(PixelRect, (i32, i32))>> {
+    let b = p.bounds;
+    let r = p.region;
+
+    let gap = p.scale.snap_edge(GAP.into())?;
+    let (mut l, mut t, mut right, mut bottom) =
+        (r.x() + gap, r.y() + gap, r.right() - gap, r.bottom() - gap);
+    match edge {
+        PanelEdge::Top => t = b.bottom() + gap,
+        PanelEdge::Bottom => bottom = b.y() - gap,
+        PanelEdge::Left => l = b.right() + gap,
+        PanelEdge::Right => right = b.x() - gap,
+        PanelEdge::Floating => {
+            if b.y() - t > bottom - b.bottom() {
+                bottom = b.y() - gap
+            } else {
+                t = b.bottom() + gap
+            }
+        }
+    }
+    let w = (p.scale.unscale_edge(right - l)? as i32).min(most.0);
+    let h = (p.scale.unscale_edge(bottom - t)? as i32).min(most.1);
+    if w < 1 || h < 1 {
+        return Ok(None);
+    }
+    let pw = p.scale.snap_edge(w.into())?;
+    let ph = p.scale.snap_edge(h.into())?;
+    let (across, along) = button.map_or(((l + right) / 2, (t + bottom) / 2), |b| {
+        ((b.x() + b.right()) / 2, (b.y() + b.bottom()) / 2)
+    });
+    let x = match edge {
+        PanelEdge::Left => l,
+        PanelEdge::Right => right - pw,
+        _ => (across - pw / 2).clamp(l, right - pw),
+    };
+    let y = match edge {
+        PanelEdge::Top => t,
+        PanelEdge::Floating if t > b.y() => t,
+        PanelEdge::Left | PanelEdge::Right => (along - ph / 2).clamp(t, bottom - ph),
+        _ => bottom - ph,
+    };
+    Ok(Some((PixelRect::new(x, y, pw as u32, ph as u32)?, (w, h))))
+}
+
 #[derive(Clone, Copy)]
 struct Layout {
     bounds: PixelRect,
@@ -218,48 +281,22 @@ struct Layout {
     cols: usize,
 }
 impl Layout {
-    fn for_panel(p: &PanelPlacement, edge: PanelEdge) -> Result<Option<Self>> {
-        let b = p.bounds;
-        let r = p.region;
-
-        let gap = p.scale.snap_edge(GAP.into())?;
-        let (mut l, mut t, mut right, mut bottom) =
-            (r.x() + gap, r.y() + gap, r.right() - gap, r.bottom() - gap);
-        match edge {
-            PanelEdge::Top => t = b.bottom() + gap,
-            PanelEdge::Bottom => bottom = b.y() - gap,
-            PanelEdge::Left => l = b.right() + gap,
-            PanelEdge::Right => right = b.x() - gap,
-            PanelEdge::Floating => {
-                if b.y() - t > bottom - b.bottom() {
-                    bottom = b.y() - gap
-                } else {
-                    t = b.bottom() + gap
-                }
-            }
-        }
-        let w = (p.scale.unscale_edge(right - l)? as i32).min(742);
-        let h = (p.scale.unscale_edge(bottom - t)? as i32).min(578);
+    fn for_panel(
+        p: &PanelPlacement,
+        edge: PanelEdge,
+        button: Option<PixelRect>,
+    ) -> Result<Option<Self>> {
+        let Some((bounds, (w, h))) = beside_panel(p, edge, button, (742, 578))? else {
+            return Ok(None);
+        };
         if w < 520 || h < 368 {
             return Ok(None);
         }
-        let pw = p.scale.snap_edge(w.into())?;
-        let ph = p.scale.snap_edge(h.into())?;
-        let x = match edge {
-            PanelEdge::Left => l,
-            PanelEdge::Right => right - pw,
-            _ => (l + right - pw) / 2,
-        };
-        let y = match edge {
-            PanelEdge::Top => t,
-            PanelEdge::Left | PanelEdge::Right => (t + bottom - ph) / 2,
-            _ => bottom - ph,
-        };
         let pad = if w < 650 { 12 } else { 27 };
         let cols = ((w - 2 * pad) / 102).min(6) as usize;
         let rows = ((h - 244) / 88).clamp(1, 3) as usize;
         Ok(Some(Self {
-            bounds: PixelRect::new(x, y, pw as u32, ph as u32)?,
+            bounds,
             w,
             h,
             pad,
@@ -691,7 +728,7 @@ impl View {
         // titlebar shape would reset it to a rectangle during allocation.
         glass::cut_corners(&window, app)?;
         prefer_large_image_renderer(&window, layout.bounds.width(), layout.bounds.height());
-        window.set_default_size(layout.w, layout.h)?;
+        window.set_default_size(layout.w, layout.h);
         let controls_layout = RefCell::new(Vec::new());
         let put = |slot, child: OwnedWidget| -> Result<()> {
             let id = root.put(&child, 0, 0)?;
@@ -755,7 +792,7 @@ impl View {
                 icons.clone(),
             )?;
             let label = Label::new("");
-            label.set_max_width_chars(12)?;
+            label.set_max_width_chars(12);
             add(&body, OwnedWidget::new(image.clone()), true)?;
             add(&body, OwnedWidget::new(label.clone()), false)?;
             body.widget()
@@ -763,7 +800,7 @@ impl View {
                     top: 4,
                     bottom: 8,
                     ..Default::default()
-                })?;
+                });
             // A hover changes the button chrome, not its icon and caption.
             body.widget().set_retain_drawing(true)?;
             b.set_child(Some(&OwnedWidget::new(body)))?;
@@ -794,7 +831,7 @@ impl View {
         settings_access::name(&account.widget(), "Account settings")?;
         put(Slot::Account, OwnedWidget::new(account.clone()))?;
         let user = Label::new(name.chars().take(12).collect::<String>());
-        user.set_xalign(0.)?;
+        user.set_xalign(0.);
         put(Slot::User, OwnedWidget::new(user))?;
         let more = Button::new("");
         put(Slot::Page, OwnedWidget::new(more.clone()))?;
@@ -883,13 +920,13 @@ impl View {
     fn arrange(&self, layout: Layout) -> Result<()> {
         for (slot, id, widget) in self.controls_layout.borrow().iter() {
             let (x, y, w, h) = slot.rect(layout);
-            widget.set_size_request(w, h)?;
+            widget.set_size_request(w, h);
             self.root.move_child(*id, x, y)?;
         }
         let (_, _, w, h) = layout.tile(0, layout.capacity());
         for tile in &self.tiles {
             tile.icon.set_pixel_size(layout.icon_size())?;
-            tile.button.widget().set_size_request(w, h)?;
+            tile.button.widget().set_size_request(w, h);
         }
         Ok(())
     }
@@ -932,7 +969,7 @@ impl View {
             NATIVE_TIMEOUT,
         )??;
         if !app.display.is_wayland() {
-            clip_corners(&self.window, app, p, layout.bounds)?;
+            clip_corners(&self.window, app, p, layout.bounds, None)?;
         }
         widget.queue_resize()?;
         widget.queue_draw()?;
@@ -974,9 +1011,9 @@ impl View {
         }
         self.filter()?;
         self.paint_tabs()?;
-        show_popup(&self.window, app, &p, self.layout.get().bounds)?;
+        show_popup(&self.window, app, &p, self.layout.get().bounds, None)?;
         self.window
-            .set_focus(Some(&OwnedWidget::new(self.tabs[0].clone())))?;
+            .set_focus(Some(&OwnedWidget::new(self.query.clone())))?;
         Ok(())
     }
 
@@ -1141,17 +1178,10 @@ impl View {
     fn paint_tabs(&self) -> Result<()> {
         let searching = !self.query.editable().text().trim().is_empty();
         for (i, b) in self.tabs.iter().enumerate() {
-            let style = b.widget().get_style_context()?;
             let current = !searching
                 && self.position.get().round() as usize == i
                 && self.prefs.borrow().accent != 2;
-            if current != style.has_class("current") {
-                if current {
-                    style.add_class("current")?;
-                } else {
-                    style.remove_class("current");
-                }
-            }
+            window_kit::set_class(b.widget(), "current", current)?;
         }
         let mut pill = self.pill.borrow_mut();
         let old = pill.as_ref().map(|(_, image)| image.widget().allocation());
@@ -1204,6 +1234,34 @@ impl View {
         Ok(())
     }
     fn animate(self: &Rc<Self>) -> Result<()> {
+        if !crate::motion::effective_motion_enabled() {
+            let reflections = crate::effects::current_effect_settings()
+                .effective_reflections()
+                .needs_reflection_pass();
+            let end = self.target_tab() as f32;
+            let next_pos = self.drag_target.get().unwrap_or(end);
+            let next_shine = if reflections && self.hover.get() == Some(self.target_tab()) {
+                0.
+            } else {
+                1.
+            };
+            let next_light = if next_shine == 0. {
+                self.pointer_x.get()
+            } else {
+                self.light_x.get()
+            };
+            let previous = (self.position.get(), self.shine.get(), self.light_x.get());
+            self.position.set(next_pos);
+            self.shine.set(next_shine);
+            self.light_x.set(next_light);
+            self.commit_wheel()?;
+            self.wheel_target.set(None);
+            self.animating.set(false);
+            if previous != (next_pos, next_shine, next_light) {
+                self.paint_tabs()?;
+            }
+            return Ok(());
+        }
         if self.animating.replace(true) {
             return Ok(());
         }
@@ -1221,6 +1279,37 @@ impl View {
                 v.animating.set(false);
                 return false;
             }
+            let motion = crate::motion::current_motion_settings();
+            let reflections = crate::effects::current_effect_settings()
+                .effective_reflections()
+                .needs_reflection_pass();
+            let end = v.target_tab() as f32;
+            let target = if reflections && v.hover.get() == Some(v.target_tab()) {
+                0.
+            } else {
+                1.
+            };
+            if !motion.effective_motion_enabled() {
+                let snapped = v.drag_target.get().unwrap_or(end);
+                let next_light = if target == 0. {
+                    v.pointer_x.get()
+                } else {
+                    v.light_x.get()
+                };
+                let previous = (v.position.get(), v.shine.get(), v.light_x.get());
+                v.position.set(snapped);
+                v.shine.set(target);
+                v.light_x.set(next_light);
+                let _ = v.commit_wheel();
+                v.wheel_target.set(None);
+                if previous != (snapped, target, next_light)
+                    && let Err(e) = v.paint_tabs()
+                {
+                    eprintln!("Start animation: {e}");
+                }
+                v.animating.set(false);
+                return false;
+            }
             let Ok(now) = tick.clock.get_frame_time() else {
                 v.animating.set(false);
                 return false;
@@ -1231,19 +1320,14 @@ impl View {
                 .map_or(0., |prev| (now - prev).clamp(0, 50000) as f32 / 1_000_000.);
             let dt = elapsed.min(0.024);
             let previous = (v.position.get(), v.shine.get(), v.light_x.get());
-            let target = if v.hover.get() == Some(v.target_tab()) {
-                0.
-            } else {
-                1.
-            };
-            let end = v.target_tab() as f32;
             let step = |x: f32, y: f32, rate: f32| x + (y - x).clamp(-dt * rate, dt * rate);
             // Quick illumination, slower release. Smooth pointer motion on
             // the same clock as the sliding tab, even on high-rate mice.
+            let rate_scale = motion.effective_speed_scale();
             v.shine.set(step(
                 v.shine.get(),
                 target,
-                if target == 0. { 8. } else { 4. },
+                (if target == 0. { 8. } else { 4. }) * rate_scale,
             ));
             let x = if target == 0. {
                 v.pointer_x.get()
@@ -1254,7 +1338,7 @@ impl View {
             if delta.abs() < 0.004 || v.shine.get() == 1. {
                 v.light_x.set(x);
             } else {
-                v.light_x.set(x - delta * (-dt * 30.).exp());
+                v.light_x.set(x - delta * (-dt * 30. * rate_scale).exp());
             }
             if v.wheel_target.get().is_none() || v.drag_target.get().is_some() {
                 velocity.set(0.);
@@ -1282,10 +1366,11 @@ impl View {
                     .get()
                     .filter(|(_, dest, _)| *dest == end)
                     .unwrap_or((v.position.get(), end, 0.));
-                let duration = 0.11 + 0.065 * (end - from).abs().sqrt();
+                let base_duration = 0.11 + 0.065 * (end - from).abs().sqrt();
+                let duration = motion.scale_duration_seconds(base_duration).max(1e-4);
                 let elapsed = elapsed + dt;
                 let t = (elapsed / duration).min(1.);
-                let ease = t * t * (3. - 2. * t);
+                let ease = motion.selector_easing.sample(t);
                 v.position.set(if t == 1. {
                     end
                 } else {
@@ -1356,7 +1441,13 @@ impl View {
 #[path = "start_input.rs"]
 mod input;
 
-fn clip_corners(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect) -> Result<()> {
+fn clip_corners(
+    window: &Window,
+    app: &App,
+    p: &PanelPlacement,
+    bounds: PixelRect,
+    tail: Option<Tail>,
+) -> Result<()> {
     use crate::x11::{X11NativeDesktopOperation, X11ShapeKind};
     let native = window
         .widget()
@@ -1364,7 +1455,7 @@ fn clip_corners(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRec
         .ok_or("Start window unavailable")?;
 
     let density = p.scale.numerator() as f32 / p.scale.denominator() as f32;
-    let shape = glass::outline(bounds, density)?;
+    let shape = glass::outline(bounds, density, tail)?;
     app.runtime.context().wait_future(
         app.display
             .native_operation(X11NativeDesktopOperation::ShapeSet {
@@ -1404,18 +1495,17 @@ impl App {
             .find(|s| s.placement.as_ref().is_some_and(|p| p.output == output))?;
         surface.panel.clone()
     }
-
-    pub(in super::super) fn show_panel_popup(
-        &self,
-        window: &Window,
-        placement: &PanelPlacement,
-        bounds: PixelRect,
-    ) -> Result<()> {
-        show_popup(window, self, placement, bounds)
-    }
 }
 
-fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect) -> Result<()> {
+/// Give a popup its place beside the panel before it is shown.
+fn prepare_popup(
+    window: &Window,
+    app: &App,
+    p: &PanelPlacement,
+    bounds: PixelRect,
+    kind: GdkWindowTypeHint,
+    tail: Option<Tail>,
+) -> Result<()> {
     let widget = window.widget();
     widget.realize()?;
     let native = widget.get_window().ok_or("Start window unavailable")?;
@@ -1430,10 +1520,7 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
     } else {
         ctx.wait_future(native.set_override_redirect(true), NATIVE_TIMEOUT)??;
     }
-    ctx.wait_future(
-        native.set_type_hint(GdkWindowTypeHint::PopupMenu),
-        NATIVE_TIMEOUT,
-    )??;
+    ctx.wait_future(native.set_type_hint(kind), NATIVE_TIMEOUT)??;
     ctx.wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;
     ctx.wait_future(
         window
@@ -1443,8 +1530,22 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
         NATIVE_TIMEOUT,
     )??;
     if !app.display.is_wayland() {
-        clip_corners(window, app, p, bounds)?;
+        clip_corners(window, app, p, bounds, tail)?;
     }
+    Ok(())
+}
+
+fn show_popup(
+    window: &Window,
+    app: &App,
+    p: &PanelPlacement,
+    bounds: PixelRect,
+    tail: Option<Tail>,
+) -> Result<()> {
+    prepare_popup(window, app, p, bounds, GdkWindowTypeHint::PopupMenu, tail)?;
+    let widget = window.widget();
+    let native = widget.get_window().ok_or("Start window unavailable")?;
+    let ctx = app.runtime.context();
     // On Wayland, mapping a panel popup acquires exclusive keyboard interactivity
     // immediately inside widget.show(), and compositor popup_done emits
     // mapping_changed(false) (NOT Event::Unmap). Destroying the popup then
@@ -1520,6 +1621,299 @@ fn show_popup(window: &Window, app: &App, p: &PanelPlacement, bounds: PixelRect)
         return Err("Could not acquire Start popup pointer".into());
     }
     Ok(())
+}
+
+/// Where a panel popup belongs: its panel placement, edge, and trigger button bounds.
+#[derive(Clone, Debug)]
+pub(in crate::session_host) struct PanelAnchor {
+    pub placement: PanelPlacement,
+    pub edge: PanelEdge,
+    pub button: Option<PixelRect>,
+}
+
+impl PanelAnchor {
+    pub(super) fn same_panel(&self, other: &Self) -> bool {
+        self.placement == other.placement && self.edge == other.edge
+    }
+}
+
+/// Another popup of the panel with the glass, opacity and rounded corners of Start.
+pub(super) struct Sheet {
+    pub(super) window: Window,
+    glass: Rc<RefCell<Image>>,
+    placement: PanelPlacement,
+    /// The window and the glass in it. A Wayland popup cannot move, so its window keeps the
+    /// largest size and is transparent where the glass ends.
+    bounds: Cell<Option<[PixelRect; 2]>>,
+    /// Where the glass begins in the window, and its size.
+    area: Rc<Cell<GdkRectangle>>,
+    tail: Cell<Option<Tail>>,
+}
+
+impl Sheet {
+    pub(super) fn new(app: &App, title: &str, placement: &PanelPlacement) -> Result<Self> {
+        let window = Window::with_environment(&app.runtime.window_environment())?;
+        window.set_title(Some(title))?;
+        window.request_decorated(false)?;
+        glass::cut_corners(&window, app)?;
+        let widget = window.widget();
+        widget.set_app_paintable(true)?;
+        widget.set_events(widget.get_events().union(Mask::BUTTON_PRESS))?;
+        let sheet = Self {
+            window,
+            glass: Rc::new(RefCell::new(Image::new())),
+            placement: placement.clone(),
+            bounds: Cell::new(None),
+            area: Default::default(),
+            tail: Default::default(),
+        };
+        sheet.show_through(&sheet.window.widget())?;
+        Ok(sheet)
+    }
+
+    /// Paint the glass in the window, or in a widget with a native window of its own.
+    pub(super) fn show_through(&self, widget: &WidgetState) -> Result<()> {
+        let (glass, area) = (self.glass.clone(), self.area.clone());
+        let window = self.window.widget().downgrade();
+        widget.connect_draw(move |draw| {
+            let Some(window) = window.upgrade() else {
+                return false;
+            };
+            if let Ok(Some((x, y))) = draw.widget.translate_coordinates(&window, 0, 0) {
+                let mut area = area.get();
+                area.x -= x;
+                area.y -= y;
+                let layer = glass.borrow().widget().clone();
+                if layer.allocation() != area {
+                    let _ = layer.size_allocate(area);
+                }
+                let _ = layer.draw(&draw.context);
+            }
+            false
+        })?;
+        Ok(())
+    }
+
+    /// The glass in the coordinates of the window.
+    pub(super) fn area(&self) -> GdkRectangle {
+        self.area.get()
+    }
+
+    /// Close on a pointer press outside the glass (`use_area`) or the window allocation.
+    pub(super) fn watch_outside_press(
+        &self,
+        use_area: bool,
+        close: impl Fn() + 'static,
+    ) -> Result<()> {
+        let area = self.area.clone();
+        let window = self.window.widget().downgrade();
+        self.window
+            .widget()
+            .connect_specific_event(Event::ButtonPress, move |press| {
+                let Some(at) = press.event.get_coords() else {
+                    return false;
+                };
+                let inside = if use_area {
+                    let glass = area.get();
+                    let (x, y) = (at.x - f64::from(glass.x), at.y - f64::from(glass.y));
+                    (0. ..f64::from(glass.width)).contains(&x)
+                        && (0. ..f64::from(glass.height)).contains(&y)
+                } else {
+                    let Some(window) = window.upgrade() else {
+                        return false;
+                    };
+                    let size = window.allocation();
+                    (0. ..f64::from(size.width)).contains(&at.x)
+                        && (0. ..f64::from(size.height)).contains(&at.y)
+                };
+                if !inside {
+                    close();
+                }
+                !inside
+            })?;
+        Ok(())
+    }
+
+    /// Close on Escape or a pointer press outside the sheet.
+    pub(super) fn watch_dismiss(
+        &self,
+        use_area: bool,
+        close: impl Fn() + 'static,
+    ) -> Result<()> {
+        let close = Rc::new(close);
+        let on_press = close.clone();
+        self.watch_outside_press(use_area, move || on_press())?;
+        self.window
+            .widget()
+            .connect_specific_event(Event::KeyPress, move |key| {
+                let escape = key.event.get_keyval() == Some(window_kit::KEY_ESCAPE);
+                if escape {
+                    close();
+                }
+                escape
+            })?;
+        Ok(())
+    }
+
+    /// Take the bounds from beside_panel, also while the popup is open.
+    pub(super) fn place(&self, app: &App, place: (PixelRect, (i32, i32))) -> Result<()> {
+        self.place_within(app, place, place)
+    }
+
+    /// Place a popup of this logical size beside its button, and point at the button with a tail
+    /// in the gap to the panel. The popup may grow up to the other size while it is open. The
+    /// result is the part of the window that the sheet takes without its tail.
+    pub(super) fn point_at(
+        &self,
+        app: &App,
+        edge: PanelEdge,
+        button: PixelRect,
+        [size, most]: [(i32, i32); 2],
+    ) -> Result<GdkRectangle> {
+        let panel = &self.placement;
+        let beside = |size| -> Result<_> {
+            let place = beside_panel(panel, edge, Some(button), size)?;
+            Ok(place.ok_or("No room beside the panel")?)
+        };
+        let (sheet, sheet_size) = beside(size)?;
+        let side = match edge {
+            PanelEdge::Floating if sheet.y() > panel.bounds.y() => PanelEdge::Top,
+            PanelEdge::Floating => PanelEdge::Bottom,
+            edge => edge,
+        };
+        let depth = panel.scale.snap_edge(Tail::DEPTH.into())?;
+        let room = |(bounds, (w, h)): (PixelRect, (i32, i32))| -> Result<_> {
+            let (mut x, mut y) = (bounds.x(), bounds.y());
+            let (mut width, mut height) = (bounds.width(), bounds.height());
+            let mut size = (w, h);
+            if matches!(side, PanelEdge::Left | PanelEdge::Right) {
+                width += depth as u32;
+                size.0 += Tail::DEPTH;
+            } else {
+                height += depth as u32;
+                size.1 += Tail::DEPTH;
+            }
+            match side {
+                PanelEdge::Left => x -= depth,
+                PanelEdge::Top => y -= depth,
+                _ => (),
+            }
+            Ok((PixelRect::new(x, y, width, height)?, size))
+        };
+        let (middle, length) = match side {
+            PanelEdge::Left | PanelEdge::Right => (
+                (button.y() + button.bottom()) / 2 - sheet.y(),
+                sheet.height(),
+            ),
+            _ => ((button.x() + button.right()) / 2 - sheet.x(), sheet.width()),
+        };
+        let length = i64::from(length);
+        let corner = panel
+            .scale
+            .snap_edge(Tail::FROM_CORNER.into())?
+            .min(length / 2);
+        self.tail.set(Some(Tail {
+            side,
+            at: middle.clamp(corner, length - corner),
+            depth,
+        }));
+        self.place_within(app, room((sheet, sheet_size))?, room(beside(most)?)?)?;
+        let mut area = self.area();
+        (area.width, area.height) = sheet_size;
+        match side {
+            PanelEdge::Left => area.x += Tail::DEPTH,
+            PanelEdge::Top => area.y += Tail::DEPTH,
+            _ => (),
+        }
+        Ok(area)
+    }
+
+    /// Like place, for a popup that changes its size up to the second bounds while it is open.
+    pub(super) fn place_within(
+        &self,
+        app: &App,
+        (bounds, size): (PixelRect, (i32, i32)),
+        most: (PixelRect, (i32, i32)),
+    ) -> Result<()> {
+        let wayland = app.display.is_wayland();
+        let (frame, frame_size) = if wayland { most } else { (bounds, size) };
+        let old = self.bounds.replace(Some([frame, bounds]));
+        if old == Some([frame, bounds]) {
+            return Ok(());
+        }
+        let prefs = Preferences::load(app);
+        self.glass.replace(glass::surface(
+            bounds,
+            size,
+            &self.placement,
+            prefs.opacity as f32 / 100.,
+            prefs.blur,
+            self.tail
+                .get()
+                .map_or(glass::Detail::None, glass::Detail::Tail),
+            wayland,
+        )?);
+        let scale = self.placement.scale;
+        self.area.set(GdkRectangle {
+            x: scale.unscale_edge(bounds.x() - frame.x())? as i32,
+            y: scale.unscale_edge(bounds.y() - frame.y())? as i32,
+            width: size.0,
+            height: size.1,
+        });
+        let widget = self.window.widget();
+        if !widget.get_mapped() {
+            prefer_large_image_renderer(&self.window, frame.width(), frame.height());
+            self.window.set_default_size(frame_size.0, frame_size.1);
+            return Ok(());
+        }
+        if old.is_none_or(|[old, _]| old != frame) {
+            app.runtime.context().wait_future(
+                self.window
+                    .native_adapter()
+                    .ok_or("Missing popup adapter")?
+                    .set_physical_bounds(Some(frame)),
+                NATIVE_TIMEOUT,
+            )??;
+        }
+        if !wayland {
+            clip_corners(&self.window, app, &self.placement, bounds, self.tail.get())?;
+        }
+        widget.queue_resize()?;
+        widget.queue_draw()?;
+        Ok(())
+    }
+
+    pub(super) fn show(&self, app: &App) -> Result<()> {
+        let [frame, _] = self.bounds.get().ok_or("Popup without a place")?;
+        show_popup(&self.window, app, &self.placement, frame, self.tail.get())
+    }
+
+    /// Show it without taking the keyboard or the pointer from anything.
+    pub(super) fn show_aside(&self, app: &App) -> Result<()> {
+        let [frame, _] = self.bounds.get().ok_or("Popup without a place")?;
+        self.window.set_accept_focus(false);
+        let kind = GdkWindowTypeHint::Notification;
+        prepare_popup(&self.window, app, &self.placement, frame, kind, None)?;
+        let widget = self.window.widget();
+        widget.show()?;
+        let native = widget.get_window().ok_or("Popup window unavailable")?;
+        let context = app.runtime.context();
+        context.wait_future(native.raise(), NATIVE_TIMEOUT)??;
+        Ok(())
+    }
+
+    pub(super) fn close_aside(&self) {
+        if !self.window.widget().is_destroyed() {
+            self.window.widget().destroy();
+        }
+    }
+
+    pub(super) fn close(&self, app: &App) {
+        if !self.window.widget().is_destroyed() {
+            release_popup_grabs(app);
+            self.window.widget().destroy();
+        }
+    }
 }
 
 fn request_lock(

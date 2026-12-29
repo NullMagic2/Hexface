@@ -254,6 +254,7 @@ mod tests {
             directory: None,
             dbus: false,
             startup_notify: false,
+            window_class: None,
             prefers_non_default_gpu: false,
             actions: vec![],
         };

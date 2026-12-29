@@ -32,11 +32,15 @@ pub struct PaintItem {
     pub marker: Option<bool>,
 }
 
+const TEXT_FG: u32 = 0x172b40;
+const SELECTION_BG: u32 = 0x1864b4;
+const SELECTION_FG: u32 = 0xffffff;
+const DISABLED_FG: u32 = 0x737b84;
+
 #[derive(Default)]
 pub struct Painter {
     labels: BTreeMap<(String, u32, u32, u32, bool, bool), Arc<ImagePixels>>,
     label_bytes: usize,
-    colors: Option<[u32; 3]>,
 }
 
 fn pixel(argb: u32) -> RgbaPixel {
@@ -64,14 +68,6 @@ fn edge(value: f64, scale: u32) -> u32 {
 }
 
 impl Painter {
-    /// RGB foreground, selection background and selection foreground.
-    pub fn set_colors(&mut self, colors: [u32; 3]) {
-        if self.colors != Some(colors) {
-            self.labels.clear();
-            self.label_bytes = 0;
-            self.colors = Some(colors);
-        }
-    }
     fn label(
         &mut self,
         text: &str,
@@ -95,18 +91,17 @@ impl Painter {
             GdkRasterContent::ColorAlpha,
         )?;
         let label = Label::new(text);
-        label.set_xalign(0.0)?;
+        label.set_xalign(0.0);
         label.set_single_line_mode(true)?;
         label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
-        let [fg, _, highlight] = self.colors.unwrap_or([0x172b40, 0x1864b4, 0xffffff]);
         let color = format!(
             "#{:06x}",
             if !enabled {
-                0x737b84
+                DISABLED_FG
             } else if selected {
-                highlight
+                SELECTION_FG
             } else {
-                fg
+                TEXT_FG
             }
         );
         label.widget().get_style_context()?.add_provider(Arc::new(crate::css::CssStylesheet::parse(&format!("label {{ color: {color}; font-size: {FONT_SIZE}px; background-color: transparent; }}"),STYLE_PRIORITY)?));
@@ -164,12 +159,7 @@ impl Painter {
                 return Err("Invalid native paint bounds".into());
             }
             if item.selected {
-                fill(
-                    ticket,
-                    frame,
-                    b,
-                    pixel(0xff000000 | self.colors.map_or(0x1864b4, |v| v[1])),
-                )?;
+                fill(ticket, frame, b, pixel(0xff000000 | SELECTION_BG))?;
             }
             let inset = if item.marker.is_some() { 8.0 } else { 10.0 };
             let mut text_box = Rect {
@@ -259,11 +249,28 @@ pub(crate) fn fill(
     }
     let size = surface_size(ticket);
     let scale = ticket.geometry.scale_120;
-    for y in edge(b.y, scale)..edge(b.y + b.height, scale).min(size[1]) {
-        for x in edge(b.x, scale)..edge(b.x + b.width, scale).min(size[0]) {
-            let [bx, by] = ticket.geometry.buffer_point(x, y)?;
-            frame.pixels_mut()[by as usize * ticket.geometry.pixels[0] as usize + bx as usize] =
-                argb(color);
+    let packed = argb(color);
+    let y0 = edge(b.y, scale);
+    let y1 = edge(b.y + b.height, scale).min(size[1]);
+    let x0 = edge(b.x, scale);
+    let x1 = edge(b.x + b.width, scale).min(size[0]);
+    if x0 >= x1 || y0 >= y1 {
+        return Ok(());
+    }
+    let stride = ticket.geometry.pixels[0] as usize;
+    let pixels = frame.pixels_mut();
+    if ticket.geometry.transform == 0 {
+        for y in y0..y1 {
+            let start = y as usize * stride + x0 as usize;
+            let end = y as usize * stride + x1 as usize;
+            pixels[start..end].fill(packed);
+        }
+    } else {
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let [bx, by] = ticket.geometry.buffer_point(x, y)?;
+                pixels[by as usize * stride + bx as usize] = packed;
+            }
         }
     }
     Ok(())
@@ -362,9 +369,20 @@ pub(crate) fn widget_pixels(
     focused: bool,
 ) -> Result<Arc<ImagePixels>> {
     let layer = crate::OffscreenWindow::new()?;
+    layer_pixels(&layer, control, [w, h], units, focused)
+}
+
+/// Draws a control in a window without a screen, in the style of that window.
+pub(crate) fn layer_pixels(
+    layer: &crate::OffscreenWindow,
+    control: &crate::OwnedWidget,
+    [w, h]: [u32; 2],
+    units: u32,
+    focused: bool,
+) -> Result<Arc<ImagePixels>> {
     control
         .widget_state()
-        .set_size_request(w as i32, h as i32)?;
+        .set_size_request(w as i32, h as i32);
     layer.set_child(Some(control))?;
     layer.widget().show_all()?;
     if focused {
@@ -414,6 +432,19 @@ pub(crate) fn blit_slot(
     blit_clipped(ticket, frame, image, [x as f64, y as f64], [right, bottom])
 }
 
+#[inline(always)]
+fn blend_source(dst: u32, source: RgbaPixel) -> u32 {
+    if source.alpha == 255 {
+        argb(source)
+    } else {
+        let sa = u32::from(source.alpha);
+        let sr = (u32::from(source.red) * sa + 127) / 255;
+        let sg = (u32::from(source.green) * sa + 127) / 255;
+        let sb = (u32::from(source.blue) * sa + 127) / 255;
+        over_premul(dst, sr, sg, sb, sa)
+    }
+}
+
 fn blit_clipped(
     ticket: &Configure,
     frame: &mut WorkingFrame,
@@ -441,15 +472,7 @@ fn blit_clipped(
                     continue;
                 }
                 let index = row_offset + x as usize;
-                if source.alpha == 255 {
-                    pixels[index] = argb(source);
-                } else {
-                    let sa = u32::from(source.alpha);
-                    let sr = (u32::from(source.red) * sa + 127) / 255;
-                    let sg = (u32::from(source.green) * sa + 127) / 255;
-                    let sb = (u32::from(source.blue) * sa + 127) / 255;
-                    pixels[index] = over_premul(pixels[index], sr, sg, sb, sa);
-                }
+                pixels[index] = blend_source(pixels[index], source);
             }
         }
     } else {
@@ -464,15 +487,7 @@ fn blit_clipped(
                 }
                 let [bx, by] = ticket.geometry.buffer_point(origin[0] + x, sy)?;
                 let index = by as usize * stride + bx as usize;
-                if source.alpha == 255 {
-                    pixels[index] = argb(source);
-                } else {
-                    let sa = u32::from(source.alpha);
-                    let sr = (u32::from(source.red) * sa + 127) / 255;
-                    let sg = (u32::from(source.green) * sa + 127) / 255;
-                    let sb = (u32::from(source.blue) * sa + 127) / 255;
-                    pixels[index] = over_premul(pixels[index], sr, sg, sb, sa);
-                }
+                pixels[index] = blend_source(pixels[index], source);
             }
         }
     }

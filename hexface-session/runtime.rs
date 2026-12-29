@@ -8,6 +8,9 @@ use crate::desktop_bus::{BusMessageKind, BusValue as B, DesktopBusConnection};
 use std::ffi::{OsStr, OsString};
 use std::process::{Child, Command, ExitStatus, Stdio};
 
+/// What a login calls itself. Confined programs cannot read the settings of the desktop. Their own
+/// defaults know this second name, and without it give a title bar only the button that closes.
+pub(crate) const LOGIN_DESKTOPS: &str = "Hexface:ubuntu";
 const MAX_CHILDREN: usize = 16;
 const MAX_ARGUMENTS: usize = 64;
 const MAX_ARGUMENT_BYTES: usize = 8192;
@@ -258,7 +261,7 @@ impl SessionEnvironment {
         if install.is_packaged() {
             // Keep the real XDG homes for applications. Package-owned
             // launchers are already on the greeter's XDG search paths.
-            self.set("XDG_CURRENT_DESKTOP", "Hexface")?;
+            self.set("XDG_CURRENT_DESKTOP", LOGIN_DESKTOPS)?;
         } else {
             self.set("XDG_CONFIG_HOME", install.config_root())?;
             self.set("XDG_DATA_HOME", install.data_root())?;
@@ -397,9 +400,13 @@ impl SessionEnvironment {
                 }
                 "updated"
             }
-            Err(crate::desktop_bus::DesktopBusError::RemoteError(message))
-                if message.error_name.as_deref()
-                    == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|message| {
+                        message.error_name.as_deref()
+                            == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                    }) =>
             {
                 "not-running"
             }

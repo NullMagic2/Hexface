@@ -51,6 +51,14 @@
     <signal name="Cleared" />
   </interface>
   <interface name="org.hexface.Notifications">
-    <method name="FocusLatest"/>
+    <!-- The entries of the log whose senders still wait for an answer. -->
+    <method name="LiveRows">
+      <arg direction="out" name="ids" type="as" />
+    </method>
+    <!-- Run an action of one of these entries, then remove the entry. -->
+    <method name="Invoke">
+      <arg direction="in" name="id" type="s" />
+      <arg direction="in" name="action" type="s" />
+    </method>
   </interface>
 </node>

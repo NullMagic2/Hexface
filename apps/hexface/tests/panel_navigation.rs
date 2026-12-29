@@ -186,7 +186,7 @@ fn composition_two_upgrades_with_exact_backup_and_navigation_profile_round_trip(
     };
     upgraded.save(&path).unwrap();
     assert_eq!(
-        std::fs::read(path.with_file_name("scales.panel-customization.json.pre-v4-0.bak")).unwrap(),
+        std::fs::read(path.with_file_name("scales.panel-customization.json.pre-v5-0.bak")).unwrap(),
         old
     );
     let export = tmp.0.join("profile.json");

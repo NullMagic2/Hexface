@@ -9,6 +9,17 @@ pub mod local_time;
 pub mod utils;
 
 pub mod services;
+
+/// Standard org.freedesktop.DBus names, paths, interfaces, and RequestName flags.
+pub mod dbus {
+    pub const SERVICE: &str = "org.freedesktop.DBus";
+    pub const PATH: &str = "/org/freedesktop/DBus";
+    pub const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
+    pub const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
+    pub const PEER: &str = "org.freedesktop.DBus.Peer";
+    pub const DO_NOT_QUEUE: u32 = 4;
+    pub const PRIMARY_OWNER: u32 = 1;
+}
 #[cfg(feature = "desktop-ui")]
 pub mod shortcuts;
 #[cfg(feature = "desktop-ui")]

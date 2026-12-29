@@ -474,6 +474,8 @@ fn verify_task_actions(config: &std::path::Path) {
 fn verify_notifications() {
     use hex_toolkit::desktop_bus::{BusMessageKind, BusValue as V, DesktopBusConnection};
     const SERVICE: &str = "org.freedesktop.Notifications";
+    /// The longest time that a gauge stays.
+    const GAUGE_MS: i32 = 10_000;
     const OBJECT: &str = "/org/freedesktop/Notifications";
     let mut bus = DesktopBusConnection::connect_session().unwrap();
     bus.add_match("type='signal',interface='org.freedesktop.Notifications'")
@@ -482,7 +484,7 @@ fn verify_notifications() {
         .call(SERVICE, OBJECT, SERVICE, "GetCapabilities", vec![])
         .unwrap();
     assert_eq!(capabilities.kind, BusMessageKind::MethodReturn);
-    let notify = |bus: &mut DesktopBusConnection, replaces: u32, timeout: i32| {
+    let notify = |bus: &mut DesktopBusConnection, replaces: u32, level: Option<i32>, timeout: i32| {
         let hint = |name: &str, value| {
             V::DictEntry(
                 Box::new(V::String(name.into())),
@@ -514,7 +516,12 @@ fn verify_notifications() {
                     },
                     V::Array {
                         element_signature: "{sv}".into(),
-                        values: vec![hint("x", V::I32(700)), hint("y", V::I32(100))],
+                        values: level.map_or(Vec::new(), |level| {
+                            vec![
+                                hint("transient", V::Bool(true)),
+                                hint("value", V::I32(level)),
+                            ]
+                        }),
                     },
                     V::I32(timeout),
                 ],
@@ -526,7 +533,7 @@ fn verify_notifications() {
         };
         *id
     };
-    let id = notify(&mut bus, 0, 0);
+    let id = notify(&mut bus, 0, Some(20), GAUGE_MS);
     let title = format!("Notification {id} — Hexface");
     let wait_window = || {
         let start = Instant::now();
@@ -539,21 +546,21 @@ fn verify_notifications() {
                     .unwrap()
                     .to_owned();
             }
-            assert!(start.elapsed() < DEADLINE, "notification did not map");
+            assert!(start.elapsed() < DEADLINE, "gauge did not map");
             std::thread::sleep(STEP);
         }
     };
     let window = wait_window();
     let start = Instant::now();
     loop {
-        if pixel(&window, 4, 4) == [0xf6, 0xf5, 0xf4] {
+        if pixel(&window, 4, 4) == [0xf8, 0xfa, 0xfc] {
             break;
         }
-        assert!(start.elapsed() < DEADLINE, "notification did not paint");
+        assert!(start.elapsed() < DEADLINE, "gauge did not paint");
         std::thread::sleep(STEP);
     }
     let previous_pixels = std::fs::read("capture.xwd").unwrap();
-    assert_eq!(notify(&mut bus, id, 0), id);
+    assert_eq!(notify(&mut bus, id, Some(80), GAUGE_MS), id);
     assert_eq!(
         wait_window(),
         window,
@@ -571,46 +578,40 @@ fn verify_notifications() {
         );
         std::thread::sleep(STEP);
     }
-    let start = Instant::now();
-    while !String::from_utf8_lossy(&tool("xdotool", &["getwindowname", &window]).stdout)
-        .contains("Replaced notification")
-    {
-        assert!(
-            start.elapsed() < DEADLINE,
-            "replacement UI was not installed"
-        );
-        std::thread::sleep(STEP);
-    }
-    let input = ready_button_input(&window, 2);
-    success(tool(
-        "xdotool",
-        &["mousemove", "--window", &input, "30", "20", "click", "1"],
-    ));
-    let start = Instant::now();
-    loop {
-        if let Some(message) = bus.receive(STEP).unwrap() {
-            if message.member.as_deref() == Some("ActionInvoked") {
-                assert_eq!(message.body, vec![V::U32(id), V::String("open".into())]);
+    let id = notify(&mut bus, 0, None, 250);
+    std::thread::sleep(Duration::from_millis(500));
+    let title = format!("Notification {id} — Hexface");
+    let search = tool("xdotool", &["search", "--name", &title]);
+    assert!(!search.status.success(), "a notice opened a window");
+    let panel = "org.hexface.Notifications";
+    let object = "/org/xfce/Notifyd";
+    let rows = bus
+        .call("org.xfce.Notifyd", object, panel, "LiveRows", vec![])
+        .unwrap();
+    let [V::Array { values, .. }] = rows.body.as_slice() else {
+        panic!("{rows:?}")
+    };
+    let row = values.last().unwrap().clone();
+    let action = V::String("open".into());
+    bus.call("org.xfce.Notifyd", object, panel, "Invoke", vec![row, action])
+        .unwrap();
+    let wanted = [
+        ("ActionInvoked", vec![V::U32(id), V::String("open".into())]),
+        ("NotificationClosed", vec![V::U32(id), V::U32(2)]),
+    ];
+    for (member, body) in wanted {
+        let start = Instant::now();
+        loop {
+            if let Some(message) = bus.receive(STEP).unwrap()
+                && message.member.as_deref() == Some(member)
+                && message.body == body
+            {
                 break;
             }
-        }
-        if start.elapsed() > DEADLINE {
-            println!(
-                "{}",
-                String::from_utf8_lossy(&tool("xwininfo", &["-id", &window, "-tree"]).stdout)
-            );
-            println!(
-                "{}",
-                String::from_utf8_lossy(&tool("xdotool", &["getmouselocation"]).stdout)
-            );
-            pixel(&window, 4, 4);
-            panic!(
-                "native notification action was not invoked: {}",
-                std::fs::read_to_string("desktop.log").unwrap()
-            );
+            assert!(start.elapsed() < DEADLINE, "{member} did not arrive");
         }
     }
-    let expiring = notify(&mut bus, 0, 250);
+    let expiring = notify(&mut bus, 0, Some(50), 250);
     let start = Instant::now();
     loop {
         if let Some(message) = bus.receive(STEP).unwrap() {
@@ -620,9 +621,9 @@ fn verify_notifications() {
                 break;
             }
         }
-        assert!(start.elapsed() < DEADLINE, "notification did not expire");
+        assert!(start.elapsed() < DEADLINE, "gauge did not end");
     }
-    println!("Native notification pixels, replacement, pointer action and expiry verified.");
+    println!("Native gauge pixels, replacement and time, and an answer from the list verified.");
 }
 
 #[test]

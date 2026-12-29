@@ -111,6 +111,14 @@ impl Offer {
         }
     }
 }
+/// The best format for copied files among those offered.
+fn file_target(offered: &[SelectionTarget]) -> Option<SelectionTarget> {
+    [COPIED, URI_LIST]
+        .into_iter()
+        .find_map(|name| offered.iter().find(|target| target.name() == name))
+        .cloned()
+}
+
 pub async fn owner(worker: &X11Worker) -> io::Result<Option<u32>> {
     let op = Op::Desktop(X11DesktopOperation::SelectionOwner {
         name: X11AtomName::new(b"CLIPBOARD".to_vec()).map_err(bad)?,
@@ -229,10 +237,10 @@ impl Runtime {
             let get: ClipboardGet = Rc::new(move |c, t, _| {
                 provider
                     .current()
-                    .map_err(|e| crate::clipboard::ClipboardError::Codec(e.to_string()))?;
+                    .map_err(|e| crate::ToolkitError::message(crate::ErrorDomain::Native, crate::ErrorKind::InvalidText, format!("clipboard: codec: {e}")))?;
                 let bytes = provider
                     .representation(t.name())
-                    .map_err(|e| crate::clipboard::ClipboardError::Codec(e.to_string()))?;
+                    .map_err(|e| crate::ToolkitError::message(crate::ErrorDomain::Native, crate::ErrorKind::InvalidText, format!("clipboard: codec: {e}")))?;
                 let mut d = SelectionData::new(c.get_selection(), t.clone());
                 d.set(t.clone(), SelectionFormat::Bits8, &bytes);
                 Ok(d)
@@ -272,12 +280,20 @@ impl Runtime {
             let o = owner(&worker)
                 .await?
                 .ok_or_else(|| bad("Clipboard has no owner"))?;
-            let target = SelectionTarget::new(COPIED).map_err(bad)?;
+            let offered = c.request_targets().await.map_err(bad)?;
+            let target = file_target(&offered).ok_or_else(|| bad("No files were copied"))?;
             let d = c.request_contents(target.clone()).await.map_err(bad)?;
             if d.format() != Some(SelectionFormat::Bits8) || d.data_type() != Some(&target) {
                 return Err(bad("Malformed copied-files selection type"));
             }
-            let contents = parse(d.data().ok_or_else(|| bad("Empty clipboard selection"))?)?;
+            let bytes = d.data().ok_or_else(|| bad("Empty clipboard selection"))?;
+            let contents = match target.name() {
+                URI_LIST => Contents {
+                    cut: false,
+                    uris: super::dnd::decode_uris(bytes)?,
+                },
+                _ => parse(bytes)?,
+            };
             if owner(&worker).await? != Some(o) {
                 return Err(bad("Clipboard owner changed during paste"));
             }
@@ -423,10 +439,7 @@ impl Runtime {
                     if owner(&worker).await? != o {
                         return Err(bad("Clipboard owner changed during target query"));
                     }
-                    Ok(Finished::Probe(
-                        o,
-                        targets.iter().any(|t| t.name() == COPIED),
-                    ))
+                    Ok(Finished::Probe(o, file_target(&targets).is_some()))
                 }));
                 self.probe = true;
                 self.error = prior_error;

@@ -1,7 +1,7 @@
 //! Sway owns the keyboard groups in a dedicated Wayland session. Use its existing IPC
 //! protocol for layout switching and `zwp_virtual_keyboard_v1` + a non-activating
 //! layer-shell overlay for the native on-screen virtual keyboard.
-use super::{Button, CssStylesheet, OwnedWidget, Result, STYLE, labels::Labels};
+use super::{Button, CssStylesheet, OwnedWidget, Result, labels::Labels};
 use crate::{
     color::RgbProfile,
     gdk_cairo::{GdkRasterContent, GdkRasterContext, GdkRasterSurface},
@@ -97,7 +97,7 @@ fn layout_label(
     };
     content.pack_start(OwnedWidget::new(Label::new(&text)), false, false, 0)?;
     if let Some(width) = width {
-        content.widget().set_size_request(width as i32, -1)?;
+        content.widget().set_size_request(width as i32, -1);
         content.pack_start(OwnedWidget::new(Label::new("")), true, true, 0)?;
     }
     content.widget().show_all()?;
@@ -119,7 +119,9 @@ pub(super) fn run(options: &[String]) -> Result<()> {
         "org.hexface.Keyway",
         [380, 16 + names.len() as u32 * 52],
     )?;
-    let style = Arc::new(CssStylesheet::parse(STYLE, 600)?);
+    let style = Arc::new(
+        crate::theme::current_theme().to_stylesheet(crate::theme::THEME_PROVIDER_PRIORITY)?,
+    );
     let language = super::text::Language::current(KeywayConfig::load().interface_language.as_deref());
     let labels = Labels::load(language);
     let theme = crate::icon_theme::IconTheme::new();
@@ -311,7 +313,7 @@ fn draw_text(
         GdkRasterContent::ColorAlpha,
     )?;
     let label = Label::new(text);
-    label.set_xalign(align)?;
+    label.set_xalign(align);
     label.set_single_line_mode(true)?;
     label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
     let style = CssStylesheet::parse(

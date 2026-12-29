@@ -8,7 +8,7 @@ pub mod window_placement;
 #[path = "../../apps/hexface/src/wm_session.rs"]
 pub mod wm_session;
 pub mod workarea;
-pub use manager::{key_modifiers, run, run_managed, run_on, run_with_services};
+pub use manager::{Switch, SwitchWindows, key_modifiers, run, run_managed, run_on, run_with_services};
 pub mod title_bar;
 
 /// Logical pixels, before per-output scaling.

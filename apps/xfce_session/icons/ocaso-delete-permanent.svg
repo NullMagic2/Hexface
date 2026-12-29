@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Ocaso — Delete Permanently</title>
+  <circle cx="24" cy="24" r="20.5" fill="#df324f"/>
+  <circle cx="24" cy="24" r="20.5" stroke="#992245" stroke-width="1.45"/>
+  <path d="M7.3 18A17.9 17.9 0 0 1 19 7" stroke="#fff" stroke-opacity=".82" stroke-width="1.55"/>
+  <path d="M16.75 16.75L31.25 31.25M31.25 16.75L16.75 31.25" stroke="#fff" stroke-width="5"/>
+</svg>

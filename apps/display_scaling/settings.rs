@@ -4,8 +4,7 @@
 //! Architecture: Widgets submit merged edits to the session policy owner through the X11 worker.
 //! A weak periodic callback reconciles hotplug and external edits while preserving dirty inputs.
 
-#[path = "../xfce_session/settings_access.rs"]
-mod settings_access;
+use hex_toolkit::settings_access;
 
 use hex_toolkit::application::ApplicationRuntime;
 use hex_toolkit::box_layout::BoxOrientation;
@@ -28,17 +27,6 @@ const MIN_PERCENT: f64 = 25.0;
 const MAX_PERCENT: f64 = 800.0;
 const PERCENT_STEP: f64 = 25.0;
 const PERCENT_DENOMINATOR: u32 = 100;
-const SETTINGS_STYLE_PRIORITY: u32 = 1;
-const SETTINGS_STYLE: &str = r#"
-#hextk-display-scaling-window { background-color: #f6f5f4; color: #202020; }
-#hextk-display-scaling-window button:not(.titlebutton), #hextk-display-scaling-window entry,
-#hextk-display-scaling-window spinbutton {
-    background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 6px;
-}
-#hextk-display-scaling-window button:not(.titlebutton):hover { background-color: #e4e4e4; }
-#hextk-display-scaling-window button:focus, #hextk-display-scaling-window spinbutton:focus { border-color: #3584e4; }
-#hextk-display-scaling-window check { background-color: #ffffff; border: 1px solid #8f8f8f; }
-"#;
 const SPACING: i16 = 8;
 const MARGIN: i16 = 12;
 const NAME_WIDTH: i32 = 80;
@@ -68,8 +56,6 @@ struct SettingsState {
     last_error: RefCell<Option<String>>,
     busy: Cell<bool>,
     pending: RefCell<VecDeque<ScaleRequest>>,
-    styles: hex_toolkit::style_context::StyleEnvironment,
-    style_provider: hex_toolkit::css::CssProvider,
 }
 
 struct ScaleRequest {
@@ -90,10 +76,6 @@ impl Drop for SettingsState {
         if let Some(timer) = self.timer.take() {
             self.main_loop.source_remove(timer);
         }
-        self.styles.remove_css_provider_for_screen(
-            &self.display.get_default_screen().identity(),
-            &self.style_provider,
-        );
     }
 }
 
@@ -128,13 +110,11 @@ impl ScalingSettings {
         styles: &hex_toolkit::style_context::StyleEnvironment,
     ) -> Result<Self, Failure> {
         let path = hex_toolkit::display_scaling::policy_path(&path)?;
-        // Low-priority defaults keep the utility usable when no desktop theme files exist.
-        let style_provider = hex_toolkit::css::CssProvider::new();
-        style_provider.load_from_data(SETTINGS_STYLE, SETTINGS_STYLE_PRIORITY)?;
-        styles.add_css_provider_for_screen(
+        // Bind HexTk's default theme manager (seeded with Ocaso) so native widgets style themselves.
+        hex_toolkit::session_host::bind_screen_theme(
+            styles,
             &display.get_default_screen().identity(),
-            &style_provider,
-            SETTINGS_STYLE_PRIORITY,
+            Some(&path),
         );
         let root = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         root.widget()
@@ -143,13 +123,13 @@ impl ScalingSettings {
                 right: MARGIN,
                 top: MARGIN,
                 bottom: MARGIN,
-            })?;
+            });
         let subtitle = Label::new(
             "Choose a scale for each display, then Apply.\n\
              Fractional scaling is supported: 125%, 150% and 175%.\n\
              Enter a custom percentage from 25% to 800%; the arrows step by 25%.",
         );
-        subtitle.set_xalign(0.0)?;
+        subtitle.set_xalign(0.0);
         subtitle.set_line_wrap(true)?;
         add(&root, OwnedWidget::new(subtitle))?;
         let rows_box = WidgetBox::new(BoxOrientation::Vertical, SPACING);
@@ -160,7 +140,7 @@ impl ScalingSettings {
         let status =
             Label::new("Changes apply now. Login restoration reapplies them in future sessions.");
         status.widget().set_name(Some("scaling-status"))?;
-        status.set_xalign(0.0)?;
+        status.set_xalign(0.0);
         status.set_line_wrap(true)?;
         add(&root, OwnedWidget::new(status.clone()))?;
         let compatibility = Label::new("");
@@ -185,8 +165,6 @@ impl ScalingSettings {
             last_error: RefCell::new(None),
             busy: Cell::new(false),
             pending: RefCell::new(VecDeque::new()),
-            styles: styles.clone(),
-            style_provider,
         });
         state.record(state.refresh());
         match state.startup.is_enabled() {
@@ -229,6 +207,7 @@ impl ScalingSettings {
         })?;
         state.timer.set(Some(timer));
         let window = Window::with_environment(&runtime.window_environment())?;
+        window.set_wmclass(Some("hextk-display-scaling"), Some("org.hexface.Settings"))?;
         window
             .widget()
             .set_name(Some("hextk-display-scaling-window"))?;
@@ -364,13 +343,13 @@ impl SettingsState {
     fn make_row(self: &Rc<Self>, name: &str) -> Result<Rc<ScaleRow>, Failure> {
         let row = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         let label = Label::new(name);
-        label.set_xalign(0.0)?;
-        label.widget().set_size_request(NAME_WIDTH, -1)?;
+        label.set_xalign(0.0);
+        label.widget().set_size_request(NAME_WIDTH, -1);
         add(&row, OwnedWidget::new(label))?;
         add(&row, OwnedWidget::new(Label::new("Scale (%)")))?;
         let input = SpinButton::with_range(MIN_PERCENT, MAX_PERCENT, PERCENT_STEP)?;
         input.widget().set_name(Some(&format!("scale-{name}")))?;
-        input.widget().set_size_request(INPUT_WIDTH, -1)?;
+        input.widget().set_size_request(INPUT_WIDTH, -1);
         add(&row, OwnedWidget::new(input.clone()))?;
         let dirty = Rc::new(Cell::new(false));
         let updating = Rc::new(Cell::new(false));

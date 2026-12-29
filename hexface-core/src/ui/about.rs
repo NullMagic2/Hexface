@@ -211,7 +211,7 @@ impl About {
         window.set_transient_for(Some(parent))?;
         window.set_destroy_with_parent(true);
         window.set_position(hextk::window::WindowPosition::CenterOnParent)?;
-        window.set_default_size(540, 400)?;
+        window.set_default_size(540, 400);
         window
             .widget()
             .get_accessible()?
@@ -256,12 +256,12 @@ impl About {
         ] {
             let label = Label::new(text);
             label.set_line_wrap(true)?;
-            label.set_max_width_chars(64)?;
+            label.set_max_width_chars(64);
             label.set_selectable(true)?;
-            label.set_xalign(0.0)?;
+            label.set_xalign(0.0);
             label.widget().get_accessible()?.set_name(Some(&tr(title)));
             let scrolled = ScrolledWindow::new()?;
-            scrolled.set_min_content_height(160)?;
+            scrolled.set_min_content_height(160);
             scrolled.add_with_viewport(OwnedWidget::new(label))?;
             scrolled.widget().show_all()?;
             stack.add_titled(OwnedWidget::new(scrolled), id.into(), tr(title))?;

@@ -1,14 +1,96 @@
 # Hexface desktop
 
-## Ubuntu 26.04 amd64
+## Ubuntu, Linux Mint and Debian (amd64)
 
-Install the single desktop package with `sudo apt install ./hexface_0.5.0-30.ubuntu26.04_amd64.deb`.
+Choose the matching desktop package for your distribution:
+
+| Distribution | Desktop package |
+| --- | --- |
+| Ubuntu 26.04 LTS | `hexface_0.8.5-1.ubuntu26.04_amd64.deb` |
+| Ubuntu 24.04 LTS | `hexface_0.8.5-1.ubuntu24.04_amd64.deb` |
+| Linux Mint 22.x | `hexface_0.8.5-1.mint22_amd64.deb` |
+| Debian 13 | `hexface_0.8.5-1.debian13_amd64.deb` |
+
+Install the single desktop package with `sudo apt install ./hexface_0.8.5-1.<distro>_amd64.deb`.
 It includes Thunar. Sign out, select your user, open the session menu on the
 login screen and choose **Hexface (Wayland)** or **Hexface (X11)**.
 The package installs distinct session entries for GDM, SDDM and LightDM in
 the standard system directories. Choices depend on the backends enabled by
 the login manager. Wayland uses the system Sway package, recommended by APT.
 The package leaves the default session and display manager unchanged.
+
+Version 0.8.5 matches **HexTk 0.8.5**, removes legacy custom widget and Adwaita
+CSS overrides in favor of HexTk's native widgets and unified `WindowChromeStyle`,
+wires the **Ocaso** theme into HexTk's default theme manager (`default_style_engine()`),
+and replaces the `libxml2` FFI reader in `hexface-core` with a pure-Rust XML reader so
+Ubuntu 24.04, Ubuntu 26.04, Linux Mint 22 and Debian 13 share one portable ABI.
+
+## Earlier 0.6.0 notes
+
+Version 0.6.0 gives every program in the taskbar and in Alt+Tab its icon, also when its
+launcher names a picture file or a window class, or when only the window carries one. Games and
+other X11 programs that cover the monitor are fullscreen, with every pixel, whichever way they
+ask. Delete and Shift+Delete also take the built-in icons off the desktop. Confined programs,
+such as Chromium from a snap, get the buttons to minimize and maximize back.
+
+It also puts a speaker and a bell behind the clock. The speaker opens a mixer with the volumes of
+the output, each playing program and the system sounds. The bell keeps the notifications of all
+programs together with their buttons, and none of them opens a window of its own any more. On
+Wayland, X11 programs without a frame, such as VLC, get the title bar, buttons and shadow of the
+other windows.
+
+Package 0.6.0-7 opens the screen capture sooner after Print, and each login has its own. One that
+an earlier login left behind no longer answers instead. Programs of the desktop end with their
+login, but a recording is saved first. A click on the date and time opens a calendar that looks
+like the other popups. Window pictures are taken when they are looked at or before a window
+disappears, no longer whenever a window gets the keyboard. On Wayland, where a covered window
+cannot be read, each window also gives one picture after it opens. A panel set to hide
+automatically now does so on Wayland too.
+
+Package 0.6.0-6 keeps games and other programs fullscreen whichever way and in whichever order they
+ask for it, also after switching to another window and back, on both displays. The icons of
+background programs, such as Steam and Discord, are behind an arrow beside the bell, which shows
+only while there are some. The date and time stand in a sunset at the end of the panel. A click on
+the six dots hides the panel, and dragging them still moves it.
+
+Package 0.6.0-5 no longer marks an empty Trash as unavailable when no other file manager runs.
+The dialogs that create folders and documents on the desktop look like the other questions.
+
+Package 0.6.0-4 stacks the windows of an application into one taskbar button. With thumbnails the
+stack shows its windows when pointed at, and without them a stripe for each window. New
+notifications open beside the bell with their buttons. The mixer changes a volume by 5% for each
+notch of the wheel and switches between sound devices. Delete asks before it moves files to the
+Trash and Shift+Delete asks before it deletes them, on the desktop and in Thunar. Copy and paste
+work between Thunar, the desktop and other programs, and still do after Thunar is closed. A
+selected desktop icon shows its whole name. On Wayland, windows no longer cover the panel, the
+buttons of programs such as ChatGPT react, and Chromium without tabs has the usual title bar.
+The lock screen on Wayland no longer ends with a red screen that cannot be unlocked.
+
+Package 0.6.0-3 keeps the bell, the mixer and other windows drawn by the graphics card working
+after the computer slept. On Wayland, the menus of the desktop have the look and the entries of
+X11, Desktop Settings opens, and the last row of icons is no longer behind the panel. Arrange
+desktop icons moves every icon in both logins. The lines of the bell and the speaker are thinner,
+and the keyboard switcher has rounded corners.
+
+Package 0.6.0-2 lets the mixer read sound cards that report a property twice, keeps small popups
+transparent when the graphics card draws them, and calls the removal of built-in icons Delete,
+like that of files.
+On Wayland, a login starts although an earlier one crashed and left its socket, and a mouse or
+keyboard works again after it was unplugged. On X11, a click on the desktop gives it the keyboard,
+so Delete and Shift+Delete reach its icons while windows are open. On Wayland, a click on the
+desktop closes its own menu.
+
+Preview 33 keeps desktop icons where they were put. Both logins now share one arrangement,
+although X11 and Wayland name the same monitor differently, and a renamed file stays in place.
+
+Preview 32 shows the open windows grouped by application while Alt stays down after Alt+Tab,
+with previews, the same on X11 and Wayland.
+
+Preview 31 asks before Delete moves files to the Trash and deleted at once with
+Shift+Delete, centers the Start menu on its button, puts window actions on the
+right click of panel buttons and draws Steam at its proper size on Wayland.
+It also fixes the X11 server on Wayland, which ended together with every X11 program
+when a menu or window was an odd number of pixels wide or tall.
 
 Preview 30 gives windows on X11 and Wayland the same title bars, borders and snapping,
 adds screenshots and recordings (Snappy), a screen sharing portal, Keyway's settings and
@@ -125,29 +207,20 @@ Your personal settings and per-user installation remain in your profile.
 
 ## Build from source
 
-Current sources need `libhextk-dev 0.6.0-39` and `libhextk-wayland-dev 0.6.0-3`, both with
-the patches listed in `patches/README.md`. The published SDK packages do not contain them.
-`hexface-0.5.0-30-source.tar.gz` on the release page has the patched sources. Its
-`dependencies/sdk/make-packages.sh` builds both SDK packages from them. Install those first.
-
-To reproduce the older release, use the
-tag `hexface-v0.5.0-2` with `libhextk-dev 0.5.1-3`
-and `libhextk-wayland-dev 0.5.1-1`. The release uses Rust 1.93.1. Install
-Python 3.11 or newer, GNU binutils, dpkg-dev, desktop-file-utils, a C toolchain
-and development libraries for XML, SQLite, OpenSSL, PAM, systemd, GLib, XCB
-and xkbcommon (including X11). Build on the target distribution. Ubuntu 26.04
-uses `libxml2.so.16`. The other three targets use `libxml2.so.2`.
+Current sources build directly against the installed `libhextk-dev 0.8.5` SDK and the
+in-repository `hextk-wayland` crate. The release uses Rust 1.93.1. Install Python 3.11 or
+newer, GNU binutils, dpkg-dev, desktop-file-utils, a C toolchain and development libraries
+for SQLite, OpenSSL, PAM, systemd, GLib, XCB and xkbcommon (including X11). Xfconf XML
+parsing is pure Rust with no `libxml2` dependency.
 
 From a fresh checkout, fetch the locked application dependencies once with
 `cargo fetch --locked` and `cargo fetch --locked --manifest-path hexface-wayland/Cargo.toml`.
-For offline builds, follow `BUILD.md` in the release source archive.
 Run these commands from the project root, substituting `ubuntu26.04`, `mint22`
 or `debian13` for `ubuntu24.04` as needed.
 
 ```sh
 ./build.sh --wayland
 python3 -B hexface-thunar/packaging/build_deb.py ubuntu24.04 --desktop
-python3 -B hexface-thunar/packaging/build_deb.py ubuntu24.04
 ```
 
 Packages go to `target/packages`. Use `--bundle DIRECTORY` for a specific

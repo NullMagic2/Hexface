@@ -81,22 +81,16 @@ impl Wheel {
 // Critically damped motion in tab units. Retarget from the displayed position
 // and velocity, dropping momentum on reversal and never crossing the target.
 pub(super) fn follow(position: f32, target: f32, velocity: f32, dt: f32) -> (f32, f32) {
-    const RATE: f32 = 52.;
-    // Follow at most one tab ahead. A burst can retarget across the whole
-    // strip, but should never multiply the acceleration of a single notch.
-    // Cap the catch-up after an expensive presentation, too.
-    let dt = dt.min(1. / 60.);
-    let distance = (target - position).clamp(-1., 1.);
-    let speed = (velocity * distance.signum()).clamp(0., RATE * distance.abs());
-    let decay = (-RATE * dt).exp();
-    let change = (RATE * distance.abs() - speed) * dt;
-    let remaining = (distance.abs() + change) * decay;
-    if remaining < 0.002 {
+    if !crate::motion::effective_motion_enabled() {
         return (target, 0.);
     }
-    (
-        position + distance.signum() * (distance.abs() - remaining),
-        distance.signum() * (speed + RATE * change) * decay,
+    const RATE: f32 = 52.;
+    crate::motion::critically_damped_follow(
+        position,
+        target,
+        velocity,
+        dt,
+        RATE * crate::motion::effective_speed_scale(),
     )
 }
 
@@ -141,25 +135,14 @@ impl View {
                 if !w.can_focus() {
                     continue;
                 }
-                if let Ok(style) = w.get_style_context() {
-                    if target.as_ref().is_some_and(|t| t.check(&w).is_ok()) {
-                        let _ = style.add_class("start-focused");
-                    } else {
-                        style.remove_class("start-focused");
-                    }
-                }
+                let focused = target.as_ref().is_some_and(|t| t.check(&w).is_ok());
+                let _ = window_kit::set_class(&w, "start-focused", focused);
             }
         });
         for (i, t) in self.tiles.iter().enumerate() {
             for kind in [Event::Enter, Event::Leave] {
                 t.button.widget().connect_specific_event(kind, move |e| {
-                    if let Ok(style) = e.widget.get_style_context() {
-                        if kind == Event::Enter {
-                            let _ = style.add_class("start-hover");
-                        } else {
-                            style.remove_class("start-hover");
-                        }
-                    }
+                    let _ = window_kit::set_class(&e.widget, "start-hover", kind == Event::Enter);
                     false
                 })?;
             }
@@ -195,8 +178,10 @@ impl View {
         });
         let weak = Rc::downgrade(self);
         self.query.connect_activate(move |_| {
+            // The cursor starts here, so Enter alone must not start a program.
             if let Some(v) = weak.upgrade()
                 && let Some(app) = v.app.upgrade()
+                && !v.query.editable().text().trim().is_empty()
             {
                 app.report(v.open_tile(0));
             }
@@ -431,7 +416,7 @@ impl View {
             0xff1b => {
                 if !self.query.editable().text().is_empty() {
                     self.query.set_text("")?;
-                    self.tabs[active].widget().grab_focus()?;
+                    self.query.widget().grab_focus()?;
                 } else {
                     self.dismiss();
                 }
@@ -440,19 +425,27 @@ impl View {
                 self.query.widget().grab_focus()?;
             }
             DOWN if search => {
-                if self.query.editable().text().is_empty() {
-                    self.tabs[active].widget().grab_focus()?;
-                } else if count > 0 {
+                if count > 0 {
                     self.tiles[0].button.widget().grab_focus()?;
                 }
             }
-            _ if search => return Ok(false),
             0xff55 | 0xff56 => {
                 self.turn(if key == 0xff55 { -1 } else { 1 }, false)?;
                 if tile.is_some() {
                     self.tiles[0].button.widget().grab_focus()?;
                 }
             }
+            // The search starts with the focus. While it is empty, these change the category.
+            LEFT | RIGHT | HOME | END if search && self.query.editable().text().is_empty() => {
+                let next = match key {
+                    LEFT => (active + 5) % 6,
+                    RIGHT => (active + 1) % 6,
+                    HOME => 0,
+                    _ => 5,
+                };
+                self.select(next, false)?;
+            }
+            _ if search => return Ok(false),
             _ if tab.is_some() => match key {
                 LEFT => self.select((active + 5) % 6, true)?,
                 RIGHT => self.select((active + 1) % 6, true)?,

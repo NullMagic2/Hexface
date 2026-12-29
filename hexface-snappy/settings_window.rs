@@ -29,7 +29,7 @@ const USUAL_SCREEN: ([i32; 2], u32) = ([1920, 1080], 60);
 
 pub fn open(studio: &Rc<Studio>) -> Result<Window> {
     let window = studio.window(tr("Snappy settings"), "")?;
-    window.set_default_size(WIDTH, -1)?;
+    window.set_default_size(WIDTH, -1);
     let content = page()?;
     let section = |name: &str, list: ListBox| -> Result<()> {
         pack(&content, label(tr(name))?)?;

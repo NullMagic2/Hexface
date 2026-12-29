@@ -643,16 +643,8 @@ impl View {
                 self.operation(Op::Bin)?
             }
             "trash" => {
-                let mut bins = std::collections::BTreeMap::<PathBuf, (Bin, Vec<Target>)>::new();
-                for t in items()? {
-                    let bin = Bin::current(t.path.parent().ok_or_else(|| err("Invalid folder"))?)?;
-                    bins.entry(bin.path().into())
-                        .or_insert_with(|| (bin, vec![]))
-                        .1
-                        .push(t);
-                }
-                for (_, (bin, ts)) in bins {
-                    self.files.submit(Job::Trash(ts, bin))?
+                for job in removal::trash_jobs(items()?)? {
+                    self.files.submit(job)?
                 }
             }
             "erase" => self.files.show(Sheet::Confirm(

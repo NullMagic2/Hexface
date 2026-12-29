@@ -27,6 +27,7 @@ fn wait(label: &str, mut f: impl FnMut() -> bool) {
         sleep(Duration::from_millis(20))
     }
 }
+
 #[test]
 fn isolated_x11() -> Result<()> {
     let mut server = Stop(
@@ -199,7 +200,7 @@ fn isolated_x11() -> Result<()> {
     x.configure_window(a, &ConfigureWindowAux::new().height(270))?;
     x.delete_property(a, gtk)?;
     wait("restore titlebar", || geometry() == original);
-    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,37,0]);
+    assert_eq!(words(a, "_NET_FRAME_EXTENTS"), [0,0,hexface_wm::title_bar::HEIGHT as u32,0]);
     use hexface_wm::wm_session::{RESTORE, SNAPSHOT, transfer_layout};
     let mut book = transfer_layout(&display, 1, SNAPSHOT, None)?
         .unwrap()
@@ -396,6 +397,116 @@ fn isolated_x11() -> Result<()> {
     assert!(second < first && first < panel && panel < top);
     x.destroy_window(late)?;
     x.destroy_window(menu)?;
+    // A click on the desktop gives it the keyboard and still reaches it, for its own keys such as
+    // Delete, and leaves it below the windows.
+    let icons = make("Icons", None)?;
+    x.change_property32(
+        PropMode::REPLACE,
+        icons,
+        atom("_NET_WM_WINDOW_TYPE"),
+        AtomEnum::ATOM,
+        &[atom("_NET_WM_WINDOW_TYPE_DESKTOP")],
+    )?;
+    x.configure_window(icons, &ConfigureWindowAux::new().x(0).y(0).width(1024).height(768))?;
+    let clicks = ChangeWindowAttributesAux::new().event_mask(EventMask::BUTTON_PRESS);
+    x.change_window_attributes(icons, &clicks)?;
+    x.map_window(icons)?;
+    wait("desktop shown", || {
+        let look = x.get_window_attributes(icons).unwrap().reply().unwrap();
+        look.map_state == MapState::VIEWABLE
+    });
+    assert!(active(a));
+    input("mousemove 5 600 click 1");
+    wait("desktop has the keyboard", || {
+        active(icons) && x.get_input_focus().unwrap().reply().unwrap().focus == icons
+    });
+    wait("desktop sees the click", || {
+        matches!(x.poll_for_event().unwrap(),
+            Some(x11rb::protocol::Event::ButtonPress(e)) if e.event == icons)
+    });
+    assert_eq!(x.query_tree(root)?.reply()?.children[0], icons);
+    input("key alt+Tab");
+    wait("window after the desktop", || active(a));
+    x.destroy_window(icons)?;
+    // A game covers the monitor without a title bar and without saying where. It stays whole when
+    // the panel changes, and when it asks for other states while it is fullscreen.
+    let whole = [0, 0, 1024, 768];
+    let game = make("Game", None)?;
+    x.configure_window(game, &ConfigureWindowAux::new().x(0).y(0).width(1024).height(768))?;
+    x.change_property32(PropMode::REPLACE, game, motif, motif, &[2, 0, 0, 0, 0])?;
+    x.map_window(game)?;
+    wait("game", || active(game));
+    let game_frame = x.query_tree(game)?.reply()?.parent;
+    let place = || {
+        let r = x.get_geometry(game_frame).unwrap().reply().unwrap();
+        [r.x as u32, r.y as u32, r.width.into(), r.height.into()]
+    };
+    assert_eq!(place(), whole);
+    let words_of = |name: &str| words(root, name);
+    let reserve = |height: u32| {
+        let words = [1, 4, 0, 768 - height, 1024, height];
+        let name = atom("_HEXFACE_PANEL_RESERVATION");
+        x.change_property32(PropMode::REPLACE, dock, name, AtomEnum::CARDINAL, &words).unwrap();
+        wait("changed reservation", || {
+            words_of("_HEXTK_OUTPUT_WORKAREAS").last() == Some(&(768 - height))
+        });
+    };
+    reserve(32);
+    assert_eq!(place(), whole);
+    // The panel hides below the game, but the space for windows does not change.
+    x.unmap_window(dock)?;
+    x.flush()?;
+    sleep(Duration::from_millis(200));
+    assert_eq!(words_of("_HEXTK_OUTPUT_WORKAREAS").last(), Some(&736));
+    x.map_window(dock)?;
+    let ask = |action: u32, names: [&str; 2]| {
+        let state = [action, atom(names[0]), atom(names[1]), 1, 0];
+        let event = ClientMessageEvent::new(32, game, atom("_NET_WM_STATE"), state);
+        let mask = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        x.send_event(false, root, mask, event).unwrap();
+        x.flush().unwrap();
+    };
+    let maximize = ["_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"];
+    let fullscreen = ["_NET_WM_STATE_FULLSCREEN", "_NET_WM_STATE_FULLSCREEN"];
+    let has = |name: &str| words(game, "_NET_WM_STATE").contains(&atom(name));
+    ask(1, fullscreen);
+    wait("fullscreen", || has(fullscreen[0]));
+    ask(1, maximize);
+    wait("maximized meanwhile", || has(maximize[0]));
+    assert_eq!(place(), whole);
+    ask(0, fullscreen);
+    wait("maximized after that", || place() == [0, 0, 1024, 736]);
+    ask(1, fullscreen);
+    wait("fullscreen again", || place() == whole);
+    ask(0, maximize);
+    wait("not maximized", || !has(maximize[0]));
+    assert_eq!(place(), whole);
+    let settle = || {
+        x.flush().unwrap();
+        sleep(Duration::from_millis(200));
+    };
+    // It may take and drop its title bar while it is fullscreen.
+    for (step, title) in [("title bar", 1), ("no title bar", 0)] {
+        x.change_property32(PropMode::REPLACE, game, motif, motif, &[2, 0, title, 0, 0])?;
+        settle();
+        assert_eq!(place(), whole, "{step}");
+    }
+    // Another way to ask for the whole monitor is by size, also while maximized. Programs that
+    // draw a title bar of their own stay above the panel.
+    ask(0, fullscreen);
+    ask(1, maximize);
+    wait("maximized again", || place() == [0, 0, 1024, 736]);
+    let size = ConfigureWindowAux::new().x(0).y(0).width(1024).height(768);
+    let own_title = atom("_GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED");
+    x.change_property32(PropMode::REPLACE, game, own_title, AtomEnum::CARDINAL, &[1])?;
+    x.configure_window(game, &size)?;
+    settle();
+    assert_eq!(place(), [0, 0, 1024, 736]);
+    x.delete_property(game, own_title)?;
+    x.configure_window(game, &size)?;
+    wait("whole monitor by size", || place() == whole);
+    x.destroy_window(game)?;
+    wait("window below the game", || active(a));
     x.destroy_window(dock)?;
     wait("unreserve", || {
         words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 768])

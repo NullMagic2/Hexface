@@ -465,7 +465,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hex-power_management"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "hex-toolkit",
  "hexface-core",
@@ -474,11 +474,11 @@ dependencies = [
 
 [[package]]
 name = "hex-toolkit"
-version = "0.6.0"
+version = "0.8.5"
 
 [[package]]
 name = "hexface"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "hex-power_management",
  "hex-toolkit",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "hexface-core"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "hexface-display"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "hex-toolkit",
  "serde_json",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "hexface-thunar"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "hex-toolkit",
  "hexface-core",
@@ -520,7 +520,7 @@ dependencies = [
 
 [[package]]
 name = "hexface-wm"
-version = "0.5.0"
+version = "0.8.5"
 dependencies = [
  "hex-toolkit",
  "hexface-display",

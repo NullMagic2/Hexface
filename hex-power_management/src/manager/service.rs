@@ -1,10 +1,9 @@
 //! Xfce, freedesktop PowerManagement and inhibition contracts.
 //! Hexface controls are separate from the original wire API.
 use super::*;
+use hexface_core::dbus::{INTROSPECTABLE as INTROSPECT, PEER};
 
 const STATUS: &str = "org.hexface.Power.Status";
-const INTROSPECT: &str = "org.freedesktop.DBus.Introspectable";
-const PEER: &str = "org.freedesktop.DBus.Peer";
 const METHODS: [&[(&str, &str, &str)]; 4] = [
     &[
         ("Quit", "", ""),

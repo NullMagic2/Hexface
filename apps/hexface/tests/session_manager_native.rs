@@ -673,7 +673,7 @@ fn independent_clients_observe_exact_queries_signature_errors_unavailable_action
         info.body,
         vec![
             B::String("Hexface Session Manager".into()),
-            B::String("0.5.0".into()),
+            B::String("0.6.0".into()),
             B::String("Hexface".into())
         ]
     );

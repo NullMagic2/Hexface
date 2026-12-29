@@ -4,15 +4,15 @@
 //! Architecture: A bounded authenticated wire owner fills installed SDK setter gaps. Core/XKB
 //! layouts follow installed X.Org XKBproto.h; only repeat and NumLock masks are mutated.
 
-use crate::native_wire::{HEADER, NativeWire, WORD, put16, u32_at};
+use crate::native_wire::{
+    EXTENSION_OPCODE, EXTENSION_PRESENT, GET_FOCUS, GRAB_SERVER, HEADER, NativeWire,
+    QUERY_EXTENSION, UNGRAB_SERVER, WORD, put16, u32_at,
+};
 use crate::xfconf::{XfconfChannel, XfconfValue as V};
 use std::collections::BTreeMap;
 use std::io;
 const BATCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
-const QUERY_EXTENSION: u8 = 98;
 const XKB_NAME: &[u8] = b"XKEYBOARD";
-const EXTENSION_PRESENT: usize = 8;
-const EXTENSION_OPCODE: usize = 9;
 const USE_EXTENSION: u8 = 0;
 const GET_STATE: u8 = 4;
 const LOCK_STATE: u8 = 5;
@@ -36,9 +36,6 @@ const LOCK_AFFECT: usize = 2;
 const LOCK_VALUE: usize = 3;
 const GET_MAPPING: u8 = 101;
 const GET_MODIFIERS: u8 = 119;
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const GET_FOCUS: u8 = 43;
 const NUM_LOCK: u32 = 0xff7f;
 const MODIFIER_SLOTS: usize = 8;
 const DEFAULT_DELAY: u16 = 500;

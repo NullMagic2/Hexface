@@ -117,8 +117,7 @@ impl DecorationTheme {
                         resolve_frame_colors(&mut bytes);
                     }
                     let image = crate::image::decode_image_bytes(&bytes, options)
-                        .map_err(|e| io::Error::other(e.to_string()))?
-                        .first_frame();
+                        .map_err(|e| io::Error::other(e.to_string()))?;
                     let dimensions = image.dimensions();
                     if dimensions.width() > MAX_PART_EDGE || dimensions.height() > MAX_PART_EDGE {
                         return Err(io::Error::other("WM theme part dimensions exceeded"));
@@ -178,32 +177,6 @@ impl DecorationTheme {
             return false;
         };
         composite(target, source, destination)
-    }
-
-    pub fn overlay_button(
-        &self,
-        target: &mut CpuSurface,
-        part: &str,
-        active: bool,
-        toggled: bool,
-        pressed: bool,
-        hovered: bool,
-        destination: PixelRect,
-    ) -> bool {
-        if pressed || hovered {
-            let state = if pressed { "pressed" } else { "prelight" };
-            let key = if toggled {
-                format!("{part}-toggled-{state}")
-            } else {
-                format!("{part}-{state}")
-            };
-            if let Some(source) = self.assets.get(&key) {
-                if !destination.is_empty() {
-                    return composite(target, source, destination);
-                }
-            }
-        }
-        self.overlay(target, part, active, toggled, destination)
     }
 }
 

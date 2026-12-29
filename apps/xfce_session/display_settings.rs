@@ -480,7 +480,7 @@ fn display_confirmation(
         .unscale_edge(i64::from(height))?
         .saturating_sub(i64::from(WINDOW_PAD) * 2)
         .clamp(1, HEIGHT);
-    window.set_default_size(logical_width as i32, logical_height as i32)?;
+    window.set_default_size(logical_width as i32, logical_height as i32);
     let root = column();
     let message = Label::new("Reverting in 10 seconds unless you keep these settings.");
     message.widget().set_name(Some("display-confirm-status"))?;

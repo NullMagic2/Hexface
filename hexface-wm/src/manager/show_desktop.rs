@@ -28,6 +28,7 @@ impl Manager {
     fn put_away(&mut self) -> Result<()> {
         let mut windows = self.order.clone();
         windows.retain(|id| !self.clients[id].hidden && !self.skips_taskbar(*id));
+        self.keep_pictures(&windows);
         for id in &windows {
             self.clients.get_mut(id).unwrap().hidden = true;
             self.conn.unmap_window(self.clients[id].frame)?;

@@ -228,16 +228,13 @@ impl App {
             .collect()
     }
 
-    pub(super) fn connect_panel_drag(
-        self: &Rc<Self>,
-        widget: &hex_toolkit::widget::WidgetState,
-        key: &str,
-    ) -> Result<()> {
-        use hex_toolkit::widget::WidgetEventKind;
-        const PRIMARY_BUTTON: u32 = 1;
-        const ESCAPE: u32 = 0xff1b;
+    /// Lets a button move the panel. Released where it was pressed, it is clicked.
+    pub(super) fn connect_panel_drag(self: &Rc<Self>, button: &Button, key: &str) -> Result<()> {
+        use crate::session_host::window_kit::{KEY_ESCAPE as ESCAPE, PRIMARY_BUTTON};
+        use hex_toolkit::{desktop_panel::layout::PanelEdge, widget::WidgetEventKind};
         const DRAG_TIMEOUT_MS: u64 = 30_000;
         const DRAG_MIN_DISTANCE: i64 = 4;
+        let widget = button.widget();
         let active = Rc::new(RefCell::new(None));
         let weak = Rc::downgrade(self);
         let key = key.to_owned();
@@ -256,9 +253,6 @@ impl App {
                 return false;
             };
             let layout = app.panel_layout_for(&key);
-            if layout.locked {
-                return true;
-            }
             let result = (|| -> Result<()> {
                 if grip.grab_add()? {
                     *state.borrow_mut() =
@@ -289,6 +283,7 @@ impl App {
         let weak = Rc::downgrade(self);
         let state = active.clone();
         let grip = widget.clone();
+        let clicked = button.downgrade();
         widget.connect_specific_event(WidgetEventKind::ButtonRelease, move |event| {
             let Some((key, baseline, _, start)) = state.borrow_mut().take() else {
                 return false;
@@ -299,43 +294,37 @@ impl App {
             }
             if let Some(app) = weak.upgrade() {
                 app.report((|| -> Result<()> {
+                    let monitors = app.panel_monitors();
+                    // A panel at an edge has nowhere to go within its own height.
+                    let distance = match baseline.edge {
+                        PanelEdge::Floating => DRAG_MIN_DISTANCE,
+                        _ => i64::from(app.panel_height_for(&key)),
+                    };
+                    let threshold = baseline
+                        .monitor(&key, &monitors)
+                        .map(|m| m.scale.snap_edge(distance))
+                        .transpose()?
+                        .unwrap_or(distance) as f64;
+                    let end = event.event.get_root_coords().unwrap_or(start);
+                    if (end.x - start.x).abs().max((end.y - start.y).abs()) < threshold {
+                        if let Some(button) = clicked.upgrade() {
+                            button.clicked()?;
+                        }
+                        return Ok(());
+                    }
+                    if baseline.locked {
+                        return Ok(());
+                    }
                     let path = PanelItems::path_for(&app.config);
                     let mut items = PanelItems::load(&path)?;
                     let panel = items.panel_mut(&key).ok_or("panel disappeared")?;
                     if panel.layout != baseline {
                         return Err("Panel preferences changed during the drag; try again.".into());
                     }
-                    let screen = match app.panel_x11(X11DesktopOperation::Setup)? {
-                        X11DesktopResult::Setup {
-                            selected_screen, ..
-                        } => selected_screen,
-                        _ => return Err("missing X11 screen".into()),
-                    };
-                    let pointer =
-                        match app.panel_x11(X11DesktopOperation::RootPointer { screen })? {
-                            X11DesktopResult::Pointer(p) => p,
-                            _ => return Err("missing pointer position".into()),
-                        };
-                    if !pointer.same_screen {
-                        return Ok(());
-                    }
-                    let monitors = app.panel_monitors();
-                    let threshold = baseline
-                        .monitor(&key, &monitors)
-                        .map(|m| m.scale.snap_edge(DRAG_MIN_DISTANCE))
-                        .transpose()?
-                        .unwrap_or(DRAG_MIN_DISTANCE) as f64;
-                    if (f64::from(pointer.root_x) - start.x)
-                        .abs()
-                        .max((f64::from(pointer.root_y) - start.y).abs())
-                        < threshold
-                    {
-                        return Ok(());
-                    }
                     panel.layout = baseline.dropped(
                         &monitors,
-                        i64::from(pointer.root_x),
-                        i64::from(pointer.root_y),
+                        end.x.round() as i64,
+                        end.y.round() as i64,
                     )?;
                     items.save(&path)?;
                     app.panel_items.replace(items);
@@ -620,7 +609,11 @@ impl App {
         let mut items = self.panel_items.borrow().clone();
         let output = items
             .output_for_id(active)
-            .filter(|key| self.surfaces.borrow().contains_key(*key))
+            .filter(|key| {
+                self.surfaces
+                    .try_borrow()
+                    .is_ok_and(|surfaces| surfaces.contains_key(*key))
+            })
             .ok_or_else(|| PanelError::invalid("the selected native panel does not exist"))?
             .to_owned();
         items.selected_panel = Some(output.clone());
@@ -634,7 +627,11 @@ impl App {
             .borrow()
             .selected_panel
             .clone()
-            .filter(|key| self.surfaces.borrow().contains_key(key))
+            .filter(|key| {
+                self.surfaces
+                    .try_borrow()
+                    .is_ok_and(|surfaces| surfaces.contains_key(key))
+            })
             .ok_or_else(|| PanelError::invalid("no selected connected panel").into())
     }
 
@@ -860,7 +857,7 @@ impl App {
             let row = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
             add(&row, OwnedWidget::new(Label::new(caption)), true)?;
             let spin = SpinButton::with_range(min, max, 1.0)?;
-            spin.set_digits(digits)?;
+            spin.set_digits(digits);
             spin.set_value(value)?;
             spin.widget().set_name(Some(name))?;
             add(&row, OwnedWidget::new(spin.clone()), false)?;
@@ -1098,10 +1095,10 @@ impl App {
         }
         let window = plug.window();
         window.set_title(Some(&format!("Panel Preferences — {DESKTOP_SESSION_NAME}")))?;
-        window.set_default_size(PREFERENCES_WIDTH, PREFERENCES_HEIGHT)?;
+        window.set_default_size(PREFERENCES_WIDTH, PREFERENCES_HEIGHT);
         let viewport = hex_toolkit::ScrolledWindow::new()?;
-        viewport.set_min_content_width(1)?;
-        viewport.set_min_content_height(1)?;
+        viewport.set_min_content_width(1);
+        viewport.set_min_content_height(1);
         viewport.set_child(Some(OwnedWidget::new(root)))?;
         window.set_child(Some(&OwnedWidget::new(viewport)))?;
         window.widget().show_all()?;

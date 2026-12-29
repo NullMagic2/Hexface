@@ -135,6 +135,10 @@ pub fn run(
             None
         };
         let compositor = crate::compositor::CompositorService::start(display, support);
-        Ok((workspaces, compositor))
+        let switcher = crate::x11_switcher::Service::start(display)
+            .map_err(|e| eprintln!("Window switcher unavailable: {e}"))
+            .ok();
+        let trigger = switcher.as_ref().map(|service| service.trigger());
+        Ok(((workspaces, compositor, switcher), trigger))
     })
 }

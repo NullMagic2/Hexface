@@ -105,17 +105,38 @@ impl App {
             &orders,
             original.rgba.as_deref(),
         )?;
+        add(&root, OwnedWidget::new(Label::new("Desktop theme")), false)?;
+        let desktop_theme = ComboBoxText::new()?;
+        desktop_theme
+            .widget()
+            .set_name(Some("appearance-desktop-theme"))?;
+        for (variant, title) in hex_toolkit::appearance_policy::BUILTIN_THEMES {
+            desktop_theme.append(Some(variant.slug()), title)?;
+        }
+        desktop_theme.set_active_id(Some(
+            hex_toolkit::appearance_policy::load_theme_variant(&self.config).slug(),
+        ))?;
+        let live_combo = desktop_theme.clone();
+        desktop_theme.connect_changed(move |_| {
+            if let Some(id) = live_combo.get_active_id()
+                && let Some(variant) = hex_toolkit::ThemeVariant::parse(&id)
+            {
+                let _ = hex_toolkit::appearance_policy::apply_theme_variant(variant);
+            }
+        });
+        add(&root, OwnedWidget::new(desktop_theme.clone()), false)?;
         let (sender, receiver) = mpsc::channel::<std::result::Result<(), String>>();
         let baseline = Rc::new(RefCell::new(original));
         let busy = Rc::new(Cell::new(false));
         for (button, defaults) in [(&apply, false), (&reset, true)] {
-            let (theme, icons, aa, hint, hint_style, rgba) = (
+            let (theme, icons, aa, hint, hint_style, rgba, desktop_theme) = (
                 theme.clone(),
                 icons.clone(),
                 aa.clone(),
                 hint.clone(),
                 hint_style.clone(),
                 rgba.clone(),
+                desktop_theme.clone(),
             );
             let (baseline, busy, config, sender, status) = (
                 baseline.clone(),
@@ -131,6 +152,14 @@ impl App {
                 }
                 let selected =
                     |combo: &ComboBoxText| combo.get_active_id().filter(|s| s != DEFAULT);
+                let chosen_variant = if defaults {
+                    hex_toolkit::ThemeVariant::Light
+                } else {
+                    desktop_theme
+                        .get_active_id()
+                        .and_then(|id| hex_toolkit::ThemeVariant::parse(&id))
+                        .unwrap_or(hex_toolkit::ThemeVariant::Light)
+                };
                 let parsed = (|| -> Result<AppearanceExtras> {
                     Ok(if defaults {
                         AppearanceExtras::default()
@@ -153,7 +182,15 @@ impl App {
                         return;
                     }
                 };
-                for control in [&theme, &icons, &aa, &hint, &hint_style, &rgba] {
+                for control in [
+                    &theme,
+                    &icons,
+                    &aa,
+                    &hint,
+                    &hint_style,
+                    &rgba,
+                    &desktop_theme,
+                ] {
                     let _ = control.widget().set_sensitive(false);
                 }
                 let original = baseline.borrow().clone();
@@ -169,6 +206,10 @@ impl App {
                     let result = (|| -> std::io::Result<()> {
                         updated.validate_assets(&SettingsDirectories::from_environment())?;
                         updated.save(&config, &original)?;
+                        hex_toolkit::appearance_policy::save_theme_variant(
+                            &config,
+                            chosen_variant,
+                        )?;
                         if DesktopScaleBridgeProfile::load(&DesktopScaleBridgeProfile::path_for(
                             &config,
                         ))
@@ -232,6 +273,10 @@ impl App {
                             ));
                             let _ = rgba
                                 .set_active_id(Some(current.rgba.as_deref().unwrap_or(DEFAULT)));
+                            let _ = desktop_theme.set_active_id(Some(
+                                hex_toolkit::appearance_policy::load_theme_variant(&app.config)
+                                    .slug(),
+                            ));
                         }
                         app.report(app.apply_appearance());
                     }
@@ -239,7 +284,15 @@ impl App {
                         "Appearance saved. Defaults release native overrides.".into()
                     }));
                 }
-                for control in [&theme, &icons, &aa, &hint, &hint_style, &rgba] {
+                for control in [
+                    &theme,
+                    &icons,
+                    &aa,
+                    &hint,
+                    &hint_style,
+                    &rgba,
+                    &desktop_theme,
+                ] {
                     let _ = control.widget().set_sensitive(!busy.get());
                 }
                 let _ = apply.widget().set_sensitive(!busy.get());

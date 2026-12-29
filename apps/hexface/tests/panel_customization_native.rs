@@ -214,8 +214,8 @@ impl Fixture {
                         })
                         && c.iter().all(|p| {
                             p["customization"]["items"].as_array().is_some_and(|items| {
-                                // Four built-ins, the clock and a separator on DUMMY0 only.
-                                items.len() == 5 + usize::from(p["output"] == "DUMMY0")
+                                // Four built-ins, the clock, the bell, the mixer and a separator on DUMMY0 only.
+                                items.len() == 7 + usize::from(p["output"] == "DUMMY0")
                                     && items.iter().all(|i| {
                                         i["physical_bounds"][2].as_i64().is_some_and(|w| w > 1)
                                     })
@@ -274,6 +274,10 @@ impl Fixture {
             .as_u64()
             .unwrap()
             .to_string();
+        self.window_pixel(&id, x, y)
+    }
+
+    fn window_pixel(&self, id: &str, x: usize, y: usize) -> [u8; 3] {
         let file = self.directory.join("capture.xwd");
         self.server.tool_ok(
             "xwd",
@@ -281,7 +285,7 @@ impl Fixture {
                 "-silent",
                 "-screen",
                 "-id",
-                &id,
+                id,
                 "-out",
                 file.to_str().unwrap(),
             ],
@@ -2397,7 +2401,7 @@ fn native_launcher_group_menu_promotes_selected_entry_and_real_xdnd_preserves_fi
         let display = runtime.display_manager().get_default_display().unwrap();
         let window = Window::with_environment(&runtime.window_environment()).unwrap();
         window.set_title(Some("Private URI source")).unwrap();
-        window.set_default_size(160, 80).unwrap();
+        window.set_default_size(160, 80);
         window
             .set_child(Some(&OwnedWidget::new(Label::new("Private URI source"))))
             .unwrap();
@@ -3063,12 +3067,55 @@ impl Drop for NotifierFixture {
         }
     }
 }
+/// The icons behind the arrow of the panel, which this opens if necessary.
 fn native_notifiers(f: &Fixture) -> Vec<serde_json::Value> {
-    f.panel("DUMMY0").unwrap()["tray"]["items"]
-        .as_array()
-        .unwrap()
-        .clone()
+    let Some(panel) = f.panel("DUMMY0") else {
+        return Vec::new();
+    };
+    let arrow = &panel["tray"]["arrows"][0];
+    if arrow["visible"] == true && arrow["open"] == false {
+        let (panel, x, y) = task_control_point(f, "DUMMY0", &arrow["bounds"]);
+        let place = ["mousemove", "--window", &panel, &x, &y, "click", "1"];
+        f.server.tool_ok("xdotool", &place);
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    let panel = f.panel("DUMMY0");
+    let items = panel.and_then(|panel| panel["tray"]["items"].as_array().cloned());
+    items.unwrap_or_default()
 }
+
+/// The window with an icon, and the middle of the icon there in physical pixels.
+fn notifier_place(f: &Fixture, item: &serde_json::Value) -> (String, usize, usize) {
+    let panel = f.panel("DUMMY0").unwrap();
+    let scale = &panel["panel"]["scale"];
+    let scale = ["numerator", "denominator"].map(|part| scale[part].as_i64().unwrap());
+    let window = item["window"].as_u64().unwrap().to_string();
+    let bounds = &item["bounds"];
+    let middle = |at: usize| {
+        let middle = bounds[at].as_i64().unwrap() + bounds[at + 2].as_i64().unwrap() / 2;
+        (middle * scale[0] / scale[1]) as usize
+    };
+    (window, middle(0), middle(1))
+}
+
+fn notifier_pixel(f: &Fixture, item: &serde_json::Value) -> [u8; 3] {
+    let (window, x, y) = notifier_place(f, item);
+    f.window_pixel(&window, x, y)
+}
+
+/// Clicks on the icon of a path, and thereby closes the popup.
+fn click_notifier(f: &Fixture, path: &str, button: &str) {
+    let mut item = None;
+    f.until("an icon to click on", || {
+        item = native_notifiers(f).into_iter().find(|i| i["path"] == path);
+        item.is_some()
+    });
+    let (window, x, y) = notifier_place(f, &item.unwrap());
+    let (x, y) = (x.to_string(), y.to_string());
+    let place = ["mousemove", "--window", &window, &x, &y, "click", button];
+    f.server.tool_ok("xdotool", &place);
+}
+
 #[test]
 fn native_notifier_registers_both_forms_renders_argb_actions_menus_live_status_and_owner_loss() {
     let f = Fixture::new();
@@ -3107,21 +3154,12 @@ fn native_notifier_registers_both_forms_renders_argb_actions_menus_live_status_a
         }
         let items = native_notifiers(&f);
         items.first().is_some_and(|i| {
-            let b = &i["bounds"];
-            let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2;
-            let y = b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2;
-            x >= 0 && y >= 0 && f.pixel("DUMMY0", x as usize * 2, y as usize * 2) == [221, 48, 32]
+            notifier_pixel(&f, i) == [221, 48, 32]
         })
     });
-    let item = native_notifiers(&f)
-        .into_iter()
-        .find(|i| i["path"] == "/StatusNotifierItem")
-        .unwrap();
-    let (panel, x, y) = task_control_point(&f, "DUMMY0", &item["bounds"]);
-    f.server.tool_ok(
-        "xdotool",
-        &["mousemove", "--window", &panel, &x, &y, "click", "1"],
-    );
+    let path = "/StatusNotifierItem";
+    click_notifier(&f, path, "4");
+    click_notifier(&f, path, "1");
     f.until("primary activation reaches the unique item owner", || {
         fixture
             .state
@@ -3131,13 +3169,13 @@ fn native_notifier_registers_both_forms_renders_argb_actions_menus_live_status_a
             .iter()
             .any(|(m, _)| m == "Activate")
     });
-    f.server.tool_ok("xdotool", &["click", "2", "click", "4"]);
+    click_notifier(&f, path, "2");
     f.until("secondary and wheel actions reach the item", || {
         let s = fixture.state.lock().unwrap();
         s.actions.iter().any(|(m, _)| m == "SecondaryActivate")
             && s.actions.iter().any(|(m, _)| m == "Scroll")
     });
-    f.server.tool_ok("xdotool", &["click", "3"]);
+    click_notifier(&f, path, "3");
     f.until("DBusMenu opens as native menu", || {
         f.panel("DUMMY0").unwrap()["tray"]["menu_open"] == true
     });
@@ -3683,12 +3721,7 @@ fn native_notifier_selects_physical_variants_at_fractional_density_and_keeps_log
                 }
                 let items = native_notifiers(&f);
                 items.first().is_some_and(|item| {
-                    let b = &item["bounds"];
-                    let px = (b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2) * i64::from(n)
-                        / i64::from(d);
-                    let py = (b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2) * i64::from(n)
-                        / i64::from(d);
-                    px >= 0 && py >= 0 && f.pixel("DUMMY0", px as usize, py as usize) == color
+                    notifier_pixel(&f, item) == color
                 })
             },
         );

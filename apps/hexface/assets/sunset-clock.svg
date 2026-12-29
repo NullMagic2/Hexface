@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="116" viewBox="0 0 384 116">
+  <title>Ocaso</title>
+  <desc>Right-aligned sunset for the Hexface panel. The left edge is transparent. Clock labels are drawn separately.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#e1bbef" stop-opacity="0"/>
+      <stop offset=".16" stop-color="#e1bbef" stop-opacity=".03"/>
+      <stop offset=".38" stop-color="#ed9ed3" stop-opacity=".23"/>
+      <stop offset=".57" stop-color="#c47dc8" stop-opacity=".78"/>
+      <stop offset=".72" stop-color="#8a499f"/>
+      <stop offset="1" stop-color="#47206e"/>
+    </linearGradient>
+    <radialGradient id="last-light" cx=".453" cy=".75" r=".39" gradientTransform="translate(0 -1.125) scale(1 2.5)">
+      <stop stop-color="#ffcc85"/>
+      <stop offset=".28" stop-color="#ff9c9f" stop-opacity=".94"/>
+      <stop offset=".55" stop-color="#f984ac" stop-opacity=".45"/>
+      <stop offset=".82" stop-color="#f78fb4" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#f690b7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffe3ac"/>
+      <stop offset="1" stop-color="#ffb87a"/>
+    </linearGradient>
+    <linearGradient id="rose" x1=".42" y1="1" x2=".86" y2=".22">
+      <stop stop-color="#cb54a0"/>
+      <stop offset=".48" stop-color="#f56d95"/>
+      <stop offset="1" stop-color="#b5428d"/>
+    </linearGradient>
+    <linearGradient id="plum" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#76297f"/>
+      <stop offset="1" stop-color="#a14796"/>
+    </linearGradient>
+    <linearGradient id="lilac" x1="0" x2=".88" y1=".5" y2=".5">
+      <stop stop-color="#c890df" stop-opacity="0"/>
+      <stop offset=".14" stop-color="#b77ace"/>
+      <stop offset=".58" stop-color="#9148a0"/>
+      <stop offset="1" stop-color="#622477"/>
+    </linearGradient>
+    <linearGradient id="indigo" gradientUnits="userSpaceOnUse" x1="181" y1="-12" x2="219" y2="146">
+      <stop stop-color="#773995"/>
+      <stop offset=".52" stop-color="#49216d"/>
+      <stop offset="1" stop-color="#2c154c"/>
+    </linearGradient>
+  </defs>
+  <path id="dusk" fill="url(#sky)" d="M0 0H384V116H0Z"/>
+  <path id="horizon" opacity=".84" fill="url(#last-light)" d="M0 0H384V116H0Z"/>
+  <circle id="sun" fill="url(#sunset)" cx="169" cy="76" r="16.5" stroke="#fff1cb" stroke-width=".45"/>
+  <path id="far-ridge" fill="url(#rose)" d="M89 96C122 83 134 73 159 78S214 61 239 55C257 50 266 54 290 52V116H89Z"/>
+  <path id="distant-ridge" fill="url(#plum)" d="M138 99C158 100 159 89 180 89C205 89 205 73 229 74L264 74V116H138Z"/>
+  <path id="near-ridge" fill="url(#lilac)" d="M0 116C40 114 68 105 92 97C118 87 149 98 171 96C191 94 191 85 217 89L244 88V116Z"/>
+  <path id="headland" fill="url(#indigo)" d="M77 116C127 100 144 97 177 101C204 105 221 88 245 64C275 34 292 18 341 8Q363 2 384 0V116Z"/>
+</svg>

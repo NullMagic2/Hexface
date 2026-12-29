@@ -219,11 +219,13 @@ folders. Do not rely on them to retain ACLs, extended attributes or ownership.
 | Copy or cut | Ctrl+C copies and Ctrl+X marks files for moving. Cut markers clear when another application takes the clipboard. |
 | Paste | Ctrl+V uses the active pane. Ctrl+Shift+V uses the selected folder. On partial success, failed cut items remain available. |
 | Drag | Drag onto a folder, sidebar location or pane heading in the same window. Hover over a folder to open it. Release to choose an action or hold Ctrl to copy, Shift to move or Ctrl+Shift to link. Escape cancels. |
-| Move to Trash | Delete sends the selection to the current volume’s Trash. If the bin is unavailable, the original stays in place. |
+| Move to Trash | Delete asks, then sends the selection to the current volume’s Trash. If the bin is unavailable, the original stays in place. |
 | Restore | Choose File → Browse Trash. Check the original path and deletion time, then choose Restore. Confirm missing folders or resolve a conflict if prompted. |
-| Permanent removal | Shift+Delete bypasses Trash after confirmation. Empty Trash applies only to the items listed for that volume. Both operations are irreversible. |
+| Permanent removal | Shift+Delete and the menu entry **Delete permanently…** ask first. Empty Trash applies only to the items listed for that volume. Both operations are irreversible. |
 
-The clipboard offers local file URIs, GNOME copied files and the KDE cut marker.
+The clipboard offers local file URIs, GNOME copied files, the KDE cut marker and
+the paths as text. What was copied stays available after the last window closes,
+until another program copies something.
 Clipboard transfers between clients use the native display service. Dragging
 is currently confined to the browser window. If the installed Wayland SDK
 rejects a reused compositor handle, the browser reconnects once and keeps

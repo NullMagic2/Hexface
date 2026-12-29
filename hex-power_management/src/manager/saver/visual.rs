@@ -149,9 +149,7 @@ pub(super) fn decode(path: &Path) -> Option<Arc<ImagePixels>> {
         unmarked_profile: Some(RgbProfile::Srgb),
         ..PngDecodeOptions::default()
     };
-    decode_image_bytes(&bytes, limits)
-        .ok()
-        .map(|v| v.first_frame())
+    decode_image_bytes(&bytes, limits).ok()
 }
 type Picture = Option<Arc<ImagePixels>>;
 struct Loader {

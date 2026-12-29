@@ -24,6 +24,10 @@ mod sqlite;
 mod store;
 
 pub(super) const LOG: &str = "org.xfce.Notifyd.Log";
+const QUEUE_JOBS: usize = 32;
+/// The service answers nobody while it waits for the queue, so this is short.
+const QUEUE_PATIENCE: Duration = Duration::from_millis(500);
+const QUEUE_POLL: Duration = Duration::from_millis(2);
 
 fn private_dir(path: &Path) -> Result<()> {
     fs::DirBuilder::new()
@@ -34,35 +38,6 @@ fn private_dir(path: &Path) -> Result<()> {
         return Err("unexpected history directory".into());
     }
     Ok(())
-}
-
-fn eligible(p: &policy::Policy, n: &Notice) -> bool {
-    let Some(c) = p.history_channel() else {
-        return false;
-    };
-    if n.hints.transient || !matches!(c.cached("/notification-log"), Some(V::Bool(true))) {
-        return false;
-    }
-    if matches!(c.cached("/applications/excluded-from-log"),Some(V::Array(a)) if a.iter().any(|v|matches!(v,V::String(s) if *s==n.app)))
-    {
-        return false;
-    }
-    let always = match c.cached("/log-level") {
-        Some(V::String(s)) => s == "always",
-        Some(V::U32(1) | V::I32(1)) => true,
-        _ => false,
-    };
-    if !always && !p.quiet && p.appearance.fields == content::Fields::Full {
-        return false;
-    }
-    let muted = p.is_muted(&n.app);
-    match c.cached("/log-level-apps") {
-        Some(V::String(s)) if s == "except-blocked" => !muted,
-        Some(V::String(s)) if s == "only-blocked" => muted,
-        Some(V::U32(1) | V::I32(1)) => !muted,
-        Some(V::U32(2) | V::I32(2)) => muted,
-        _ => true,
-    }
 }
 
 enum Op {
@@ -130,24 +105,35 @@ enum Signal {
     Added(String),
     Changed(String),
     Deleted(String),
-    Cleared,
-    Truncated(u32),
+    /// With the entries that are gone.
+    Cleared(Vec<String>),
+    Truncated(u32, Vec<String>),
 }
 impl Signal {
+    /// The entries that this change removed, and the reason to give their senders.
+    fn removed(&self) -> (Vec<String>, u32) {
+        match self {
+            Self::Added(_) | Self::Changed(_) => (Vec::new(), REASON_DISMISSED),
+            Self::Deleted(id) => (vec![id.clone()], REASON_DISMISSED),
+            Self::Cleared(ids) => (ids.clone(), REASON_DISMISSED),
+            Self::Truncated(_, ids) => (ids.clone(), REASON_EXPIRED),
+        }
+    }
+
     fn send(self, bus: &mut DesktopBusConnection) {
         let (name, args) = match self {
             Self::Added(id) => ("RowAdded", vec![B::String(id)]),
             Self::Changed(id) => ("RowChanged", vec![B::String(id)]),
             Self::Deleted(id) => ("RowDeleted", vec![B::String(id)]),
-            Self::Cleared => ("Cleared", vec![]),
-            Self::Truncated(n) => ("Truncated", vec![B::U32(n)]),
+            Self::Cleared(_) => ("Cleared", vec![]),
+            Self::Truncated(n, _) => ("Truncated", vec![B::U32(n)]),
         };
         let _ = bus.signal(PRIVATE_OBJECT, LOG, name, args);
     }
 }
 enum Job {
-    Log(Box<Notice>, i64, Option<u32>, bool),
-    Close(Ticket, bool),
+    /// Write a notice to this row, over what the row had.
+    Log(String, Box<Notice>, i64, Option<u32>),
     Call(Op),
 }
 struct Request {
@@ -156,23 +142,25 @@ struct Request {
 }
 struct Response {
     message: Option<BusMessage>,
+    /// The row that was to be written.
+    row: Option<String>,
     result: std::result::Result<(Vec<B>, Vec<Signal>), String>,
 }
 
 fn worker(rx: Receiver<Request>, tx: Sender<Response>, stopping: Arc<AtomicBool>) {
     let mut db = Store::open().ok();
     for Request { message, job } in rx {
-        if db.is_none() && matches!(job, Job::Close(..)) {
-            continue;
-        }
+        let row = match &job {
+            Job::Log(row, ..) => Some(row.clone()),
+            Job::Call(_) => None,
+        };
         let result = (|| -> Result<_> {
             let db = match db.as_mut() {
                 Some(s) => s,
                 None => db.insert(Store::open()?),
             };
             let signals = match job {
-                Job::Log(n, time, limit, replacing) => db.append(*n, time, limit, replacing)?,
-                Job::Close(id, dismissed) => db.close(id, dismissed)?,
+                Job::Log(row, n, time, limit) => db.append(row, *n, time, limit)?,
                 Job::Call(op) => return db.execute(op),
             };
             Ok((vec![], signals))
@@ -183,7 +171,7 @@ fn worker(rx: Receiver<Request>, tx: Sender<Response>, stopping: Arc<AtomicBool>
         if result.is_err() && stopping.load(Ordering::Relaxed) {
             break;
         }
-        if tx.send(Response { message, result }).is_err() {
+        if tx.send(Response { message, row, result }).is_err() {
             break;
         }
     }
@@ -213,16 +201,15 @@ fn fail(bus: &mut DesktopBusConnection, m: &BusMessage, name: &str, reason: &str
 }
 
 impl History {
-    pub(super) fn start() -> Option<Self> {
-        let (tx, jobs) = mpsc::sync_channel(32);
+    pub(super) fn start() -> Result<Self> {
+        let (tx, jobs) = mpsc::sync_channel(QUEUE_JOBS);
         let (results, rx) = mpsc::channel();
         let stopping = Arc::new(AtomicBool::new(false));
         let shutdown = stopping.clone();
         let handle = std::thread::Builder::new()
             .name("notification-log".into())
-            .spawn(move || worker(jobs, results, shutdown))
-            .ok()?;
-        Some(Self {
+            .spawn(move || worker(jobs, results, shutdown))?;
+        Ok(Self {
             tx: Some(tx),
             rx,
             handle: Some(handle),
@@ -231,10 +218,21 @@ impl History {
             stopping,
         })
     }
+    /// Hand a job to the worker. After a burst this waits a moment for a place in the queue.
     fn enqueue(&self, job: Job) -> bool {
-        self.tx
-            .as_ref()
-            .is_some_and(|tx| tx.try_send(Request { message: None, job }).is_ok())
+        let Some(tx) = &self.tx else {
+            return false;
+        };
+        let end = Instant::now() + QUEUE_PATIENCE;
+        let mut request = Request { message: None, job };
+        loop {
+            match tx.try_send(request) {
+                Ok(()) => return true,
+                Err(mpsc::TrySendError::Full(back)) if Instant::now() < end => request = back,
+                Err(_) => return false,
+            }
+            std::thread::sleep(QUEUE_POLL);
+        }
     }
     pub(super) fn update_limit(&mut self, p: &policy::Policy) {
         let Some(c) = p.history_channel() else { return };
@@ -258,28 +256,31 @@ impl History {
         self.initialized = true;
         self.limit = limit;
     }
-    pub(super) fn append(&self, p: &policy::Policy, n: &Notice, replacing: bool) {
-        if eligible(p, n) {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_micros() as i64;
-            if !self.enqueue(Job::Log(Box::new(n.clone()), now, self.limit, replacing)) {
-                eprintln!("Hexface history queue unavailable");
-            }
-        } else if replacing {
-            self.close(n.ticket, false);
+    /// Queue a notice for the list. False when the queue is full.
+    pub(super) fn append(&self, row: String, notice: Notice, time: i64) -> bool {
+        self.enqueue(Job::Log(row, Box::new(notice), time, self.limit))
+    }
+    pub(super) fn mark_read(&self, row: String) {
+        self.edit(Op::Read(vec![row]));
+    }
+    pub(super) fn delete(&self, row: String) {
+        self.edit(Op::Delete(vec![row]));
+    }
+    /// Tell viewers to read an entry again, because its actions ended.
+    pub(super) fn changed(&self, bus: &mut DesktopBusConnection, row: String) {
+        Signal::Changed(row).send(bus);
+    }
+    fn edit(&self, op: Op) {
+        if !self.enqueue(Job::Call(op)) {
+            eprintln!("Hexface history queue unavailable");
         }
     }
-    pub(super) fn close(&self, id: Ticket, dismissed: bool) {
-        self.enqueue(Job::Close(id, dismissed));
-    }
-    pub(super) fn call(history: Option<&Self>, bus: &mut DesktopBusConnection, m: BusMessage) {
+    pub(super) fn call(&self, bus: &mut DesktopBusConnection, m: BusMessage) {
         let op = match parse_call(&m) {
             Ok(op) => op,
             Err(name) => return fail(bus, &m, name, "invalid history request"),
         };
-        let Some(tx) = history.and_then(|h| h.tx.as_ref()) else {
+        let Some(tx) = self.tx.as_ref() else {
             return fail(
                 bus,
                 &m,
@@ -303,11 +304,15 @@ impl History {
             }
         }
     }
-    pub(super) fn pump(&self, bus: &mut DesktopBusConnection) {
-        for Response { message, result } in self.rx.try_iter() {
+    /// Answer the finished requests. Returns the entries that are no longer in the list, with
+    /// the reason to give their senders.
+    pub(super) fn pump(&self, bus: &mut DesktopBusConnection) -> Vec<(Vec<String>, u32)> {
+        let mut gone = Vec::new();
+        for Response { message, row, result } in self.rx.try_iter() {
             match result {
                 Ok((body, signals)) => {
                     for signal in signals {
+                        gone.push(signal.removed());
                         signal.send(bus);
                     }
                     if let Some(m) = message {
@@ -332,8 +337,10 @@ impl History {
                     } else {
                         eprintln!("Hexface history unavailable: {e}");
                     }
+                    gone.push((row.into_iter().collect(), REASON_UNDEFINED));
                 }
             }
         }
+        gone
     }
 }

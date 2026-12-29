@@ -23,6 +23,15 @@ pub fn send(socket: &Path, fields: &[&str]) -> io::Result<()> {
 
 /// The taskbar's request to maximize or restore one of Sway's windows.
 pub fn toggle_maximized(window: u32) -> io::Result<()> {
+    ask("toggle", window)
+}
+
+/// The taskbar's request to minimize one of Sway's windows.
+pub fn minimize(window: u32) -> io::Result<()> {
+    ask("minimize", window)
+}
+
+fn ask(verb: &str, window: u32) -> io::Result<()> {
     let socket = std::env::var_os(SOCKET).ok_or(io::ErrorKind::NotFound)?;
-    send(Path::new(&socket), &["toggle", "con", &window.to_string()])
+    send(Path::new(&socket), &[verb, "con", &window.to_string()])
 }

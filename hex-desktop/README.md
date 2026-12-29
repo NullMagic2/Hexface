@@ -368,7 +368,15 @@ preserve the prior file. Rename is the commit point: later directory-sync or rec
 failures report a committed result with a warning, never a false rollback. The lease and
 preimage checks cannot exclude an uncooperative writer in the final check-to-rename gap.
 Malformed, redirected, held or concurrently changed targets become read-only diagnostics;
-explicit reload retries after the user corrects the target. Foreign leases are never removed.
+explicit reload retries after the user corrects the target. A foreign lease is left alone until
+it is a minute old; a program that died left that one, and it is removed.
+
+Both logins show one arrangement. X11 and Wayland name the same monitor differently, so a list
+whose monitors are all absent is shown on the connected screen of the same shape and role, or
+else on the primary one. A list naming a connected screen counts first when two icons want the
+same cell. A move by hand records every icon that is not at its saved cell, and a renamed file
+keeps its place in both logins. **Arrange desktop icons** forgets all of these places, also the
+one that a file shares with Ubuntu Desktop.
 
 Monitor assignment and migration use XD23 below. Arrange/restart and pointer selection are
 implemented; XD26–XD28 add configurable activation, keyboard actions and context menus.
@@ -650,12 +658,16 @@ Only an admitted local cut consumes its still-owned offer; failed paste keeps it
 external owner's clipboard is never cleared. Reload, mode/output retirement and shutdown
 cancel pending work; an already issued request may still complete in the backend.
 
-Delete/KP_Delete routes to MoveToTrash. Shift+Delete/Shift+KP_Delete and the configured Delete
-menu route to UnlinkFiles. Only eligible local file entries with writable parents are
-admitted; Home, Filesystem, Trash and device icons cannot become deletion targets. Broken
-links refer to their entries, and stale/replaced selections reject. Backend confirmation,
-cancellation and actual trash/unlink I/O stay delegated. Missing or denied Trash never
-falls back to UnlinkFiles. The desktop does not directly unlink selected files. Trash icon
+Delete/KP_Delete and Move to Trash ask first and then use the Trash. Shift+Delete/Shift+KP_Delete
+asks first and then deletes for good. Both run in Hexface's own session process, whichever file
+manager is installed. The configured Delete menu routes to UnlinkFiles, where the file manager
+asks. Only eligible local file entries with writable parents are
+admitted; Home, Filesystem, Trash and device icons cannot become deletion targets. For the
+built-in icons (Home, Computer, Documents, Settings and Trash) the same keys, and Delete in
+their menu, only turn off their `show-*` setting, which both logins honor. The Icons
+section of Desktop Settings shows them again. They return to their former places. Broken
+links refer to their entries, and stale/replaced selections reject. Missing or
+denied Trash never falls back to permanent deletion. Trash icon
 state/empty-trash and restore behavior remain their separate contracts.
 
 ## Special places and media
@@ -738,6 +750,7 @@ XD57–XD64 cover native Wayland desktop adapters and managed startup on an exte
 
 Run `target/debug/hex-desktop-settings` in the standalone checkout, or choose **Desktop Settings**
 on a blank file-icon desktop. `--section background|icons|menus|shortcuts` opens a particular page.
+On Wayland there is no Background page, since that desktop does not use its settings.
 The window uses installed HexTk controls, named keyboard navigation and a focus-following scroller;
 Tab/Shift+Tab moves between controls, arrows select choices, and Enter/Space activates them.
 
@@ -911,7 +924,11 @@ requires a fresh process and registry admission. Working sRGB images decode thro
 the existing bounded worker and retain recoverable errors for unsupported metadata.
 
 Native seats use current connection/focus/serial receipts, logical hit targets and constrained
-nested popups. Actual installed SDK labels render menu captions at fractional output scales.
+nested popups. The menus have the entries, order and look of X11: `wayland_menu.rs` measures and
+draws a real HexTk menu with the X11 stylesheet into the popup, and a menu taller than the monitor
+scrolls. A click with the middle button opens the window list. Create Folder and Create Document
+ask for the name in a process of the session, because the desktop has no window of its own.
+Under Sway, icons keep clear of the panel, as on X11; elsewhere they use the whole output.
 File models, selection, shortcuts, applications catalogs and guarded icon-mode settings reuse
 shared Rust policy. Clipboard and URI drops use bounded native data-device streams; backend
 admission is distinct from filesystem completion. DND completion witnesses preserve source
@@ -932,9 +949,14 @@ The dedicated **Hexface (Wayland)** entry runs the installed manager with
 and their title bar buttons minimize, maximize, restore and close them. A double-click on
 the title bar also maximizes or restores. Drag a window to an edge or corner, or press Super
 with an arrow, Home, End, Page Up or Page Down, to snap it as in the X11 session.
+An X11 window without a title bar that covers the monitor becomes fullscreen, as games expect.
+A fullscreen window gets every pixel of the monitor and keeps its size: what it asks for
+meanwhile is done once it leaves that state. Minimized, it comes back fullscreen.
 The panel reserves its own height. Use Super+1 through Super+9 to
 switch workspaces, Super+Shift+number to move a window, Super+Shift+Q to close
-the focused window and Super+Shift+E to end the session. The login disables XWayland.
+the focused window and Super+Shift+E to end the session. XWayland runs X11 programs. Both logins
+name themselves `Hexface:ubuntu`, because confined programs cannot read the desktop's settings
+and choose their defaults, such as the title bar buttons, by a name they know.
 The panel's Log out, Restart, Shut down and sleep buttons work here too. The supervisor
 answers them on D-Bus as `org.hexface.Wayland.Session`; switching users is not available.
 An absolute `HEXFACE_SWAY` path selects another Sway executable for private runs.

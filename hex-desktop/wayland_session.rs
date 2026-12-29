@@ -26,6 +26,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "wayland_cycle.rs"]
+mod cycle;
 #[path = "wayland_logout.rs"]
 mod logout;
 #[path = "wayland_preview.rs"]
@@ -49,17 +51,18 @@ const MAX_STATUS: u64 = 8 * 1024 * 1024;
 const SWAY: &str = "/usr/bin/sway";
 const CONFIG: &str = "xwayland enable
 swaybg_command -
-default_border normal 0
-default_floating_border normal 0
-titlebar_padding 12 9
+default_border normal 1
+default_floating_border normal 1
+titlebar_padding 12 8
 title_align center
 font pango:Sans Bold 11
-client.focused #dfdcd8 #dfdcd8 #2e3436 #dfdcd8 #dfdcd8
-client.focused_inactive #f6f5f4 #f6f5f4 #929595 #f6f5f4 #f6f5f4
-client.unfocused #f6f5f4 #f6f5f4 #929595 #f6f5f4 #f6f5f4
+client.focused #00000000 #00000000 #00000000 #00000000 #00000000
+client.focused_inactive #00000000 #00000000 #00000000 #00000000 #00000000
+client.unfocused #00000000 #00000000 #00000000 #00000000 #00000000
 hide_edge_borders both
 input type:pointer pointer_accel 0.35
 floating_modifier Mod4 normal
+focus_follows_mouse no
 bindsym Mod4+Shift+q kill
 bindsym Mod4+Shift+e exit
 bindsym Mod4+f fullscreen toggle
@@ -417,6 +420,7 @@ impl Display {
                 ));
             }
         }
+        text.push_str(&cycle::shortcuts());
         for workspace in 1..=9 {
             text.push_str(&format!("bindsym Mod4+{workspace} workspace number {workspace}\nbindsym Mod4+Shift+{workspace} move container to workspace number {workspace}\n"));
         }
@@ -434,7 +438,7 @@ impl Display {
                 "HEXFACE_SESSION_BIN",
                 std::env::current_exe()?.with_file_name("hextk-desktop-session"),
             )
-            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
             .env("XDG_SESSION_TYPE", "wayland")
             .env("XDG_RUNTIME_DIR", base)
             .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0)
@@ -468,8 +472,13 @@ impl Display {
         let windows = windows::Requests::prepare(&mut command, &runtime.0)
             .map_err(|e| eprintln!("Applications cannot change their windows: {e}"))
             .ok();
+        // A crashed compositor leaves its socket, whose name the next one takes with a new file.
+        let identity = |entry: &fs::DirEntry| {
+            let file = entry.metadata().ok()?;
+            Some((entry.file_name(), file.ino(), file.ctime(), file.ctime_nsec()))
+        };
         let existing: Vec<_> = fs::read_dir(base)?
-            .filter_map(|e| e.ok().map(|e| e.file_name()))
+            .filter_map(|e| identity(&e.ok()?))
             .collect();
         let mut compositor = OwnedChild(command.spawn()?);
         let pid = compositor.0.id();
@@ -490,7 +499,9 @@ impl Display {
                     continue;
                 }
                 let name = entry.file_name();
-                if name.to_string_lossy().starts_with("wayland-") && !existing.contains(&name) {
+                if name.to_string_lossy().starts_with("wayland-")
+                    && identity(&entry).is_some_and(|file| !existing.contains(&file))
+                {
                     socket = Some(entry.path())
                 }
                 if name.to_string_lossy() == ipc_name {
@@ -632,7 +643,7 @@ fn supervise(
                 "XDG_SESSION_TYPE",
             ])
             .env("WAYLAND_DISPLAY", &display.socket)
-            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
             .env("XDG_SESSION_TYPE", "wayland");
         if let Some(ipc) = &display.ipc {
             env_update.env("SWAYSOCK", ipc);
@@ -651,7 +662,7 @@ fn supervise(
     });
     let _windows = display.windows.take().zip(display.ipc.as_deref()).and_then(|(requests, path)| {
         requests
-            .serve(path, &display.socket)
+            .serve(path, &display.socket, display.x11.clone())
             .map_err(|e| eprintln!("Applications cannot change their windows: {e}"))
             .ok()
     });
@@ -668,7 +679,7 @@ fn supervise(
             .args(["--notifications", "--activate"])
             .env("WAYLAND_DISPLAY", &display.socket)
             .env("XDG_SESSION_TYPE", "wayland")
-            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
             .env_remove("DISPLAY")
             .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
             .env_remove("XAUTHORITY")
@@ -724,7 +735,7 @@ fn supervise(
             .arg(&report)
             .env("WAYLAND_DISPLAY", &display.socket)
             .env("XDG_SESSION_TYPE", "wayland")
-            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
             .env("HEXFACE_MANAGED_WAYLAND", "1")
             .env_remove("HEXFACE_STARTING_WAYLAND_BUS")
             .env_remove("DISPLAY")
@@ -764,7 +775,7 @@ fn supervise(
                     command
                         .env("WAYLAND_DISPLAY", &display.socket)
                         .env("XDG_SESSION_TYPE", "wayland")
-                        .env("XDG_CURRENT_DESKTOP", "Hexface")
+                        .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
                         .env_remove("DISPLAY")
                         .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
                         .env_remove("XAUTHORITY")

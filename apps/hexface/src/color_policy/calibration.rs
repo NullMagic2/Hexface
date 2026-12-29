@@ -6,7 +6,11 @@
 //! VCGT record layout/formula verified against Little CMS 2.16, Marti Maria Saguer (MIT).
 use super::*;
 use crate::display_modes::Snapshot;
-use crate::native_wire::{NativeWire, Reply, WireRequestError, put16};
+use crate::native_wire::{
+    EXTENSION_OPCODE, EXTENSION_PRESENT, GET_FOCUS, GET_SELECTION, HEADER as DATA, INTERN_ATOM,
+    NativeWire, QUERY_EXTENSION, REPLY_VALUE, Reply, SET_SELECTION, WORD as WORD_BYTES,
+    WireRequestError, put16,
+};
 const VCGT_ENCODING: usize = 8;
 const VCGT_CHANNELS: usize = 12;
 const VCGT_COUNT: usize = 14;
@@ -14,10 +18,6 @@ const VCGT_ENTRY_BYTES: usize = 16;
 const VCGT_FORMULA_START: usize = 12;
 const VCGT_FORMULA_STRIDE: usize = 12;
 const FIXED_BYTES: usize = 4;
-const EXTENSION_PRESENT: usize = 8;
-const EXTENSION_OPCODE: usize = 9;
-const REPLY_VALUE: usize = 8;
-const WORD_BYTES: usize = 4;
 const SHORT_BYTES: usize = 2;
 const RGB_CHANNELS: usize = 3;
 const BYTE_TO_SHORT: u16 = u16::MAX / u8::MAX as u16;
@@ -27,16 +27,10 @@ const MAX_SAMPLES: usize = 4096;
 const FIXED_ONE: f64 = 65536.0;
 const MAX_GAMMA: f64 = 16.0;
 const MAX_RAMP: f64 = u16::MAX as f64;
-const QUERY_EXTENSION: u8 = 98;
-const GET_SELECTION: u8 = 23;
-const SET_SELECTION: u8 = 22;
-const INTERN_ATOM: u8 = 16;
 const GET_GAMMA_SIZE: u8 = 22;
 const GET_GAMMA: u8 = 23;
 const SET_GAMMA: u8 = 24;
-const GET_FOCUS: u8 = 43;
 const REPLY_SIZE: usize = 8;
-const DATA: usize = 32;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum CalibrationMode {
     #[default]

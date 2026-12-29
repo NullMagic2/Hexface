@@ -11,6 +11,10 @@ use std::{
     thread::{self, JoinHandle},
     time::Duration,
 };
+
+/// Enough for every size of an icon up to 1024 pixels.
+const MAX_CARRIED_WORDS: u32 = 1 << 21;
+
 fn bad(e: impl ToString) -> io::Error {
     io::Error::other(e.to_string())
 }
@@ -172,7 +176,7 @@ pub fn icon_pixels(words: &[u32]) -> io::Result<Arc<ImagePixels>> {
         let len = w
             .checked_mul(h)
             .ok_or_else(|| bad("Window icon dimensions"))? as usize;
-        if w == 0 || h == 0 || w > 512 || h > 512 || at + 2 + len > words.len() || count >= 64 {
+        if w == 0 || h == 0 || w > 1024 || h > 1024 || at + 2 + len > words.len() || count >= 64 {
             return Err(bad("Window icon bound"));
         }
         let score = w.abs_diff(64) + h.abs_diff(64);
@@ -210,6 +214,20 @@ pub fn icon_pixels(words: &[u32]) -> io::Result<Arc<ImagePixels>> {
         crate::color::RgbProfile::Srgb,
     )))
 }
+
+/// The icon that an X11 window carries, read on a connection of its own. Without a display the
+/// one of the environment is meant.
+pub fn carried(display: Option<&str>, window: u32) -> Option<Arc<ImagePixels>> {
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    let (connection, _) = x11rb::connect(display).ok()?;
+    let atom = connection.intern_atom(true, b"_NET_WM_ICON").ok()?;
+    let atom = atom.reply().ok()?.atom;
+    let kind = AtomEnum::CARDINAL;
+    let read = connection.get_property(false, window, atom, kind, 0, MAX_CARRIED_WORDS);
+    let words: Vec<u32> = read.ok()?.reply().ok()?.value32()?.collect();
+    icon_pixels(&words).ok()
+}
+
 pub(super) fn atom(c: &mut X11Connection, name: &str) -> io::Result<X11Atom> {
     c.intern_atom(
         &X11AtomName::new(name.as_bytes().to_vec()).map_err(bad)?,

@@ -3,7 +3,7 @@
 //! Created: 2026-12-09
 use hexface::hex_desktop::{
     icon_grid::{Area, Cell, Grid, Metrics},
-    icon_positions::{Config, Document, Fault, Monitor, Position, Store, Worker},
+    icon_positions::{Config, Document, Fault, Monitor, Position, Screen, Store, Worker},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -442,4 +442,134 @@ fn shared_pixel_positions_map_to_the_nearest_cell_and_back() {
             col: g.cols - 1
         }
     );
+}
+
+/// A saved list for one monitor.
+fn listed(monitor: &str, size: [i32; 2], level: u8, icons: &[(&str, u16, u16)]) -> Config {
+    Config {
+        level,
+        monitors: BTreeMap::from([(
+            monitor.into(),
+            Monitor {
+                id: monitor.into(),
+                display_name: monitor.into(),
+                geometry: [0, 0, size[0], size[1]],
+            },
+        )]),
+        icons: icons
+            .iter()
+            .map(|(key, row, col)| {
+                let cell = Cell {
+                    row: *row,
+                    col: *col,
+                };
+                (key.to_string(), Position { cell, last_seen: 0 })
+            })
+            .collect(),
+    }
+}
+
+fn screen(id: &str, size: [i32; 2], primary: bool) -> Screen {
+    Screen {
+        id: id.into(),
+        size,
+        primary,
+    }
+}
+
+#[test]
+fn icons_stay_in_place_when_the_monitor_has_another_name() {
+    let mut doc = Document {
+        configs: vec![
+            listed(
+                "HDMI-A-1",
+                [3840, 2160],
+                0,
+                &[("home", 2, 0), ("trash", 5, 5)],
+            ),
+            listed(
+                "HDMI-A-2",
+                [1920, 1080],
+                0,
+                &[("documents", 5, 5), ("/a", 4, 7)],
+            ),
+        ],
+    };
+    let keys = ["home", "trash", "documents", "/a"];
+    let cells = |doc: &Document, name: &str| {
+        doc.cells(
+            name,
+            &[screen(name, [1920, 1080], true)],
+            keys.map(|k| (k, vec![k])),
+        )
+    };
+    let at = |row, col| Some(Cell { row, col });
+    for name in ["HDMI-A-1", "HDMI-A-2", "DP-3"] {
+        let shown = cells(&doc, name);
+        assert_eq!(shown.get("home").copied(), at(2, 0), "{name}");
+        assert_eq!(shown.get("/a").copied(), at(4, 7), "{name}");
+    }
+    // The list naming the screen has the contested cell.
+    assert_eq!(cells(&doc, "HDMI-A-2").get("documents").copied(), at(5, 5));
+    assert_eq!(cells(&doc, "HDMI-A-2").get("trash"), None);
+    assert_eq!(cells(&doc, "HDMI-A-1").get("trash").copied(), at(5, 5));
+    // A move in one login is where the other finds the icon.
+    doc.keep(1, "home", "file:///home", Cell { row: 6, col: 8 });
+    for name in ["HDMI-A-1", "HDMI-A-2"] {
+        assert_eq!(cells(&doc, name).get("home").copied(), at(6, 8), "{name}");
+    }
+}
+
+#[test]
+fn a_renamed_second_monitor_keeps_its_own_icons() {
+    let doc = Document {
+        configs: vec![
+            listed("eDP-1", [1920, 1200], 0, &[("home", 0, 0)]),
+            listed("HDMI-A-1", [2560, 1440], 1, &[("/a", 0, 0)]),
+        ],
+    };
+    let both = [
+        screen("eDP-1", [1920, 1200], true),
+        screen("HDMI-1", [2560, 1440], false),
+    ];
+    assert_eq!(doc.owner(&["home"], &both), Some("eDP-1"));
+    assert_eq!(doc.owner(&["/a"], &both), Some("HDMI-1"));
+    // Without that monitor its icons are on the one that is left.
+    assert_eq!(doc.owner(&["/a"], &both[..1]), Some("eDP-1"));
+    assert_eq!(doc.owner(&["/other"], &both), None);
+}
+
+#[test]
+fn a_lock_left_by_a_dead_writer_does_not_stop_saving() {
+    let root = fixture();
+    let path = root.join("icons.screen0.yaml");
+    let (mut store, _) = Store::open(path.clone()).unwrap();
+    let lock = std::fs::File::create(root.join(".icons.screen0.yaml.hexface-lock")).unwrap();
+    assert!(store.save(&document(1), Fault::None).is_err());
+    lock.set_modified(std::time::SystemTime::now() - Duration::from_secs(3600))
+        .unwrap();
+    store.save(&document(1), Fault::None).unwrap();
+    assert_eq!(Store::open(path).unwrap().1, document(1));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn arranged_icons_are_forgotten_in_the_lists_of_every_screen() {
+    let mut doc = document(2);
+    doc.configs.push(Config {
+        level: 0,
+        ..doc.configs[0].clone()
+    });
+    for index in 0..2 {
+        for name in ["arranged", "hidden"] {
+            let cell = Cell { row: 1, col: 1 };
+            let position = Position { cell, last_seen: 0 };
+            doc.configs[index].icons.insert(name.into(), position);
+        }
+    }
+    doc.forget(&BTreeSet::from(["arranged".to_owned()]));
+    for config in &doc.configs {
+        assert!(!config.icons.contains_key("arranged"));
+        assert!(config.icons.contains_key("hidden"));
+    }
 }

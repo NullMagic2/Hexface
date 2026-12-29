@@ -92,6 +92,8 @@ pub use policy::{
 pub use restart::{
     MAX_RESTART_ATTEMPTS, RESTART_RESET, RestartDecision, RestartPolicy, RestartStyle,
 };
+#[cfg(feature = "native-wayland")]
+pub(crate) use runtime::LOGIN_DESKTOPS;
 pub use runtime::SessionExit;
 pub use runtime::{
     ChildSpec, SessionEnvironment, SessionSupervisor, start_native_session,

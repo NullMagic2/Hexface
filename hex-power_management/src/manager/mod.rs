@@ -27,7 +27,7 @@ use hexface_core::{
     services::power::Operation as Op,
 };
 use hextk::desktop_bus::{
-    BusMessage, BusMessageKind as Kind, BusValue as B, DesktopBusConnection as Bus, DesktopBusError,
+    BusMessage, BusMessageKind as Kind, BusValue as B, DesktopBusConnection as Bus,
 };
 use policy::Policy;
 use service::Inhibitors;

@@ -11,12 +11,9 @@ use crate::desktop_bus::{
 use std::os::unix::fs::MetadataExt;
 use std::time::Instant;
 
-const BUS: &str = "org.freedesktop.DBus";
-const BUS_PATH: &str = "/org/freedesktop/DBus";
-const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
-const PEER: &str = "org.freedesktop.DBus.Peer";
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
+use hexface_core::dbus::{
+    DO_NOT_QUEUE, INTROSPECTABLE, PATH as BUS_PATH, PEER, PRIMARY_OWNER, SERVICE as BUS,
+};
 const NO_OWNER: &str = "org.freedesktop.DBus.Error.NameHasNoOwner";
 const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 const UNKNOWN_OBJECT: &str = "org.freedesktop.DBus.Error.UnknownObject";

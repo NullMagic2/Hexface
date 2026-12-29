@@ -6,17 +6,17 @@
 //! Wire reference: X.Org randrproto 1.6; installed randrproto.h provides request layouts.
 
 use super::*;
-use crate::native_wire::{HEADER, NativeWire, Reply, WORD, put16, put32, u32_at};
+use crate::native_wire::{
+    CREATE_WINDOW, DESTROY_WINDOW, EXTENSION_OPCODE, EXTENSION_PRESENT, GET_FOCUS, GET_GEOMETRY,
+    GET_SELECTION, GRAB_SERVER, HEADER, INTERN_ATOM, NativeWire, QUERY_EXTENSION, REPLY_VALUE,
+    Reply, SET_SELECTION, UNGRAB_SERVER, WORD, put16, put32, u32_at,
+};
 use std::time::{Duration, Instant};
 
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(5);
 const SNAPSHOT_ATTEMPTS: usize = 3;
 
 const REPLY_STATUS: usize = 1;
-const REPLY_VALUE: usize = 8;
-
-const EXTENSION_PRESENT: usize = 8;
-const EXTENSION_OPCODE: usize = 9;
 const RESOURCE_TIME: usize = 8;
 const RESOURCE_CONFIG: usize = 12;
 const RESOURCE_CRTCS: usize = 16;
@@ -59,11 +59,6 @@ const RANDR_MINOR: u32 = 3;
 const RANDR_NAME: &[u8] = b"RANDR";
 const WINDOW_INPUT_OUTPUT: u16 = 1;
 
-const QUERY_EXTENSION: u8 = 98;
-const GET_GEOMETRY: u8 = 14;
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const GET_FOCUS: u8 = 43;
 const QUERY_VERSION: u8 = 0;
 const SIZE_RANGE: u8 = 6;
 const SET_SIZE: u8 = 7;
@@ -80,11 +75,6 @@ const CRTC_TRANSFORM: u8 = 27;
 const GET_PANNING: u8 = 28;
 const SET_PRIMARY: u8 = 30;
 const GET_PRIMARY: u8 = 31;
-const INTERN_ATOM: u8 = 16;
-const GET_SELECTION: u8 = 23;
-const SET_SELECTION: u8 = 22;
-const CREATE_WINDOW: u8 = 1;
-const DESTROY_WINDOW: u8 = 4;
 const FIXED_ONE: i32 = 65536;
 const IDENTITY: [i32; 9] = [FIXED_ONE, 0, 0, 0, FIXED_ONE, 0, 0, 0, FIXED_ONE];
 const CURRENT_TIME: u32 = 0;

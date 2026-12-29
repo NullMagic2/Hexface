@@ -4,24 +4,17 @@
 //! Architecture: The policy lease serializes conditional root/RandR property writes. Device ICC
 //! stays private to final composition; external applications target working sRGB, awareness unknown.
 use super::*;
-use crate::native_wire::{NativeWire, Reply, WireRequestError, put16, put32};
-const QUERY_EXTENSION: u8 = 98;
-const INTERN_ATOM: u8 = 16;
-const GET_SELECTION: u8 = 23;
-const SET_SELECTION: u8 = 22;
-const GET_PROPERTY: u8 = 20;
-const CHANGE_PROPERTY: u8 = 18;
-const DELETE_PROPERTY: u8 = 19;
+use crate::native_wire::{
+    CHANGE_PROPERTY, DELETE_PROPERTY, EXTENSION_OPCODE as EXT_OPCODE,
+    EXTENSION_PRESENT as EXT_PRESENT, GET_PROPERTY, GET_SELECTION, HEADER as DATA, INTERN_ATOM,
+    NativeWire, QUERY_EXTENSION, REPLY_VALUE, Reply, SET_SELECTION, WORD, WireRequestError, put16,
+    put32,
+};
 const RR_CHANGE: u8 = 13;
 const RR_DELETE: u8 = 14;
 const RR_GET: u8 = 15;
-const REPLY_VALUE: usize = 8;
 const REPLY_AFTER: usize = 12;
 const REPLY_ITEMS: usize = 16;
-const DATA: usize = 32;
-const EXT_PRESENT: usize = 8;
-const EXT_OPCODE: usize = 9;
-const WORD: usize = 4;
 const BYTE_BITS: usize = 8;
 const REPLY_FORMAT: usize = 1;
 const MAX_PROPERTY_WORDS: u32 = 4096;

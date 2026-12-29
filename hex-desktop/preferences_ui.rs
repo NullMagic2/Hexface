@@ -96,8 +96,8 @@ struct State {
     spaces: Vec<u32>,
     context: Option<Context>,
     screen: u32,
-    wire: crate::x11::X11Connection,
-    observer: super::workspaces::Observer,
+    /// The Wayland desktop has the same background on every workspace.
+    x11: Option<(crate::x11::X11Connection, super::workspaces::Observer)>,
     topology_at: Instant,
     draft_snapshot: Option<settings::Snapshot>,
     preview_snapshot: Option<settings::Snapshot>,
@@ -203,28 +203,38 @@ impl State {
             .get_default_display()
             .ok_or("Preferences display unavailable")?;
         let screen = display.get_default_screen().get_number() as u32;
-        let mut wire = X11Connection::connect(
-            X11Display::parse(display_name)?,
-            crate::toolkit_init::xauthority_cookie(display_name).as_ref(),
-            WAIT,
-        )?;
-        let observer = super::workspaces::Observer::new(&mut wire)?;
+        let x11 = if display.is_wayland() {
+            None
+        } else {
+            let mut wire = X11Connection::connect(
+                X11Display::parse(display_name)?,
+                crate::toolkit_init::xauthority_cookie(display_name).as_ref(),
+                WAIT,
+            )?;
+            let observer = super::workspaces::Observer::new(&mut wire)?;
+            Some((wire, observer))
+        };
+        let sections = Section::available(x11.is_none());
+        let section = if sections.contains(&section) {
+            section
+        } else {
+            sections[0]
+        };
         let window = Window::with_environment(&runtime.window_environment())?;
+        window.set_wmclass(Some("hex-desktop-settings"), Some("org.hexface.Settings"))?;
         window.set_title(Some("Hex-desktop Settings"))?;
         window.widget().set_name(Some("hex-desktop-settings"))?;
-        window.set_default_size(WIDTH, HEIGHT)?;
+        window.set_default_size(WIDTH, HEIGHT);
         let root = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         let mut widgets = BTreeMap::new();
         let q = Rc::new(RefCell::new(VecDeque::new()));
         let syncing = Rc::new(Cell::new(false));
         pack(&root, OwnedWidget::new(Label::new("Desktop Settings")))?;
         let section_box = combo(&root, "Settings section", "section", &mut widgets)?;
-        for (i, s) in Section::ALL.iter().enumerate() {
+        for (i, s) in sections.iter().enumerate() {
             section_box.append(Some(&i.to_string()), s.label())?;
         }
-        section_box.set_active(Some(
-            Section::ALL.iter().position(|s| *s == section).unwrap(),
-        ))?;
+        section_box.set_active(Some(sections.iter().position(|s| *s == section).unwrap()))?;
         let output = combo(&root, "Display", "output", &mut widgets)?;
         let workspace = combo(&root, "Workspace", "workspace", &mut widgets)?;
         let property = combo(&root, "Setting", "property", &mut widgets)?;
@@ -472,8 +482,7 @@ impl State {
             spaces: vec![],
             context: None,
             screen,
-            wire,
-            observer,
+            x11,
             topology_at: Instant::now() - TOPOLOGY_POLL,
             draft_snapshot: None,
             preview_snapshot: None,
@@ -557,20 +566,31 @@ impl State {
             return Ok(());
         }
         self.topology_at = Instant::now();
-        let Some(outputs) = super::monitors::observe(&self.runtime, &self.display, &mut self.wire)?
-        else {
-            return Ok(());
+        let (outputs, spaces) = match &mut self.x11 {
+            Some((wire, observer)) => {
+                let Some(outputs) = super::monitors::observe(&self.runtime, &self.display, wire)?
+                else {
+                    return Ok(());
+                };
+                let outputs: Vec<_> = outputs.into_iter().map(|m| (m.index, m.snapshot)).collect();
+                (outputs, observer.observe(wire)?.workspaces)
+            }
+            None => {
+                let outputs = (0..self.display.get_n_monitors())
+                    .filter_map(|n| Some((n, self.display.get_monitor(n)?.snapshot())))
+                    .collect();
+                (outputs, vec![0])
+            }
         };
         let monitors = outputs
             .into_iter()
-            .map(|m| MonitorName {
+            .map(|(index, snapshot)| MonitorName {
                 screen: self.screen,
-                index: m.index,
-                connector: m.snapshot.plug_name,
-                model: m.snapshot.model,
+                index,
+                connector: snapshot.plug_name,
+                model: snapshot.model,
             })
             .collect::<Vec<_>>();
-        let spaces = self.observer.observe(&mut self.wire)?.workspaces;
         if monitors == self.monitors && spaces == self.spaces {
             return Ok(());
         }
@@ -709,17 +729,17 @@ impl State {
                 match value {
                     V::Bool(v) => self.view.boolean.set_active(v)?,
                     V::I32(v) => {
-                        self.view.number.set_digits(0)?;
+                        self.view.number.set_digits(0);
                         self.view.number.set_range(c.spec.minimum, c.spec.maximum)?;
                         self.view.number.set_value(v as f64)?;
                     }
                     V::U32(v) => {
-                        self.view.number.set_digits(0)?;
+                        self.view.number.set_digits(0);
                         self.view.number.set_range(c.spec.minimum, c.spec.maximum)?;
                         self.view.number.set_value(v as f64)?;
                     }
                     V::Double(v) => {
-                        self.view.number.set_digits(2)?;
+                        self.view.number.set_digits(2);
                         self.view.number.set_range(c.spec.minimum, c.spec.maximum)?;
                         self.view.number.set_value(v)?;
                     }
@@ -998,7 +1018,8 @@ impl State {
     fn event(&mut self, event: Event) -> Result<()> {
         match event {
             Event::Section => {
-                self.section = Section::ALL[self.view.section.active().unwrap_or(0)];
+                let sections = Section::available(self.x11.is_none());
+                self.section = sections[self.view.section.active().unwrap_or(0)];
                 self.rebuild()?;
             }
             Event::Output | Event::Workspace => {
@@ -1186,6 +1207,9 @@ impl State {
                         self.fail(
                             "Settings service owner changed. Reload your draft before applying.",
                         );
+                    }
+                    if self.snapshot.is_none() {
+                        self.message("");
                     }
                     self.snapshot = Some(snapshot);
                     if changed && !self.dirty {
@@ -1431,9 +1455,8 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
             _ => return Err(format!("Unknown settings option: {arg}").into()),
         }
     }
-    if std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland") {
-        return Err("Native Wayland settings transport remains XD57–XD64".into());
-    }
+    // DISPLAY is the one for X11 programs there.
+    let wayland = std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland");
     let installed = super::installation::Installation::from_current()?;
     let _activity = installed
         .as_ref()
@@ -1441,17 +1464,17 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         .transpose()?;
     let runtime = ApplicationRuntime::default();
     let init = GtkInitialization::new(&runtime);
-    let mut gui = vec![
-        "hex-desktop-settings".into(),
-        "--display".into(),
-        display.clone(),
-    ];
+    let mut gui = vec!["hex-desktop-settings".into()];
+    if !wayland {
+        gui.extend(["--display".into(), display.clone()]);
+    }
     if !runtime
         .context()
         .wait_future(init.init_check(&mut gui), WAIT)?
     {
         return Err("Desktop settings display unavailable".into());
     }
+    crate::display_end::follow_default(&runtime);
     let mut state = State::new(runtime.clone(), &display, section)?;
     let density = state.density_epoch.clone();
     state.view.window.widget().connect_scale_changed(move |_| {

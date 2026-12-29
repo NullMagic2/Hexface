@@ -137,7 +137,7 @@ pub(super) fn run(runtime: &ApplicationRuntime, layouts: Rc<Layouts>) -> Result<
     window.set_title(Some("On-screen keyboard — Hexface"))?;
     window.request_decorated(false)?;
     window.set_accept_focus(false);
-    window.set_default_size(w, h)?;
+    window.set_default_size(w, h);
     let theme = Arc::new(CssStylesheet::parse(
         if dark { DARK_STYLE } else { LIGHT_STYLE },
         600,
@@ -170,7 +170,7 @@ pub(super) fn run(runtime: &ApplicationRuntime, layouts: Rc<Layouts>) -> Result<
             if !class.is_empty() {
                 ctx.add_class(class)?;
             }
-            button.widget().set_size_request(width, height)?;
+            button.widget().set_size_request(width, height);
             fixed.put(&OwnedWidget::new(button.clone()), x, y)?;
             Ok(())
         };

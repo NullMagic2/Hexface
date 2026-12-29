@@ -25,6 +25,8 @@ pub enum Action {
     Paste,
     Trash,
     Delete,
+    /// Deletes for good after a question of this session.
+    Erase,
     OpenWith,
     SetDefaultApp,
     Reveal,
@@ -53,6 +55,7 @@ impl Action {
             Self::Paste => "paste",
             Self::Trash => "trash",
             Self::Delete => "delete",
+            Self::Erase => "erase",
             Self::OpenWith => "open-with",
             Self::SetDefaultApp => "set-default-app",
             Self::Reveal => "reveal",
@@ -220,13 +223,13 @@ impl Registry {
                 2,
                 "XfdesktopFileIconManager/delete",
                 "<Shift>Delete",
-                Action::Delete,
+                Action::Erase,
             ),
             (
                 2,
                 "XfdesktopFileIconManager/delete-2",
                 "<Shift>KP_Delete",
-                Action::Delete,
+                Action::Erase,
             ),
             (
                 2,
@@ -368,7 +371,7 @@ pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> 
         Action::CreateFolder | Action::CreateDocument => mode == 2 && caps.creation,
         Action::Copy | Action::Cut => mode == 2 && count > 0 && caps.clipboard,
         Action::Paste => mode == 2 && caps.paste,
-        Action::Trash | Action::Delete => mode == 2 && count > 0 && caps.file_operations,
+        Action::Trash | Action::Delete | Action::Erase => mode == 2 && count > 0 && caps.file_operations,
         Action::ShowHidden => mode == 2,
     }
 }
@@ -485,8 +488,8 @@ pub fn menu_actions(
             (Action::Copy, "Copy"),
             (Action::Paste, "Paste Into Folder"),
             (Action::Rename, "Rename"),
-            (Action::Trash, "Move to Trash"),
-            (Action::Delete, "Delete"),
+            (Action::Trash, "Move to Trash…"),
+            (Action::Delete, "Delete…"),
             (Action::Properties, "Properties"),
         ]
     } else {

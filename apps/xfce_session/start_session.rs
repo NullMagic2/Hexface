@@ -33,16 +33,7 @@ fn artwork(action: SessionAction) -> &'static [u8] {
 
 fn highlight(buttons: &[WidgetState], active: Option<usize>) {
     for (i, button) in buttons.iter().enumerate() {
-        if let Ok(style) = button.get_style_context() {
-            if style.has_class("lit") == (active == Some(i)) {
-                continue;
-            }
-            if active == Some(i) {
-                let _ = style.add_class("lit");
-            } else {
-                style.remove_class("lit");
-            }
-        }
+        let _ = window_kit::set_class(button, "lit", active == Some(i));
     }
 }
 
@@ -114,7 +105,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
     window.widget().set_name(Some("hexface-session-sheet"))?;
     window.request_decorated(false)?;
     glass::cut_corners(&window, app)?;
-    window.set_default_size(w, h)?;
+    window.set_default_size(w, h);
     let root = Fixed::new();
     let style = root.widget().get_style_context()?;
     style.add_class("session-sheet")?;
@@ -126,13 +117,13 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
         p,
         prefs.opacity as f32 / 100.,
         prefs.blur,
-        None,
+        glass::Detail::None,
         app.display.is_wayland(),
     )?;
     window.widget().set_app_paintable(true)?;
     glass::underlay(&window.widget(), Rc::new(RefCell::new(bg)))?;
     let put = |child: OwnedWidget, x, y, width, height| -> Result<()> {
-        child.widget_state().set_size_request(width, height)?;
+        child.widget_state().set_size_request(width, height);
         root.put(&child, x, y)?;
         Ok(())
     };
@@ -152,8 +143,8 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
     put(OwnedWidget::new(close.clone()), w - pad - 36, 10, 36, 36)?;
     let status = Label::new("");
     status.widget().set_name(Some("session-action-status"))?;
-    status.set_xalign(0.)?;
-    status.set_max_width_chars(55)?;
+    status.set_xalign(0.);
+    status.set_max_width_chars(55);
     put(
         OwnedWidget::new(status.clone()),
         pad,
@@ -183,7 +174,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
         let caption = Label::new(action.caption());
         caption.widget().set_sensitive(false)?;
         caption.set_line_wrap(true)?;
-        caption.set_max_width_chars(16)?;
+        caption.set_max_width_chars(16);
         add(&body, OwnedWidget::new(image), true)?;
         add(&body, OwnedWidget::new(caption.clone()), false)?;
         body.widget()
@@ -191,7 +182,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
                 top: 19,
                 bottom: 19,
                 ..Default::default()
-            })?;
+            });
         button.set_child(Some(&OwnedWidget::new(body)))?;
         let (worker, policy, status, pending, title) = (
             service.clone(),
@@ -317,7 +308,7 @@ fn open(app: &Rc<App>, p: &PanelPlacement, anchored: bool) -> Result<()> {
         true
     })?;
     root.widget().show_all()?;
-    if let Err(e) = show_popup(&window, app, p, bounds) {
+    if let Err(e) = show_popup(&window, app, p, bounds, None) {
         release_popup_grabs(app);
         widget.destroy();
         return Err(e);

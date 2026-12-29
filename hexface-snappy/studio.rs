@@ -21,7 +21,7 @@ use super::{
 use crate::{
     capture::Area,
     desktop_bus::{BusMessageKind, DesktopBusConnection},
-    desktop_shell,
+    desktop_shell, display_end,
     panel_navigation::verano,
     session_host::window_kit::Host,
 };
@@ -29,6 +29,7 @@ use hextk::{
     Clipboard, GdkBackgroundPattern, GdkRgba, OwnedWidget, Window,
     clipboard::ClipboardGet,
     context::MainLoop,
+    gpu::{GpuPreference, gpu_preference, set_gpu_preference},
     header_bar::HeaderBar,
     selection_data::{SelectionData, SelectionFormat, SelectionTarget},
     widget::WidgetChange,
@@ -36,9 +37,15 @@ use hextk::{
 use std::{
     any::Any,
     cell::{Cell, RefCell},
+    future::poll_fn,
     path::PathBuf,
     rc::Rc,
-    sync::{Arc, mpsc},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    task::{Poll, Waker},
     time::Duration,
 };
 
@@ -57,12 +64,12 @@ pub const NAME: &str = "hexface-snappy";
 /// The names under which programs ask the clipboard for text.
 pub const TEXT: [&str; 3] = ["UTF8_STRING", "text/plain;charset=utf-8", "text/plain"];
 const BUS_PATH: &str = "/org/hexface/Snappy";
+use hexface_core::dbus::{DO_NOT_QUEUE, PRIMARY_OWNER};
 const CAPTURE: &str = "Capture";
 const SETTINGS: &str = "Settings";
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
 const TICK_MS: u64 = 100;
 const RESULT_MS: u64 = 15;
+const OWNER_MS: u64 = 1000;
 const BUS_WAIT: Duration = Duration::from_secs(60);
 const CLAIM_TRIES: u32 = 3;
 const CALL_WAIT: Duration = Duration::from_secs(3);
@@ -112,21 +119,62 @@ pub struct Studio {
     covered: Cell<Option<desktop_shell::Covered>>,
 }
 
-/// Claims the desktop's one instance, or hands this start to the one that already runs. That
-/// one receives whether the settings are wanted instead of a capture.
-fn claim(settings: bool) -> Option<mpsc::Receiver<bool>> {
-    let (sender, receiver) = mpsc::channel();
+/// What later starts ask of the running one: the settings, or else a capture.
+#[derive(Default)]
+struct Wishes {
+    asked: Mutex<(Vec<bool>, Option<Waker>)>,
+    /// Nothing is left but pictures taken before, shown in a window or copied.
+    resting: AtomicBool,
+}
+
+impl Wishes {
+    fn add(&self, settings: bool) {
+        let mut state = self.asked.lock().unwrap();
+        state.0.push(settings);
+        if let Some(waker) = state.1.take() {
+            waker.wake();
+        }
+    }
+
+    /// The last wish, as soon as there is one.
+    async fn next(&self) -> bool {
+        poll_fn(|context| {
+            let mut state = self.asked.lock().unwrap();
+            state.1 = Some(context.waker().clone());
+            match state.0.drain(..).last() {
+                Some(settings) => Poll::Ready(settings),
+                None => Poll::Pending,
+            }
+        })
+        .await
+    }
+}
+
+/// The bus outlives a login and serves all displays of a user, so the name tells which one.
+fn bus_name() -> String {
+    let display = ["WAYLAND_DISPLAY", "DISPLAY"]
+        .into_iter()
+        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        .unwrap_or_default();
+    let display = display.replace(|c: char| !c.is_ascii_alphanumeric(), "_");
+    format!("{BUS_NAME}.on_{display}")
+}
+
+/// Claims the desktop's one instance, or hands this start to the one that already runs.
+fn claim(settings: bool) -> Option<Arc<Wishes>> {
+    let wishes = Arc::new(Wishes::default());
     let mut bus = match DesktopBusConnection::connect_session() {
         Ok(bus) => bus,
         Err(error) => {
             eprintln!("Snappy: {error}");
-            return Some(receiver);
+            return Some(wishes);
         }
     };
     let wish = if settings { SETTINGS } else { CAPTURE };
+    let name = bus_name();
     let mut tries = 0;
-    while bus.request_name(BUS_NAME, DO_NOT_QUEUE).ok()? != PRIMARY_OWNER {
-        let reply = bus.call_timeout(BUS_NAME, BUS_PATH, BUS_NAME, wish, vec![], CALL_WAIT);
+    while bus.request_name(&name, DO_NOT_QUEUE).ok()? != PRIMARY_OWNER {
+        let reply = bus.call_timeout(&name, BUS_PATH, BUS_NAME, wish, vec![], CALL_WAIT);
         tries += 1;
         match reply {
             // The one that ran ended instead of answering, so the name is free again.
@@ -138,6 +186,7 @@ fn claim(settings: bool) -> Option<mpsc::Receiver<bool>> {
             }
         }
     }
+    let heard = wishes.clone();
     std::thread::spawn(move || {
         while let Ok(message) = bus.receive(BUS_WAIT) {
             let Some(message) = message else { continue };
@@ -149,18 +198,25 @@ fn claim(settings: bool) -> Option<mpsc::Receiver<bool>> {
                 Some(SETTINGS) => Some(true),
                 _ => None,
             };
+            // A new start is ready sooner than this one. Leaving the bus frees the name for it.
+            if wish.is_some() && heard.resting.load(Ordering::Relaxed) {
+                return;
+            }
             let answered = if wish.is_some() {
                 bus.reply(&message, vec![])
             } else {
                 let error = "org.freedesktop.DBus.Error.UnknownMethod";
                 bus.reply_error(&message, error, vec![])
             };
-            if answered.is_err() || wish.is_some_and(|wish| sender.send(wish).is_err()) {
+            if let Some(wish) = wish {
+                heard.add(wish);
+            }
+            if answered.is_err() {
                 return;
             }
         }
     });
-    Some(receiver)
+    Some(wishes)
 }
 
 pub fn run(purpose: Purpose, settings: bool) -> Result<()> {
@@ -170,11 +226,19 @@ pub fn run(purpose: Purpose, settings: bool) -> Result<()> {
         Some(wishes) => wishes,
         None => None,
     };
-    // The picture is taken before any window of ours exists.
-    let shot = (!settings).then(Shot::take).transpose()?;
+    // Starting the graphics drivers takes longer than drawing these few still pictures.
+    if gpu_preference() == GpuPreference::Auto {
+        set_gpu_preference(GpuPreference::Cpu);
+    }
+    // The picture is taken before any window of ours exists. The fonts load in the meantime.
+    let shot = (!settings).then(|| std::thread::spawn(Shot::take));
     let preferences = Preferences::load(&Preferences::path());
     i18n::set_language(preferences.language);
     let host = Host::open()?;
+    host.load_fonts()?;
+    let shot = shot
+        .map(|shot| shot.join().unwrap_or_else(|_| Err("Capture failed".into())))
+        .transpose()?;
     let studio = Rc::new(Studio {
         main_loop: host.runtime.main_loop(),
         host,
@@ -194,22 +258,38 @@ pub fn run(purpose: Purpose, settings: bool) -> Result<()> {
         Some(shot) => studio.select(shot),
         None => studio.settings(),
     }
+    let noticed = wishes.clone();
+    if let Some(wishes) = wishes {
+        let studio = studio.clone();
+        let context = studio.host.runtime.context();
+        context.spawn_local(async move {
+            loop {
+                // A window cannot be opened inside this task, since opening waits for others.
+                let settings = wishes.next().await;
+                studio.later(0, move |studio| match settings {
+                    true => studio.settings(),
+                    false => studio.pressed(),
+                });
+            }
+        });
+    }
     let ticking = studio.clone();
     studio.main_loop.timeout_add(TICK_MS, move || {
-        if let Some(wishes) = &wishes
-            && let Some(settings) = wishes.try_iter().last()
-        {
-            if settings {
-                ticking.settings();
-            } else {
-                ticking.pressed();
-            }
-        }
         ticking.tick();
+        if let Some(wishes) = &noticed {
+            wishes.resting.store(ticking.resting(), Ordering::Relaxed);
+        }
         true
     })?;
-    studio.main_loop.main()?;
-    Ok(())
+    let ended = studio.main_loop.main();
+    if studio.host.closed() {
+        // The user logged out, which does not cut off a recording.
+        if let Some(Err(error)) = studio.recording.take().map(Recording::finish) {
+            eprintln!("Snappy: {error}");
+        }
+        display_end::leave();
+    }
+    Ok(ended?)
 }
 
 impl Studio {
@@ -311,6 +391,10 @@ impl Studio {
     }
 
     fn tick(self: &Rc<Self>) {
+        if self.host.closed() {
+            self.main_loop.main_quit();
+            return;
+        }
         self.windows.borrow_mut().retain(|(window, _)| {
             let widget = window.widget_state();
             !widget.is_destroyed()
@@ -333,6 +417,16 @@ impl Studio {
         if !busy {
             self.main_loop.main_quit();
         }
+    }
+
+    /// Whether another start may take over the next wish.
+    fn resting(&self) -> bool {
+        let settings = self.settings.borrow();
+        let settings = settings.as_ref();
+        self.jobs.get() == 0
+            && self.recording.borrow().is_none()
+            && self.selector.borrow().is_none()
+            && settings.is_none_or(|window| window.widget().is_destroyed())
     }
 
     /// Print was pressed again.
@@ -387,6 +481,7 @@ impl Studio {
         self.covered.set(desktop_shell::fullscreen_window());
         self.selector.replace(Some(selector.clone()));
         let shown = self.fullscreen(&selector.window, shot.index);
+        let shown = shown.and_then(|()| selector.fill());
         if self.attempt(shown).is_none() {
             selector.finish(Choice::Cancel);
         }
@@ -621,12 +716,31 @@ impl Studio {
         let offered = clipboard.set_with_data(targets, get, Some(lost));
         self.host.runtime.context().spawn_local(async move {
             match offered.await {
-                Ok(true) => copied.set(true),
+                Ok(true) => {
+                    if !copied.replace(true) {
+                        studio.watch_copy(clipboard);
+                    }
+                }
                 Ok(false) => studio.problem("Cannot copy"),
                 Err(error) => studio.problem(&format!("Cannot copy: {error}")),
             }
         });
         Ok(())
+    }
+
+    /// Wayland's clipboard reports that its contents were replaced only when it is asked.
+    fn watch_copy(self: &Rc<Self>, clipboard: Clipboard) {
+        let (studio, copied) = (self.clone(), self.copied.clone());
+        let watched = self.main_loop.timeout_add(OWNER_MS, move || {
+            let asked = clipboard.request_owner();
+            studio.host.runtime.context().spawn_local(async move {
+                let _ = asked.await;
+            });
+            copied.get()
+        });
+        if let Err(error) = watched {
+            self.problem(&error.to_string());
+        }
     }
 }
 

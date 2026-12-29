@@ -59,11 +59,16 @@ impl Overlay {
         for id in self.windows.drain(..) {
             x.destroy_window(id)?;
         }
+        let motion = hextk::motion::current_motion_settings();
+        if !motion.snap_preview_enabled {
+            return Ok(());
+        }
         let Some(target) = target else { return Ok(()) };
+        let opacity = motion.snap_preview_opacity;
         let strips = target.strips()?;
         let composited = x.get_selection_owner(self.selection)?.reply()?.owner != NONE;
         if composited {
-            self.show(x, root, target.frame, None, true)?;
+            self.show(x, root, target.frame, None, Some(opacity))?;
         } else if let Some(format) = self.format {
             // Keep the desktop copy and blend on the X server. No 4K
             // readback or client-side raster upload on uncomposited X11.
@@ -87,7 +92,15 @@ impl Overlay {
                 format,
                 &render::CreatePictureAux::default(),
             )?;
-            let channel = |shift: u32| (((self.accent >> shift) & 255) * 257 / 4) as u16;
+            let alpha_u16 = if (opacity - 0.25).abs() < 1e-4 {
+                0x4000
+            } else {
+                (opacity * 65535.0).round().clamp(0.0, 65535.0) as u16
+            };
+            let channel = |shift: u32| {
+                let c = ((self.accent >> shift) & 255) * 257;
+                ((u64::from(c) * u64::from(alpha_u16)) / 65535) as u16
+            };
             x.render_fill_rectangles(
                 render::PictOp::OVER,
                 picture,
@@ -95,7 +108,7 @@ impl Overlay {
                     red: channel(16),
                     green: channel(8),
                     blue: channel(0),
-                    alpha: 0x4000,
+                    alpha: alpha_u16,
                 },
                 &[Rectangle {
                     x: 0,
@@ -117,14 +130,14 @@ impl Overlay {
             x.change_gc(gc, &ChangeGCAux::new().foreground(self.accent))?;
             x.poly_fill_rectangle(pixmap, gc, &border)?;
             x.free_gc(gc)?;
-            self.show(x, root, b, Some(pixmap), false)?;
+            self.show(x, root, b, Some(pixmap), None)?;
             x.free_pixmap(pixmap)?;
             return Ok(());
         }
         // Solid rim over a live translucent fill, or just the rim on
         // servers with neither a compositor nor RENDER.
         for b in strips {
-            self.show(x, root, b, None, false)?;
+            self.show(x, root, b, None, None)?;
         }
         Ok(())
     }
@@ -135,7 +148,7 @@ impl Overlay {
         root: Window,
         b: Rect,
         pixmap: Option<Pixmap>,
-        translucent: bool,
+        translucent_opacity: Option<f32>,
     ) -> Result<()> {
         let id = x.generate_id()?;
         let attrs = CreateWindowAux::new().override_redirect(1);
@@ -156,13 +169,20 @@ impl Overlay {
             0,
             &attrs,
         )?;
-        if translucent {
+        if let Some(opacity) = translucent_opacity {
+            let cardinal = if (opacity - 0.25).abs() < 1e-4 {
+                0x4000_0000
+            } else {
+                (f64::from(opacity) * f64::from(u32::MAX))
+                    .round()
+                    .clamp(0.0, f64::from(u32::MAX)) as u32
+            };
             x.change_property32(
                 PropMode::REPLACE,
                 id,
                 self.opacity,
                 AtomEnum::CARDINAL,
-                &[0x4000_0000],
+                &[cardinal],
             )?;
         }
         x.map_window(id)?;

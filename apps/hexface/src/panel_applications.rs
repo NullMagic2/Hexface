@@ -270,7 +270,7 @@ pub struct DesktopAction {
     pub name: String,
     pub exec: String,
 }
-#[derive(Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Hash)]
 pub struct ApplicationEntry {
     pub id: String,
     pub path: PathBuf,
@@ -286,6 +286,8 @@ pub struct ApplicationEntry {
     pub directory: Option<PathBuf>,
     pub dbus: bool,
     pub startup_notify: bool,
+    /// The class that the windows of the application have, when the entry tells it.
+    pub window_class: Option<String>,
     pub prefers_non_default_gpu: bool,
     pub actions: Vec<DesktopAction>,
 }
@@ -366,6 +368,10 @@ impl ApplicationEntry {
                 .map(PathBuf::from),
             dbus,
             startup_notify: truth(main, "StartupNotify"),
+            window_class: main
+                .get("StartupWMClass")
+                .filter(|s| !s.is_empty())
+                .cloned(),
             prefers_non_default_gpu: truth(main, "PrefersNonDefaultGPU"),
             actions,
         }))
@@ -381,6 +387,20 @@ impl ApplicationCatalog {
     pub fn load(roots: &[PathBuf], desktops: &[String], languages: &[String]) -> io::Result<Self> {
         Self::collect(roots, desktops, languages, None)
     }
+
+    /// Every installed application whose entry can be read.
+    pub(crate) fn installed(directories: &DesktopDirectories, languages: &[String]) -> Self {
+        let roots = directories.data.iter().map(|data| data.join("applications"));
+        let roots: Vec<_> = roots.collect();
+        let found = Self::collect(
+            &roots,
+            &directories.desktops,
+            languages,
+            Some(&AtomicBool::new(false)),
+        );
+        found.unwrap_or_default()
+    }
+
     fn collect(
         roots: &[PathBuf],
         desktops: &[String],
@@ -1409,30 +1429,19 @@ pub fn execute_plan_with_context(
     display: &str,
     time: Option<u32>,
 ) -> io::Result<()> {
-    execute_plan_platform(plan, Some(display), time, None).map(drop)
+    execute_plan_platform(plan, Some(display), time)
 }
 
 /// A native launch inherits the Wayland session and supplies no fabricated X11 identity.
 pub fn execute_plan_wayland(plan: LaunchPlan) -> io::Result<()> {
-    execute_plan_platform(plan, None, None, None).map(drop)
-}
-
-#[cfg(feature = "native-wayland")]
-#[allow(dead_code)]
-pub(crate) fn watch_wayland(
-    plan: LaunchPlan,
-    token: Option<String>,
-) -> io::Result<Vec<hexface_core::utils::launch::Watch>> {
-    execute_plan_platform(plan, None, None, token)
+    execute_plan_platform(plan, None, None)
 }
 
 fn execute_plan_platform(
     plan: LaunchPlan,
     display: Option<&str>,
     time: Option<u32>,
-    mut token: Option<String>,
-) -> io::Result<Vec<hexface_core::utils::launch::Watch>> {
-    let mut children = Vec::new();
+) -> io::Result<()> {
     match plan {
         LaunchPlan::Commands(commands) => {
             for plan in commands {
@@ -1447,11 +1456,9 @@ fn execute_plan_platform(
                         display: display.into(),
                         id: time.map(|t| format!("_TIME{t}")),
                     },
-                    None => Startup::Wayland {
-                        token: token.take(),
-                    },
+                    None => Startup::Wayland { token: None },
                 };
-                children.push(launch::spawn(&mut command, context, None)?);
+                launch::spawn(&mut command, context, None)?;
             }
         }
         LaunchPlan::Bus { name, uris, action } => {
@@ -1497,7 +1504,7 @@ fn execute_plan_platform(
                 .map_err(io::Error::other)?;
         }
     }
-    Ok(children)
+    Ok(())
 }
 
 pub fn read_bounded(path: &Path, maximum: usize) -> io::Result<Vec<u8>> {

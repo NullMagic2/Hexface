@@ -20,9 +20,16 @@ const DEFAULT_SPACER_SIZE: u32 = 8;
 const MAX_RECORD_BYTES: u64 = 64 * 1024;
 const MAX_OUTPUT_BYTES: usize = 256;
 const MAX_OUTPUTS: usize = 32;
-pub const RECORD_VERSION: u64 = 3;
+pub const RECORD_VERSION: u64 = 5;
+/// While the clock stood before the speaker and the bell, and background programs had no place.
+const PLAIN_VERSION: u64 = 4;
+/// Before the notification bell and the sound mixer became part of every panel.
+const SILENT_VERSION: u64 = 3;
 const SETTINGS_VERSION: u64 = 2;
 const LEGACY_VERSION: u64 = 1;
+const BELL: &str = "notification-plugin";
+const MIXER: &str = "pulseaudio";
+const TRAY: &str = "systray";
 const MAX_PLUGIN_ID: u64 = i32::MAX as u64;
 const MAX_ZONE_BYTES: u64 = 1 << 20;
 const SECONDS_PER_MINUTE: i64 = 60;
@@ -110,13 +117,19 @@ pub const PLUGIN_CATALOG: &[PluginDescriptor] = &[
         availability: PluginAvailability::Managed,
     },
     PluginDescriptor {
-        kind: "notification-plugin",
+        kind: BELL,
         name: "Notifications",
         description: "Recent notifications, unread status and Do Not Disturb",
         availability: PluginAvailability::Managed,
     },
     PluginDescriptor {
-        kind: "systray",
+        kind: MIXER,
+        name: "Sound Mixer",
+        description: "Volumes of the output, each playing program and the system sounds",
+        availability: PluginAvailability::Managed,
+    },
+    PluginDescriptor {
+        kind: TRAY,
         name: "Status Tray",
         description: "XEmbed system tray and StatusNotifier host",
         availability: PluginAvailability::Managed,
@@ -213,6 +226,12 @@ impl ClockSettings {
             path.to_str()
                 .ok_or_else(|| invalid("invalid timezone path"))?,
         )))
+    }
+
+    /// Whether the clock shows just hours and minutes, with two digits each.
+    pub fn shows_plain_time(&self) -> bool {
+        self.mode == crate::panel_clock::ClockMode::Digital
+            && matches!(self.format.as_str(), "%H:%M" | "%R" | "%I:%M")
     }
 
     pub fn time_at(&self, seconds: i64) -> io::Result<crate::panel_clock::ClockTime> {
@@ -535,6 +554,8 @@ impl TraySettings {
 pub enum PluginSettings {
     /// The indicator shares xfce4-notifyd channel preferences across instances.
     Notifications,
+    /// The sound server keeps the volumes.
+    Mixer,
     Clock(ClockSettings),
     Tray(TraySettings),
     Directory(crate::panel_menus::DirectorySettings),
@@ -547,7 +568,8 @@ impl PluginSettings {
     pub fn defaults(kind: &str) -> io::Result<Self> {
         match kind {
             "clock" => Ok(Self::Clock(ClockSettings::default())),
-            "notification-plugin" => Ok(Self::Notifications),
+            BELL => Ok(Self::Notifications),
+            MIXER => Ok(Self::Mixer),
             "systray" => Ok(Self::Tray(TraySettings::default())),
             "directorymenu" => Ok(Self::Directory(
                 crate::panel_menus::DirectorySettings::default(),
@@ -562,7 +584,7 @@ impl PluginSettings {
     pub fn value(&self) -> Value {
         match self {
             Self::Clock(settings) => settings.value(),
-            Self::Notifications => json!({}),
+            Self::Notifications | Self::Mixer => json!({}),
             Self::Tray(settings) => settings.value(),
             Self::Directory(settings) => settings.value(),
             Self::Windows(settings) => settings.value(),
@@ -574,9 +596,10 @@ impl PluginSettings {
     }
     pub fn parse(kind: &str, value: &Value) -> io::Result<Self> {
         match kind {
-            "notification-plugin" if value.as_object().is_some_and(|v| v.is_empty()) => {
+            BELL if value.as_object().is_some_and(|v| v.is_empty()) => {
                 Ok(Self::Notifications)
             }
+            MIXER if value.as_object().is_some_and(|v| v.is_empty()) => Ok(Self::Mixer),
             "directorymenu" | "windowmenu"
                 if value
                     .as_object()
@@ -679,7 +702,7 @@ impl PluginSettings {
             Self::Clock(settings) => settings.validate(),
             Self::Tray(settings) => settings.validate(),
             Self::Directory(settings) => settings.validate(),
-            Self::Windows(_) | Self::Notifications => Ok(()),
+            Self::Windows(_) | Self::Notifications | Self::Mixer => Ok(()),
             Self::Separator(settings) if settings.size > 0 && settings.size <= MAX_SPACER_SIZE => {
                 Ok(())
             }
@@ -739,7 +762,7 @@ impl PanelPluginRegistry {
         let version = value["version"]
             .as_u64()
             .ok_or_else(|| invalid("missing plugin record version"))?;
-        if ![LEGACY_VERSION, SETTINGS_VERSION, RECORD_VERSION].contains(&version) {
+        if !(LEGACY_VERSION..=RECORD_VERSION).contains(&version) {
             return Err(invalid("unsupported plugin record version"));
         }
         fields(
@@ -839,6 +862,19 @@ impl PanelPluginRegistry {
                     .into(),
             );
         }
+        let outputs = registry.initialized_outputs.clone();
+        // Saved panels know the modules by the numbers that they get in this order.
+        if version < PLAIN_VERSION {
+            for output in &outputs {
+                registry.add_status(output)?;
+            }
+        }
+        if version < RECORD_VERSION {
+            registry.arrange_status(path);
+            for output in &outputs {
+                registry.add_tray(output)?;
+            }
+        }
         Ok(registry)
     }
 
@@ -846,7 +882,12 @@ impl PanelPluginRegistry {
         crate::desktop_panel::backup_legacy_record(
             path,
             RECORD_VERSION,
-            &[LEGACY_VERSION, SETTINGS_VERSION],
+            &[
+                LEGACY_VERSION,
+                SETTINGS_VERSION,
+                SILENT_VERSION,
+                PLAIN_VERSION,
+            ],
         )
     }
 
@@ -896,6 +937,69 @@ impl PanelPluginRegistry {
         Ok(id)
     }
 
+    /// Put the speaker and the bell side by side behind the clock of a panel.
+    fn add_status(&mut self, output: &str) -> io::Result<()> {
+        let behind_clock = self.place_of(output, "clock").map(|place| place + 1);
+        self.add_at(output, BELL, behind_clock)?;
+        self.add_at(output, MIXER, behind_clock)
+    }
+
+    /// Put the arrow of the background programs behind the bell of a panel, or before its clock.
+    fn add_tray(&mut self, output: &str) -> io::Result<()> {
+        let bell = self.place_of(output, BELL).map(|place| place + 1);
+        self.add_at(output, TRAY, bell.or(self.place_of(output, "clock")))
+    }
+
+    fn place_of(&self, output: &str, kind: &str) -> Option<usize> {
+        let found = |item: &PluginInstance| item.output == output && item.kind == kind;
+        self.instances.iter().position(found)
+    }
+
+    /// Put a module at a place of the list, unless the panel has one of its kind.
+    fn add_at(&mut self, output: &str, kind: &str, place: Option<usize>) -> io::Result<()> {
+        if self.instances.len() >= MAX_PLUGINS || self.place_of(output, kind).is_some() {
+            return Ok(());
+        }
+        self.add(output, kind)?;
+        if let Some(place) = place {
+            self.instances[place..].rotate_right(1);
+        }
+        Ok(())
+    }
+
+    /// The step to version 5, for the panels on which nobody moved these modules by hand. The
+    /// record of a hand-made layout lies beside this one.
+    fn arrange_status(&mut self, path: &Path) {
+        use crate::panel_customization::PanelCustomizationStore;
+        let layout = PanelCustomizationStore::path_for(&path.with_extension(""));
+        let layout = PanelCustomizationStore::load(&layout).unwrap_or_default();
+        for output in self.initialized_outputs.clone() {
+            let panel = layout.panels.get(&output);
+            if panel.is_none_or(|panel| panel.modules_in_place()) {
+                self.put_clock_last(&output);
+            }
+        }
+    }
+
+    /// Move the clock of a panel to its end, if the panel still has the order of version 4.
+    fn put_clock_last(&mut self, output: &str) {
+        const OLD_ORDER: [&str; 3] = ["clock", MIXER, BELL];
+        let places: Vec<_> = (0..self.instances.len())
+            .filter(|index| self.instances[*index].output == output)
+            .collect();
+        let kinds: Vec<_> = places
+            .iter()
+            .map(|index| self.instances[*index].kind.as_str())
+            .collect();
+        let mut old = OLD_ORDER.to_vec();
+        old.retain(|kind| kinds.contains(kind));
+        if old.first() == Some(&"clock") && kinds.starts_with(&old) {
+            for pair in places.windows(2) {
+                self.instances.swap(pair[0], pair[1]);
+            }
+        }
+    }
+
     pub fn bind_outputs(&mut self, outputs: &[String]) -> io::Result<bool> {
         let mut next = self.clone();
         let mut changed = false;
@@ -920,6 +1024,9 @@ impl PanelPluginRegistry {
                     .position(|item| item.output == *output)
                     .unwrap_or(next.instances.len());
                 next.instances.insert(first, item);
+                next.add_status(output)?;
+                next.put_clock_last(output);
+                next.add_tray(output)?;
                 changed = true;
             }
         }
@@ -1000,7 +1107,8 @@ impl PanelPluginRegistry {
             (&settings, instance.kind.as_str()),
             (PluginSettings::Clock(_), "clock")
                 | (PluginSettings::Separator(_), "separator")
-                | (PluginSettings::Notifications, "notification-plugin")
+                | (PluginSettings::Notifications, BELL)
+                | (PluginSettings::Mixer, MIXER)
                 | (PluginSettings::Tray(_), "systray")
                 | (PluginSettings::Directory(_), "directorymenu")
                 | (PluginSettings::Windows(_), "windowmenu")

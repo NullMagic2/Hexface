@@ -154,6 +154,19 @@ fn expect(actual: u8, target: u8) {
         "actual {actual}, expected {target}"
     );
 }
+/// The longest time that a gauge stays. No other notice has a window.
+const GAUGE_MS: i32 = 10_000;
+
+fn gauge_hints() -> Vec<hexface::desktop_bus::BusValue> {
+    use hexface::desktop_bus::BusValue as V;
+    [("transient", V::Bool(true)), ("value", V::I32(40))]
+        .map(|(name, value)| {
+            let value = Box::new(V::Variant(Box::new(value)));
+            V::DictEntry(Box::new(V::String(name.into())), value)
+        })
+        .into()
+}
+
 #[test]
 fn desktop_final_pixels_match_one_cpu_conversion_and_never_modify_working_drawables() {
     let mut f = setup();
@@ -818,16 +831,16 @@ fn native_scene_encode(hex_desktop: bool) {
                 V::U32(0),
                 V::String(String::new()),
                 V::String("Native color fixture".into()),
-                V::String("Glyphs, controls and working pixels".into()),
+                V::String("".into()),
                 V::Array {
                     element_signature: "s".into(),
                     values: vec![],
                 },
                 V::Array {
                     element_signature: "{sv}".into(),
-                    values: vec![],
+                    values: gauge_hints(),
                 },
-                V::I32(0),
+                V::I32(GAUGE_MS),
             ],
         )
         .unwrap();

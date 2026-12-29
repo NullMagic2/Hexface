@@ -4,7 +4,7 @@ pub mod saver;
 pub mod signals;
 
 use hextk::desktop_bus::{
-    BusMessageKind, BusValue as B, DesktopBusConnection as Bus, DesktopBusError,
+    BusMessageKind, BusValue as B, DesktopBusConnection as Bus,
 };
 use std::{
     io,
@@ -17,8 +17,12 @@ fn owner(bus: &mut Bus, name: &str) -> io::Result<Option<String>> {
     match bus.get_name_owner(name) {
         Ok(id) if id.starts_with(':') => Ok(Some(id)),
         Ok(_) => Err(invalid("non-unique bus owner")),
-        Err(DesktopBusError::RemoteError(e))
-            if e.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+        Err(ref err)
+            if err
+                .dbus_remote_error()
+                .is_some_and(|e| {
+                    e.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                }) =>
         {
             Ok(None)
         }

@@ -1,35 +1,24 @@
-//! Notification policy belongs to the service thread, never a display copy.
+//! What the user allows each sender to do. It belongs to the service thread.
 use super::*;
+use super::super::notification_settings::prefs::{DENIED, EXCLUDED, KNOWN, MUTED};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue as V};
 
-const KNOWN: &str = "/applications/known_applications";
-const MUTED: &str = "/applications/muted_applications";
-const DENIED: &str = "/applications/denied-critical-notifications";
-
-#[derive(Clone, Default)]
-pub(super) struct Hints {
-    pub desktop: Option<String>,
-    pub urgency: u8,
-    pub transient: bool,
-    pub icon_only: bool,
-    pub action_icons: bool,
-    pub value: Option<i32>,
-    pub image_path: Option<String>,
-    pub icon_data: Option<NotificationImageData>,
-    pub sound_file: Option<String>,
-    pub sound_name: Option<String>,
-    pub suppress: bool,
+/// What happens to a notice.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Route {
+    /// It goes to the list, or to the screen if it is a gauge.
+    pub shown: bool,
+    pub heard: bool,
 }
 
 pub(super) struct Policy {
     channel: Option<XfconfChannel>,
     next_read: Instant,
-    pub appearance: content::Appearance,
-    pub quiet: bool,
-    pub silent: bool,
-    expiry: lifetime::Expiry,
+    quiet: bool,
+    silent: bool,
     gauge: bool,
     muted: Vec<String>,
+    excluded: Vec<String>,
     denied: Vec<String>,
 }
 
@@ -68,12 +57,11 @@ impl Policy {
         Self {
             channel: None,
             next_read: Instant::now(),
-            appearance: Default::default(),
             quiet: false,
             silent: false,
-            expiry: Default::default(),
             gauge: true,
             muted: vec![],
+            excluded: vec![],
             denied: vec![],
         }
     }
@@ -111,12 +99,11 @@ impl Policy {
             Some(V::Bool(v)) => *v,
             _ => default,
         };
-        self.appearance = content::Appearance::read(c);
         self.quiet = flag("/do-not-disturb", false);
         self.silent = flag("/mute-sounds", false);
-        self.expiry = lifetime::Expiry::read(c);
         self.gauge = flag("/gauge-ignores-dnd", true);
         self.muted = strings(c.cached(MUTED));
+        self.excluded = strings(c.cached(EXCLUDED));
         self.denied = strings(c.cached(DENIED));
         Ok(())
     }
@@ -136,21 +123,22 @@ impl Policy {
     pub(super) fn history_channel(&self) -> Option<&XfconfChannel> {
         self.channel.as_ref()
     }
-    pub(super) fn is_muted(&self, app: &str) -> bool {
+    fn is_muted(&self, app: &str) -> bool {
         self.muted.iter().any(|entry| matches_mute(app, entry))
     }
-    pub fn route(&mut self, n: &mut Notice) -> bool {
+    pub fn route(&mut self, n: &Notice) -> Route {
         self.register(&n.app);
-        let critical = n.hints.urgency == 2 && !self.denied.contains(&n.app);
-        n.timeout = self.expiry.resolve(n.timeout, critical);
-        if critical {
-            return true;
-        }
-        if n.hints.urgency == 2 {
-            n.hints.urgency = 1;
-        }
         let muted = self.is_muted(&n.app);
-        !muted && (!self.quiet || (self.gauge && n.hints.value.is_some()))
+        let critical = n.hints.urgency == notice::CRITICAL && !self.denied.contains(&n.app);
+        let shown = if n.level().is_some() {
+            !muted && (!self.quiet || self.gauge)
+        } else {
+            critical || !self.excluded.contains(&n.app)
+        };
+        Route {
+            shown,
+            heard: shown && !self.quiet && !self.silent && (critical || !muted),
+        }
     }
 }
 #[cfg(test)]

@@ -82,9 +82,9 @@ pub fn open(studio: &Rc<Studio>, picture: Arc<Picture>) -> Result<()> {
         picture,
     });
     window.set_resizable(false);
-    window.set_default_size(WIDTH, -1)?;
+    window.set_default_size(WIDTH, -1);
     let page = column(12);
-    page.widget().set_margins(margins(BORDER))?;
+    page.widget().set_margins(margins(BORDER));
     pack(&page, export.preview()?)?;
     pack(&page, export.details()?)?;
     pack(&page, export.choices()?)?;
@@ -113,7 +113,7 @@ impl Export {
             .widget()
             .get_accessible()?
             .set_name(Some(tr("Screenshot preview")));
-        image.widget().set_margins(margins([FRAME; 4]))?;
+        image.widget().set_margins(margins([FRAME; 4]));
         let frame = card()?;
         frame.insert(OwnedWidget::new(image), -1)?;
         Ok(frame)
@@ -123,7 +123,7 @@ impl Export {
     fn details(&self) -> Result<WidgetBox> {
         let line = WidgetBox::new(BoxOrientation::Horizontal, 12);
         class(&self.name.widget(), "snappy-name")?;
-        self.name.set_xalign(0.)?;
+        self.name.set_xalign(0.);
         line.pack_start(OwnedWidget::new(self.name.clone()), true, true, 0)?;
         line.pack_end(OwnedWidget::new(self.size.clone()), false, false, 0)?;
         Ok(line)
@@ -185,9 +185,9 @@ impl Export {
                 .set_tooltip_text(Some(tr("Tesseract is not installed")))?;
         }
         line.pack_start(OwnedWidget::new(text), false, false, 0)?;
+        line.pack_end(OwnedWidget::new(cancel), false, false, 0)?;
         line.pack_end(OwnedWidget::new(self.save.clone()), false, false, 0)?;
         line.pack_end(OwnedWidget::new(self.copy.clone()), false, false, 0)?;
-        line.pack_end(OwnedWidget::new(cancel), false, false, 0)?;
         Ok(line)
     }
 

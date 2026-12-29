@@ -151,6 +151,55 @@ impl CompositorPreferences {
             easy_click,
         })
     }
+
+    /// Report server-side shadow coverage to [`hextk::effects::ShadowEffect`] so client and
+    /// compositor never double-draw shadows (`FX16`).
+    pub const fn shadow_support(&self) -> hextk::effects::CompositorShadowSupport {
+        if !self.enabled || self.shadow_opacity == 0 {
+            hextk::effects::CompositorShadowSupport::ClientSideOnly
+        } else if self.frame_shadow && self.dock_shadow && self.popup_shadow {
+            hextk::effects::CompositorShadowSupport::ServerSideAll
+        } else if self.frame_shadow {
+            hextk::effects::CompositorShadowSupport::ServerSideFramesOnly
+        } else {
+            hextk::effects::CompositorShadowSupport::ClientSideOnly
+        }
+    }
+
+    /// Report X11 compositor inactive-window color capability (`FX22`): supports non-destructive
+    /// alpha dimming while honestly reporting no per-window saturation shader on XRender/Present.
+    pub const fn color_capability(&self) -> hextk::effects::BackendColorCapability {
+        hextk::effects::BackendColorCapability {
+            supports_dimming: self.enabled,
+            supports_saturation: false,
+        }
+    }
+
+    /// Derive effective compositor scene parameters honoring [`hextk::effects::EffectSettings`]
+    /// (`FX12` transparency, `FX16` shadows, `FX22` inactive-window dimming) without mutating
+    /// saved Xfconf preferences.
+    pub fn with_effect_settings(&self, effects: &hextk::effects::EffectSettings) -> Self {
+        let mut out = self.clone();
+        if !effects.effective_transparency().should_sample_backdrop() {
+            out.popup_opacity = PERCENT;
+            out.frame_opacity = PERCENT;
+        }
+        if !effects.effective_shadows().needs_shadow_pass() {
+            out.frame_shadow = false;
+            out.dock_shadow = false;
+            out.popup_shadow = false;
+        }
+        let inactive = effects
+            .effective_inactive_windows()
+            .resolve_window(false, self.color_capability());
+        if !effects.effective_inactive_windows().needs_inactive_pass() {
+            out.inactive_opacity = PERCENT;
+        } else if inactive.dimming_applied && out.inactive_opacity == PERCENT {
+            out.inactive_opacity =
+                (inactive.opacity * PERCENT as f32).round().clamp(15.0, 100.0) as u32;
+        }
+        out
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

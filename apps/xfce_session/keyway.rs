@@ -263,6 +263,7 @@ fn language(config: &KeywayConfig) -> Language {
 /// Checks passed over after a failed one, about a second.
 const RETRY_TICKS: u32 = 8;
 
+/// Puts the switcher at the end of a box of the panel.
 pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
     let display = (!app.display.is_wayland()).then(|| app.display.get_name().to_owned());
     let open = move || match &display {
@@ -276,6 +277,7 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
     let button = Button::new("");
     button.widget().set_name(Some("keyway-switcher"))?;
     button.widget().set_no_show_all(true)?;
+    button.widget().set_focus_on_click(false)?;
     button
         .widget()
         .set_tooltip_text(Some("Switch keyboard layout"))?;
@@ -285,6 +287,7 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
         .set_name(Some("Switch keyboard layout"));
     row.pack_start(OwnedWidget::new(button.clone()), false, true, 0)?;
     let labels = std::cell::RefCell::new(None);
+    let rendered = std::cell::RefCell::new(None::<(bool, Option<String>, bool, Language)>);
     let theme = app.runtime.window_environment().icon_theme();
     let cfg_mtime = std::cell::Cell::new(crate::keyway_config::config_mtime());
     // The active layout's flag and code, such as PT-BR, as Keyway's own switcher shows it.
@@ -295,14 +298,20 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
             let config = KeywayConfig::load();
             let show_flags = config.indicator_flags;
             let language = language(&config);
+            let id = ids
+                .get(layouts.group()? as usize)
+                .ok_or("Unknown XKB group")?;
+            let state = (true, Some(id.clone()), show_flags, language);
+            if rendered.borrow().as_ref() == Some(&state) {
+                return Ok(());
+            }
             let mut labels = labels.borrow_mut();
             if labels.as_ref().is_none_or(|(known, _)| *known != language) {
                 *labels = Some((language, labels::Labels::load(language)));
             }
-            let (_, names) = labels.as_ref().unwrap();
-            let id = ids
-                .get(layouts.group()? as usize)
-                .ok_or("Unknown XKB group")?;
+            let (_, names) = labels
+                .as_ref()
+                .ok_or("Keyway labels unavailable")?;
             let content = WidgetBox::new(BoxOrientation::Horizontal, 6);
             if show_flags && let Some(flag) = names.flag(&theme, id) {
                 content.pack_start(OwnedWidget::new(flag), false, false, 0)?;
@@ -315,11 +324,17 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
             )?;
             content.widget().show_all()?;
             button.set_child(Some(&OwnedWidget::new(content)))?;
-            button
-                .widget()
-                .set_tooltip_text(Some(&format!("Keyway · {}", names.name(id))))?;
+            let tip = format!("Keyway · {}", names.name(id));
+            crate::session_host::window_kit::set_tooltip(button.widget(), Some(&tip))?;
+            rendered.replace(Some(state));
+        } else {
+            let state = (false, None, false, Language::English);
+            if rendered.borrow().as_ref() == Some(&state) {
+                return Ok(());
+            }
+            rendered.replace(Some(state));
         }
-        button.widget().set_visible(enabled)?;
+        crate::session_host::window_kit::set_shown(button.widget(), enabled)?;
         Ok(())
     };
     update(&button, &layouts.borrow())?;
@@ -336,7 +351,7 @@ pub(super) fn attach(app: &Rc<App>, row: &WidgetBox) -> Result<()> {
     let pause = std::cell::Cell::new(0);
     app.session_application
         .main_loop()
-        .timeout_add(120, move || {
+        .timeout_add(200, move || {
             let Some(button) = anchor.upgrade() else {
                 return false;
             };
@@ -450,17 +465,17 @@ fn popup(app: &Rc<App>, button: &Button, layouts: &Rc<Layouts>) -> Result<()> {
 fn menu_row(flag: Option<Image>, label: &str, mark: Option<Image>) -> Result<MenuItem> {
     let row = WidgetBox::new(BoxOrientation::Horizontal, 8);
     if let Some(flag) = flag {
-        flag.widget().set_size_request(24, 18)?;
+        flag.widget().set_size_request(24, 18);
         row.pack_start(OwnedWidget::new(flag), false, false, 0)?;
     }
     let caption = Label::new(label);
-    caption.set_xalign(0.)?;
+    caption.set_xalign(0.);
     row.pack_start(OwnedWidget::new(caption), true, true, 0)?;
     if let Some(mark) = mark {
         mark.widget().set_margins(WidgetMargins {
             left: 12,
             ..Default::default()
-        })?;
+        });
         row.pack_start(OwnedWidget::new(mark), false, false, 0)?;
     }
     let item = MenuItem::new()?;
@@ -487,18 +502,6 @@ fn menu_choice(
 
 use std::{sync::Arc, time::Duration};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-const STYLE: &str = r#"
-window, box {background-color:#f2eff8;}
-label {color:#242039;font-size:15px;}
-label.title {font-size:24px;font-weight:700;}
-label.section {font-size:16px;font-weight:700;}
-label.note {font-size:14px;color:#544b69;}
-entry, button {font-size:15px;color:#262139;background-color:#ffffff;border:1px solid #d8d1e5;border-radius:12px;padding:6px;}
-button:hover {background-color:#fce4ef;border-color:#b96d96;}
-button.active, button.save {background-color:#992f63;color:#ffffff;border-color:#872552;}
-button.active:hover, button.save:hover {background-color:#ad3e76;}
-entry:focus,button:focus {border-color:#af5182;}
-"#;
 #[cfg(feature = "native-wayland")]
 #[path = "keyway_wayland.rs"]
 mod wayland;
@@ -534,6 +537,14 @@ pub fn command(options: &[String]) -> Result<()> {
         .wait_future(initialization.init_check(&mut args), Duration::from_secs(8))?
     {
         return Err("Hexface display unavailable".into());
+    }
+    hex_toolkit::display_end::follow_default(&runtime);
+    if let Some(d) = runtime.display_manager().get_default_display() {
+        crate::session_host::window_kit::bind_screen_theme(
+            &initialization.style_environment(),
+            &d.get_default_screen().identity(),
+            None,
+        );
     }
     if options.iter().any(|s| s == "--keyboard") {
         return virtual_keyboard::run(&runtime, layouts);

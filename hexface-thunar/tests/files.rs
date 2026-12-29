@@ -75,7 +75,11 @@ fn duplicates_stand_beside_their_sources_under_free_names() {
     assert!(notes.clone().all(|p| fs::read(p).unwrap() == b"contents"));
     assert_eq!(notes.count(), 3);
     let boxes = names.iter().filter(|p| p.is_dir());
-    assert!(boxes.clone().all(|p| fs::read(p.join("inner")).unwrap() == b"inside"));
+    assert!(
+        boxes
+            .clone()
+            .all(|p| fs::read(p.join("inner")).unwrap() == b"inside")
+    );
 }
 
 fn transfer(paths: &[&Path], dir: &Path, moving: bool) -> Job {
@@ -593,6 +597,16 @@ fn clipboard_formats() {
         );
         assert_eq!(payload[KDE], if cut { b"1" } else { b"0" });
         assert!(payload[URIS].ends_with(b"\r\n"));
+        // This name is no text. Others can be pasted where only text goes.
+        assert!(!payload.contains_key("text/plain"));
+    }
+    let named = Offer {
+        paths: vec!["/a b".into(), "/ção".into()],
+        cut: false,
+    };
+    let payload = named.encode().unwrap();
+    for format in ["text/plain", "text/plain;charset=utf-8", "UTF8_STRING"] {
+        assert_eq!(payload[format], "/a b\n/ção".as_bytes());
     }
     for bad in [
         "file://remote/tmp/a",

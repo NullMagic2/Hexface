@@ -218,7 +218,8 @@ impl LogoutDialog {
         let window = Window::with_environment(&runtime.window_environment())?;
         window.set_title(Some("Hexface · End session"))?;
         window.widget().set_name(Some("hexface-logout-dialog"))?;
-        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+        crate::session_host::window_kit::class(&window.widget(), "hexface-question")?;
+        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT);
         if let Some(display) = runtime.display_manager().get_default_display() {
             crate::desktop_ui::fit_initial(&window, &display)?;
         }
@@ -229,13 +230,10 @@ impl LogoutDialog {
                 right: MARGIN,
                 top: MARGIN,
                 bottom: MARGIN,
-            })?;
-        root.pack_start(
-            OwnedWidget::new(Label::new("Choose a session action")),
-            false,
-            true,
-            0,
-        )?;
+            });
+        let heading = Label::new("Choose a session action");
+        crate::session_host::window_kit::class(&heading.widget(), "hexface-dialog-title")?;
+        root.pack_start(OwnedWidget::new(heading), false, true, 0)?;
         let save = CheckButton::new("Save session for the next login");
         save.widget().set_name(Some("logout-save-session"))?;
         save.set_active(intent.requested_save && intent.save_session)?;
@@ -272,7 +270,9 @@ impl LogoutDialog {
         root.pack_start(OwnedWidget::new(status.clone()), false, true, 0)?;
         let cancel = Button::new("Cancel");
         cancel.widget().set_name(Some("logout-cancel"))?;
-        root.pack_start(OwnedWidget::new(cancel.clone()), false, true, 0)?;
+        let footer = WidgetBox::new(BoxOrientation::Horizontal, 12);
+        footer.pack_end(OwnedWidget::new(cancel.clone()), false, false, 0)?;
+        root.pack_start(OwnedWidget::new(footer), false, true, 0)?;
         let weak = Rc::downgrade(&state);
         cancel.connect_clicked(move |_| {
             if let Some(s) = weak.upgrade() {

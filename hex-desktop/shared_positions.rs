@@ -6,15 +6,21 @@ use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::Mutex,
+    sync::{Condvar, Mutex},
+    time::Duration,
 };
 
 const KEY: &str = "metadata::nautilus-icon-position";
 const GIO: &str = "/usr/bin/gio";
-/// Positions on their way to GVfs, which reads must already see.
-static WRITING: Mutex<BTreeMap<PathBuf, [i32; 2]>> = Mutex::new(BTreeMap::new());
+/// Where a file is, or nothing for a file whose position is forgotten.
+type Place = Option<[i32; 2]>;
+/// Places on their way to GVfs, which reads must already see.
+static WRITING: Mutex<BTreeMap<PathBuf, Place>> = Mutex::new(BTreeMap::new());
+static WRITTEN: Condvar = Condvar::new();
+/// The longest a closing desktop waits for GVfs.
+const LAST_WRITES: Duration = Duration::from_secs(1);
 
-fn writing() -> std::sync::MutexGuard<'static, BTreeMap<PathBuf, [i32; 2]>> {
+fn writing() -> std::sync::MutexGuard<'static, BTreeMap<PathBuf, Place>> {
     WRITING.lock().unwrap_or_else(|held| held.into_inner())
 }
 
@@ -49,9 +55,12 @@ pub fn read(paths: &[&Path]) -> BTreeMap<PathBuf, [i32; 2]> {
             found.insert(p.clone(), [x, y]);
         }
     }
-    for (path, point) in writing().iter() {
+    for (path, place) in writing().iter() {
         if paths.contains(&path.as_path()) {
-            found.insert(path.clone(), *point);
+            match place {
+                Some(point) => found.insert(path.clone(), *point),
+                None => found.remove(path),
+            };
         }
     }
     found
@@ -59,27 +68,51 @@ pub fn read(paths: &[&Path]) -> BTreeMap<PathBuf, [i32; 2]> {
 
 /// Record file positions for Ubuntu Desktop. Best effort; never waits.
 pub fn write(points: Vec<(PathBuf, [i32; 2])>) {
-    if points.is_empty() || !Path::new(GIO).exists() {
+    submit(points.into_iter().map(|(p, at)| (p, Some(at))).collect());
+}
+
+/// Forget file positions, so that both desktops place these files themselves.
+pub fn forget(paths: Vec<PathBuf>) {
+    submit(paths.into_iter().map(|path| (path, None)).collect());
+}
+
+fn submit(places: Vec<(PathBuf, Place)>) {
+    if places.is_empty() || !Path::new(GIO).exists() {
         return;
     }
-    writing().extend(points.iter().cloned());
+    writing().extend(places.iter().cloned());
     let _ = std::thread::Builder::new()
         .name("hexface-gio-set".into())
         .spawn(move || {
-            for (path, point) in points {
-                let _ = Command::new(GIO)
-                    .args(["set", "--"])
-                    .arg(&path)
-                    .args([KEY, &format!("{},{}", point[0], point[1])])
+            for (path, place) in places {
+                let mut command = Command::new(GIO);
+                command.arg("set");
+                match place {
+                    Some([x, y]) => {
+                        let point = format!("{x},{y}");
+                        command.arg("--").arg(&path).args([KEY, &point]);
+                    }
+                    None => {
+                        command.args(["-d", "--"]).arg(&path).arg(KEY);
+                    }
+                }
+                let _ = command
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())
                     .status();
                 let mut writing = writing();
                 // A newer move of the same file is written by its own thread.
-                if writing.get(&path) == Some(&point) {
+                if writing.get(&path) == Some(&place) {
                     writing.remove(&path);
+                    WRITTEN.notify_all();
                 }
             }
         });
+}
+
+/// Let the last positions reach GVfs before the desktop closes, or the next X11 login
+/// would find an older place there.
+pub fn finish() {
+    let _ = WRITTEN.wait_timeout_while(writing(), LAST_WRITES, |points| !points.is_empty());
 }

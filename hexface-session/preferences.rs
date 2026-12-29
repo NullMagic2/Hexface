@@ -77,7 +77,7 @@ pub(super) fn frame(
     let window = Window::with_environment(&runtime.window_environment())?;
     window.set_title(Some(title))?;
     window.widget().set_name(Some(name))?;
-    window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+    window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT);
     if let Some(display) = runtime.display_manager().get_default_display() {
         crate::desktop_ui::fit_initial(&window, &display)?;
     }
@@ -88,7 +88,7 @@ pub(super) fn frame(
             right: MARGIN,
             top: MARGIN,
             bottom: MARGIN,
-        })?;
+        });
     super::ui::attach(runtime, &window, OwnedWidget::new(root.clone()))?;
     Ok((window, root))
 }
@@ -848,6 +848,7 @@ pub fn preferences_command(arguments: impl IntoIterator<Item = String>) -> Resul
     {
         return Err("Session preferences display unavailable".into());
     }
+    crate::display_end::follow_default(&runtime);
     let view = if mode == "--saved" {
         let view = SavedPreferences::new(
             &runtime,

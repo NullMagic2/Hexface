@@ -87,37 +87,27 @@ summary=Same timestamp
 
 def policy():
     with service():
-        f.close(f.notify())
-        f.setting("notification-log", True)
-        f.close(f.notify())
-        assert not rows()
-        f.setting("notification-display-fields", "icon-summary", "string")
-        f.close(f.notify(body="before redaction"))
-        assert rows()[0][7] == "before redaction"
-        f.setting("notification-display-fields", "full", "string")
+        f.close(f.notify(body="<b>marked</b>"))
+        assert rows()[0][7] == "<b>marked</b>"
         f.setting("do-not-disturb", True)
-        f.notify(summary="hidden")
+        f.notify(summary="quiet")
         f.setting("applications/excluded-from-log", ["Private"])
         f.notify(app="Private")
-        f.notify(hints={"transient": GLib.Variant("b", True)})
+        f.notify(summary="transient", hints={"transient": GLib.Variant("b", True)})
         f.setting("applications/muted_applications", ["Quiet"])
-        f.setting("log-level-apps", "only-blocked", "string")
         f.notify(app="Quiet", summary="muted")
-        f.notify(app="Other")
-        f.setting("log-level-apps", "except-blocked", "string")
-        f.notify(app="Quiet")
-        assert [r[6] for r in rows()] == ["muted", "hidden", "M01 bubble"], rows()
-        f.setting("log-level", "always", "string")
+        assert [r[6] for r in rows()] == ["muted", "transient", "quiet", "M01 notice"], rows()
         f.setting("do-not-disturb", False)
         log("Clear")
         nid = f.notify()
-        f.notify(replace=nid)
-        f.notify(replace=nid, body="different")
+        f.notify()
         actions = ["one", "First", "two", "Second"]
         f.notify(replace=nid, body="different", icon="xterm", actions=actions)
+        r = rows()
+        assert len(r) == 2 and r[0][7:9] == ("different", [("one", "First"), ("two", "Second")]), r
         f.close(nid)
         r = rows()
-        assert len(r) == 3 and r[0][8] == [("one", "First"), ("two", "Second")], r
+        assert [row[-1] for row in r] == [True, False], r
     with service():
         assert r == rows()
         nid = f.notify()
@@ -185,31 +175,31 @@ def changes():
         log("Get", "s", "unknown", error="FileNotFound")
         log("List", "u", 1, error="InvalidArgs")
         log("Missing", error="UnknownMethod")
-        nid = f.notify(summary="Expires", timeout=250)
-        f.expect_signal(nid, 1)
+        old = f.notify(summary="Unread", timeout=250)
         assert log("HasUnread")
         expired = rows()[0]
         assert not expired[-1]
-        nid = f.notify(summary="Dismiss")
-        f.wait_for(lambda: f.window_id("Dismiss"))
-        time.sleep(.2)
-        f.click(f.window_id("Dismiss"), 120, 19)
-        f.expect_signal(nid, 2)
+        f.close(f.notify(summary="Closed"))
         dismissed = rows()[0]
         assert dismissed[-1] and log("Get", "s", dismissed[0]) == dismissed
         assert rows(dismissed[0], 2, True) == [expired]
-        f.close(f.notify())
-        f.close(f.notify())
+        f.notify()
+        f.notify()
         r = rows()
         log("MarkRead", "as", [r[1][0], expired[0], "missing", expired[0]])
         assert rows(unread=True) == r[:1]
         log("MarkAllRead")
         assert not log("HasUnread")
         log("Delete", "as", ["unknown", expired[0], expired[0]])
+        f.expect_signal(old, 2)
+        live = [f.notify(), f.notify()]
+        r = rows()
         log("List", "sub", expired[0], 2, False, error="FileNotFound")
         log("Truncate", "u", 1)
+        f.expect_signal(live[0], 1)
         assert [item[0] for item in rows()] == [r[0][0]]
         log("Clear")
+        f.expect_signal(live[1], 2)
         assert not rows()
         f.wait_for(lambda: (f.drain(), events[0] == events[1] and events[0].count(("Cleared", ())) == 2)[1])
         seen = events[0]
@@ -218,16 +208,14 @@ def changes():
         assert seen.count(("RowDeleted", (expired[0],))) == 1
         assert ("Truncated", (1,)) in seen and ("RowAdded", (expired[0],)) in seen
     peer.close_sync()
-    print("NT29/NT30 passed typed queries, expiry, dismissal, batch changes and two listeners", flush=True)
+    print("NT29/NT30 passed typed queries, retention, dismissal, batch changes and two listeners", flush=True)
 
 
 def failures():
     if os.geteuid() != 0:
         db.chmod(0o400)
         with service():
-            nid = f.notify()
-            f.wait_for(f.visible)
-            f.close(nid)
+            f.expect_signal(f.notify(), 4)
         db.chmod(0o600)
         with sqlite3.connect(db) as conn:
             assert not conn.execute("SELECT 1 FROM notifications").fetchall()
@@ -235,18 +223,14 @@ def failures():
     db.write_bytes(b"not sqlite")
     with service():
         log("HasUnread", error="Failed")
-        nid = f.notify()
-        f.wait_for(f.visible)
-        f.close(nid)
+        f.expect_signal(f.notify(), 4)
         assert db.read_bytes() == b"not sqlite"
     db.unlink()
     db.mkdir()
     with service():
         log("HasUnread", error="Failed")
-        nid = f.notify()
-        f.wait_for(f.visible)
-        f.close(nid)
-    print("NT26 passed live delivery with corrupt and inaccessible history", flush=True)
+        f.expect_signal(f.notify(), 4)
+    print("NT26 passed answers to senders with corrupt and inaccessible history", flush=True)
 
 
 if __name__ == "__main__":

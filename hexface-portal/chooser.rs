@@ -14,8 +14,8 @@ use crate::{
 };
 use hextk::{
     Button, CheckButton, EventControllerKey, OwnedWidget, RadioButton, Window,
-    box_layout::BoxOrientation, context::MainLoop, header_bar::HeaderBar, switch::Switch,
-    widget::WidgetChange, widget_box::WidgetBox,
+    box_layout::BoxOrientation, context::MainLoop, switch::Switch, widget::WidgetChange,
+    widget_box::WidgetBox,
 };
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
@@ -26,9 +26,6 @@ const TICK_MS: u64 = 200;
 const MONITOR: &str = "monitor ";
 const REMEMBER: &str = "remember";
 const ESCAPE: u32 = 0xff1b;
-const STYLE: &str = r#"
-.portal-heading { font-size: 18px; font-weight: bold; }
-"#;
 
 /// Reads the printed answer back into monitor names and whether to remember them.
 pub(super) fn choice(printed: &str) -> (Vec<String>, bool) {
@@ -113,7 +110,7 @@ fn monitors(question: &Question, outputs: &[Output]) -> Result<(OwnedWidget, Vec
             output.name, output.pixels[0], output.pixels[1]
         );
         let line = WidgetBox::new(BoxOrientation::Horizontal, 0);
-        line.widget().set_margins(margins([14, 11, 14, 11]))?;
+        line.widget().set_margins(margins([14, 11, 14, 11]));
         let choice = if question.multiple {
             let button = CheckButton::new(text);
             button.set_active(choices.is_empty())?;
@@ -142,16 +139,17 @@ pub(super) fn run(question: &Question) -> Result<()> {
     let outputs = Screen::connect()?.outputs()?;
     let host = Host::open()?;
     let main_loop = host.runtime.main_loop();
-    let window = host.window("hexface-portal", "org.hexface.Portal", STYLE)?;
+    let window = host.window("hexface-portal", "org.hexface.Portal", "")?;
+    class(&window.widget(), "hexface-question")?;
     let heading = match application_name(&question.app) {
         Some(name) => tr("{app} wants to see your screen.").replace("{app}", &name),
         None => tr("An application wants to see your screen.").into(),
     };
     let content = column(14);
-    content.widget().set_margins(margins(BORDER))?;
+    content.widget().set_margins(margins(BORDER));
     let words = column(4);
     let title = label(&heading)?;
-    class(&title.widget(), "portal-heading")?;
+    class(&title.widget(), "hexface-dialog-title")?;
     pack(&words, title)?;
     pack(
         &words,
@@ -196,18 +194,14 @@ pub(super) fn run(question: &Question) -> Result<()> {
         *given.borrow_mut() = lines;
         done.main_quit();
     })?;
-    let buttons = WidgetBox::new(BoxOrientation::Horizontal, 8);
-    buttons.pack_end(OwnedWidget::new(share), false, false, 0)?;
+    let buttons = WidgetBox::new(BoxOrientation::Horizontal, 12);
     buttons.pack_end(OwnedWidget::new(cancel), false, false, 0)?;
+    buttons.pack_end(OwnedWidget::new(share), false, false, 0)?;
     pack(&content, buttons)?;
 
-    let header = HeaderBar::new()?;
-    header.set_title(Some(tr("Share your screen")))?;
-    header.set_show_close_button(true);
     window.set_title(Some(tr("Share your screen")))?;
-    window.set_titlebar(Some(&OwnedWidget::new(header)))?;
     window.set_resizable(false);
-    window.set_default_size(WIDTH, -1)?;
+    window.set_default_size(WIDTH, -1);
     window.set_child(Some(&scrolled(content, HEIGHT)?))?;
     show(&window, &main_loop)?;
     print!("{}", answer.borrow());

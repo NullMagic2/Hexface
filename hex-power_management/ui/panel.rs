@@ -175,7 +175,7 @@ impl Power {
         let view = hex_toolkit::ScrolledWindow::new()?;
         view.set_child(Some(OwnedWidget::new(root.clone())))?;
         window.set_child(Some(&OwnedWidget::new(view.clone())))?;
-        window.set_default_size(340, 310)?;
+        window.set_default_size(340, 310);
         let weak = window.downgrade();
         window
             .widget()
@@ -266,7 +266,7 @@ impl Power {
                 max as f64,
                 1.,
             )?;
-            scale.widget().set_size_request(200, 36)?;
+            scale.widget().set_size_request(200, 36);
             scale.set_value(level as f64)?;
             scale.widget().set_name(Some("power-brightness"))?;
             settings_access::name(&scale.widget(), "Display brightness")?;
@@ -359,7 +359,7 @@ impl Power {
                 } else {
                     hex_toolkit::WidgetAlignment::Fill
                 },
-            )?;
+            );
             self.power_slot.set_orientation(if vertical {
                 BoxOrientation::Vertical
             } else {
@@ -423,10 +423,10 @@ impl Power {
             } else {
                 hex_toolkit::WidgetAlignment::Fill
             },
-        )?;
+        );
         button
             .widget()
-            .set_size_request(if vertical { size.max(1) } else { -1 }, -1)?;
+            .set_size_request(if vertical { size.max(1) } else { -1 }, -1);
         row.set_orientation(if vertical {
             BoxOrientation::Vertical
         } else {
@@ -444,14 +444,16 @@ impl Power {
         let caption = supply
             .map(|s| s.label(data.settings.number("show-panel-label", 1), vertical))
             .unwrap_or_default();
-        label.set_text(&caption)?;
-        let tip = supply.map_or("Power settings", |s| s.description.as_str());
-        button.widget().set_tooltip_text(Some(tip))?;
-        settings_access::name(&button.widget(), tip)?;
-        button.widget().show_all()?;
-        if caption.is_empty() {
-            label.widget().hide()?;
+        if label.text() != caption {
+            label.set_text(&caption)?;
         }
+        let tip = supply.map_or("Power settings", |s| s.description.as_str());
+        window_kit::set_tooltip(&button.widget(), Some(tip))?;
+        settings_access::name(&button.widget(), tip)?;
+        window_kit::set_shown(&image.widget(), true)?;
+        window_kit::set_shown(label.widget(), !caption.is_empty())?;
+        window_kit::set_shown(&row.widget(), true)?;
+        window_kit::set_shown(&button.widget(), true)?;
         if let Some(p) = self
             .popup
             .borrow()

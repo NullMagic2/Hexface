@@ -94,7 +94,7 @@ fn rows_need_the_selection_that_they_act_on() {
     for label in [
         "Cut",
         "Copy",
-        "Move to Trash",
+        "Move to Trash…",
         "Duplicate",
         "Clear selection",
     ] {
@@ -102,7 +102,7 @@ fn rows_need_the_selection_that_they_act_on() {
     }
     assert!(available(&view, &edit, "Select all"));
     view.work.pane_mut().pick(SINGLE_FILE, false, false);
-    for label in ["Cut", "Copy", "Move to Trash", "Duplicate", "Create link…"] {
+    for label in ["Cut", "Copy", "Move to Trash…", "Duplicate", "Create link…"] {
         assert!(available(&view, &edit, label), "{label}");
     }
     assert!(!available(&view, &edit, "Paste into folder"));

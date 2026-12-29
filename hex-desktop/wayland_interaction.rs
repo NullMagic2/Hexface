@@ -5,15 +5,22 @@
 //! Current native receipts authorize menus and actions; a seat's topmost menu receives keys
 //! even when the compositor retains focus on its parent layer. No X11 identity is synthesized.
 use super::{
-    Result, dnd,
+    Action, Result, creation,
+    devices::{self, Device},
+    dnd,
     file_actions::{self, Operation, Target},
     icon_grid::{self, Area, DESKTOP_EXTRA_LEFT, DESKTOP_ICON_EDGE, Grid, Metrics},
+    icon_policy::Kind,
+    input, launcher,
+    removal::Removal,
     selection::{Mode, Rect, Selection},
-    wayland_scene::render_widget,
+    wayland_menu::{self, Look, Sheet},
+    wayland_session::switcher,
     wayland_transfer::NativeTransfers,
 };
 use crate::{
-    Menu as NativeMenu, MenuEnvironment, MenuItem, OwnedWidget,
+    OwnedWidget,
+    geometry::GdkRectangle,
     image::ImagePixels,
     panel_applications::{MenuInventory, MenuNode},
     surface::RgbaPixel,
@@ -29,17 +36,12 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    cell::Cell,
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
-    rc::Rc,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
 };
-const ROW_HEIGHT: u32 = 32;
-const MENU_WIDTH: u32 = 300;
-const MENU_ROWS: usize = 12;
 const APP_REFRESH: Duration = Duration::from_millis(250);
 const BTN_LEFT: u32 = 272;
 const BTN_RIGHT: u32 = 273;
@@ -48,14 +50,21 @@ const SHIFT: u32 = 1;
 const CONTROL: u32 = 4;
 const TOPLEVEL_MINIMIZED: u32 = 1;
 const TRASH: &str = "trash:///";
+/// How often the templates for new documents and the user's keys are looked up.
+const SLOW_REFRESH: Duration = Duration::from_secs(1);
+/// Longer window titles are cut in the window list.
+const TITLE_LENGTH: usize = 60;
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
 #[derive(Clone)]
 enum Command {
     Children(Vec<Row>),
+    /// What the key for the same action does to the selected icons.
+    Selection(input::Action),
+    /// Something for the whole desktop.
+    Desktop(Action),
     File(Operation, Vec<Target>),
     Shortcut(super::shortcuts::Shortcut),
-    Copy(Vec<Target>, bool),
     Paste(Target),
     App {
         id: String,
@@ -64,33 +73,53 @@ enum Command {
     },
     Window(HandleReceipt),
     Workspace(HandleReceipt),
-    Reload,
-    IconStyle {
-        owner: String,
-        expected: Option<V>,
-        value: i32,
-    },
+    /// Icons keep where they are dragged, or stay arranged.
+    Placement(bool),
+    Create(creation::Kind),
+    Edit(launcher::Operation),
+    Device(Device, devices::Operation),
+    Settings,
+    /// Files and built-in icons to remove after a question.
+    Remove(Vec<Target>, Vec<&'static str>),
 }
 
 #[derive(Clone)]
 struct Row {
-    label: String,
+    look: Look,
     command: Option<Command>,
 }
 
 impl Row {
-    fn enabled(label: impl Into<String>, command: Command) -> Self {
-        Self {
+    fn new(label: impl Into<String>, command: Option<Command>) -> Self {
+        let look = Look {
             label: label.into(),
-            command: Some(command),
-        }
+            ..Look::default()
+        };
+        Self { look, command }
+    }
+
+    fn enabled(label: impl Into<String>, command: Command) -> Self {
+        Self::new(label, Some(command))
     }
 
     fn disabled(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            command: None,
-        }
+        Self::new(label, None)
+    }
+
+    fn separator() -> Self {
+        let mut row = Self::disabled("");
+        row.look.separator = true;
+        row
+    }
+
+    fn with_icon(mut self, icon: Option<&str>) -> Self {
+        self.look.icon = icon.map(str::to_owned);
+        self
+    }
+
+    fn checked(mut self, checked: bool) -> Self {
+        self.look.checked = Some(checked);
+        self
     }
 }
 
@@ -98,82 +127,29 @@ struct Menu {
     parent: u32,
     seat: u32,
     rows: Vec<Row>,
+    sheet: Sheet,
     selected: Option<usize>,
     offset: usize,
     background: u32,
     targets: Vec<String>,
-    native: Option<PopupRows>,
 }
 
-// The compositor owns the xdg_popup, including its grab and geometry. Detach
-// the menu from its automatic popup window and render just its native shell.
-struct PopupRows {
-    menu: NativeMenu,
-    offset: usize,
-    size: [u32; 2],
-    selected: Option<usize>,
-    items: Vec<MenuItem>,
-    activated: Rc<Cell<Option<usize>>>,
-}
 impl Menu {
-    fn visible(height: u32) -> usize {
-        ((height / ROW_HEIGHT).max(1) as usize).min(MENU_ROWS)
+    fn drawn(rows: &[Row], selected: Option<usize>) -> impl Iterator<Item = wayland_menu::Row<'_>> {
+        rows.iter()
+            .enumerate()
+            .map(move |(n, row)| wayland_menu::Row {
+                look: &row.look,
+                enabled: row.command.is_some(),
+                submenu: matches!(row.command, Some(Command::Children(_))),
+                selected: selected == Some(n),
+            })
     }
 
-    fn mount(&mut self, width: u32, height: u32) -> Result<()> {
-        let count = Self::visible(height);
-        self.offset = self.offset.min(self.rows.len().saturating_sub(count));
-        if self.native.as_ref().is_some_and(|n| {
-            n.offset == self.offset
-                && n.size == [width, height]
-                && n.selected == self.selected
-                && n.items
-                    .iter()
-                    .zip(&self.rows[self.offset..])
-                    .all(|(item, row)| item.widget().is_sensitive() == row.command.is_some())
-        }) {
-            return Ok(());
-        }
-        // Leave surface positioning and grabs to the current compositor seat.
-        // The same visible MenuItems dispatch activations and paint the popup.
-        let menu = NativeMenu::new(&MenuEnvironment::default())?;
-        menu.toplevel()
-            .ok_or("Missing native menu window")?
-            .set_child(None)?;
-        let css = crate::css::CssProvider::new();
-        css.load_from_data(
-            "menuitem { background-color: #f9fafb; color: #17202e; padding-left: 10px; }
-            menuitem:hover { background-color: #dce8f7; }
-            menuitem:disabled { color: #66768a; }",
-            701,
-        )?;
-        let activated = Rc::new(Cell::new(None));
-        let mut items = Vec::new();
-        for (index, row) in self.rows.iter().enumerate().skip(self.offset).take(count) {
-            let item = MenuItem::new_with_label(&row.label)?;
-            let widget = item.widget();
-            widget.set_size_request(width as i32, ROW_HEIGHT as i32)?;
-            widget.get_style_context()?.add_css_provider(&css, 701);
-            widget.set_sensitive(row.command.is_some())?;
-            widget.get_accessible()?.set_name(Some(&row.label));
-            let signal = activated.clone();
-            item.connect_activate(move |_| signal.set(Some(index)));
-            menu.shell().append(&item)?;
-            widget.show()?;
-            if self.selected == Some(index) && row.command.is_some() {
-                menu.shell().select_item(&item)?;
-            }
-            items.push(item);
-        }
-        self.native = Some(PopupRows {
-            menu,
-            offset: self.offset,
-            selected: self.selected,
-            size: [width, height],
-            items,
-            activated,
-        });
-        Ok(())
+    fn row_at(&self, height: u32, point: [f64; 2]) -> Option<usize> {
+        self.sheet
+            .row_at(self.offset, height, point[1])
+            .filter(|row| self.rows[*row].command.is_some())
     }
 }
 
@@ -184,16 +160,15 @@ struct Tile {
     icon_size: u32,
     size: [u32; 2],
     scale: u32,
+    /// With the whole name, for which the picture can be higher than the cell.
+    whole: bool,
     pixels: Arc<ImagePixels>,
 }
 
 fn tile_icon_key(item: Option<&super::icon_metadata::Item>) -> String {
     match item {
         Some(i) if i.custom.is_some() => {
-            format!(
-                "custom:{:p}",
-                Arc::as_ptr(i.custom.as_ref().unwrap())
-            )
+            format!("custom:{:p}", Arc::as_ptr(i.custom.as_ref().unwrap()))
         }
         Some(i) => format!("{}:{}", i.directory as u8, i.icons.join(",")),
         None => "window".into(),
@@ -208,7 +183,8 @@ fn icon_cell(
     title: &str,
     icon_size: u32,
     scale: u32,
-    size: [u32; 2],
+    mut size: [u32; 2],
+    whole: bool,
 ) -> Result<Tile> {
     let fallback = match item {
         None => "application-x-executable",
@@ -218,7 +194,7 @@ fn icon_cell(
     let icons = item.map(|i| i.icons.as_slice()).unwrap_or(&[]);
     let emblems = item.map(|i| i.emblems.as_slice()).unwrap_or(&[]);
     let custom = item.and_then(|i| i.custom.as_ref());
-    let (cell, _, _) = super::caption::icon_cell_widget(
+    let (cell, caption, _) = super::caption::icon_cell_widget(
         theme,
         icons,
         fallback,
@@ -229,8 +205,20 @@ fn icon_cell(
         [size[0] as i32, size[1] as i32],
     )?;
     cell.widget().get_accessible()?.set_name(Some(title));
-    let pixels =
-        super::wayland_scene::widget_pixels(&OwnedWidget::new(cell), size, scale, false)?;
+    if whole {
+        super::caption::unfold(&caption, true)?;
+        // The height is known only inside a window.
+        let layer = crate::OffscreenWindow::new()?;
+        layer.set_child(Some(&OwnedWidget::new(cell.clone())))?;
+        layer.widget().show_all()?;
+        let needed = cell
+            .widget()
+            .get_preferred_height_for_width(size[0] as i32)?;
+        layer.set_child(None)?;
+        layer.widget().destroy();
+        size[1] = size[1].max(needed.natural.max(0) as u32);
+    }
+    let pixels = super::wayland_scene::widget_pixels(&OwnedWidget::new(cell), size, scale, false)?;
     Ok(Tile {
         title: title.into(),
         icon_key: tile_icon_key(item),
@@ -238,6 +226,7 @@ fn icon_cell(
         icon_size,
         size,
         scale,
+        whole,
         pixels,
     })
 }
@@ -281,9 +270,23 @@ pub struct Interaction {
     actions: file_actions::Worker,
     settings: super::settings::Worker,
     settings_snapshot: Option<super::settings::Snapshot>,
-    settings_edits: Vec<std::sync::mpsc::Receiver<std::result::Result<(), String>>>,
-    registry: super::input::Registry,
+    templates: creation::Catalog,
+    template_worker: creation::Worker,
+    slow_poll: Instant,
+    /// The part of each output that the panel leaves free.
+    work_areas: Vec<(String, GdkRectangle)>,
+    editor: launcher::Worker,
+    editing: bool,
+    media: devices::Worker,
+    registry: input::Registry,
+    /// The file of the user's own keys, and as it was when read.
+    keys: (PathBuf, Option<super::icon_metadata::Stamp>),
+    /// Its icon theme is also the one of the desktop.
+    menu_style: wayland_menu::Style,
     theme: crate::icon_theme::IconTheme,
+    icon_preference: Option<crate::xfconf::Binding<String>>,
+    /// The icon theme that the icons on screen come from.
+    theme_revision: u64,
     layouts: super::icon_positions::Worker,
     saved: super::icon_positions::Document,
     transfers: NativeTransfers,
@@ -302,13 +305,12 @@ pub struct Interaction {
     serial: u64,
     launch: Option<JoinHandle<std::io::Result<()>>>,
     pub error: Option<String>,
-    pub reload_requested: bool,
+    /// Something from a menu for the program that owns the desktop.
+    pub requested: Option<Action>,
     files_error: Option<String>,
     settings_error: Option<String>,
     request: String,
     dragged: Option<Dragged>,
-    /// An icon was placed by hand, so the saved places count from now on.
-    pub placed: bool,
 }
 
 impl Interaction {
@@ -324,11 +326,10 @@ impl Interaction {
             .cloned()
             .unwrap_or_else(|| PathBuf::from("/invalid-config"));
         let accels = config_root.join("xfce4/desktop/accels.scm");
-        let bytes =
-            crate::panel_applications::read_bounded(&accels, super::clipboard::MAX_BYTES).ok();
         let applications = super::applications_menu::Worker::new();
         let app_snapshot = applications.snapshot();
-        let theme = crate::icon_theme::IconTheme::new();
+        let menu_style = wayland_menu::Style::new()?;
+        let theme = menu_style.windows.icon_theme();
         // A private Wayland session can have only the application data root.
         let system = Path::new("/usr/share/icons");
         if !theme.get_search_path().iter().any(|dir| dir == system) {
@@ -342,11 +343,21 @@ impl Interaction {
             applications,
             app_snapshot,
             last_apps: Instant::now(),
-            actions: file_actions::Worker::new(accels),
+            actions: file_actions::Worker::new(accels.clone()),
             settings,
             settings_snapshot: None,
-            settings_edits: vec![],
-            registry: super::input::Registry::new(bytes.as_deref())?,
+            templates: Default::default(),
+            template_worker: creation::Worker::new(),
+            slow_poll: Instant::now() - SLOW_REFRESH,
+            work_areas: vec![],
+            editor: launcher::Worker::new(),
+            editing: false,
+            media: Default::default(),
+            registry: input::Registry::new(None)?,
+            keys: (accels, None),
+            menu_style,
+            icon_preference: crate::xfconf::Binding::icon_theme(theme.clone()).ok(),
+            theme_revision: theme.revision(),
             theme,
             layouts: super::icon_positions::Worker::new(
                 config_root.join("xfce4/desktop/icons.screen0.yaml"),
@@ -368,12 +379,11 @@ impl Interaction {
             serial: 0,
             launch: None,
             error: None,
-            reload_requested: false,
+            requested: None,
             files_error: None,
             settings_error: None,
             request: "none".into(),
             dragged: None,
-            placed: false,
         })
     }
 
@@ -484,7 +494,23 @@ impl Interaction {
     }
 
     pub fn snapshot(&self, client: &Client) -> Value {
-        json!({"icon_mode":self.icon_mode(),"directory":self.directory,"files_error":self.files_error,"settings_error":self.settings_error,"error":self.error,"file_count":self.items.len(),"views":self.views.iter().map(|(surface,v)|json!({"surface":surface,"page":v.page,"selection":v.selection.status(),"items":v.bounds.iter().map(|(id,b)|json!({"id":id,"native_selected":v.tiles.contains_key(id).then(||v.selection.selected(id)),"native_cursor":v.tiles.contains_key(id).then(||v.selection.cursor()==Some(id.as_str())),"bounds":[b.x,b.y,b.width,b.height]})).collect::<Vec<_>>()})).collect::<Vec<_>>(),"menus":self.menus.iter().map(|(surface,m)|json!({"surface":surface,"seat":m.seat,"parent":m.parent,"selected":m.selected,"offset":m.offset,"rows":m.rows.iter().map(|r|json!({"label":r.label,"enabled":r.command.is_some()})).collect::<Vec<_>>(),"placement":client.popup(*surface).map(|p|json!({"position":p.position,"logical":p.logical}))})).collect::<Vec<_>>(),"transfer":self.transfers.status(client),"last_request":self.request,"window_workspace_membership":"unavailable in foreign-toplevel protocol","workarea":"current compositor layer configure, not a global workarea claim","assignment":"saved connector when available, otherwise first admitted output; unknown window geometry remains unknown","keyboard_repeat":"individual compositor key events; compose/IME and repeat scheduling are separate"})
+        json!({"icon_mode":self.icon_mode(),"directory":self.directory,"files_error":self.files_error,"settings_error":self.settings_error,"error":self.error,"file_count":self.items.len(),"views":self.views.iter().map(|(surface,v)|json!({"surface":surface,"page":v.page,"selection":v.selection.status(),"items":v.bounds.iter().map(|(id,b)|json!({"id":id,"native_selected":v.tiles.contains_key(id).then(||v.selection.selected(id)),"native_cursor":v.tiles.contains_key(id).then(||v.selection.cursor()==Some(id.as_str())),"bounds":[b.x,b.y,b.width,b.height]})).collect::<Vec<_>>()})).collect::<Vec<_>>(),"menus":self.menus.iter().map(|(surface,m)|json!({"surface":surface,"seat":m.seat,"parent":m.parent,"selected":m.selected,"offset":m.offset,"rows":m.rows.iter().map(|r|json!({"label":r.look.label,"enabled":r.command.is_some(),"checked":r.look.checked,"icon":r.look.icon,"separator":r.look.separator})).collect::<Vec<_>>(),"placement":client.popup(*surface).map(|p|json!({"position":p.position,"logical":p.logical}))})).collect::<Vec<_>>(),"transfer":self.transfers.status(client),"last_request":self.request,"window_workspace_membership":"unavailable in foreign-toplevel protocol","workarea":"current compositor layer configure, not a global workarea claim","assignment":"saved connector when available, otherwise first admitted output; unknown window geometry remains unknown","keyboard_repeat":"individual compositor key events; compose/IME and repeat scheduling are separate"})
+    }
+
+    /// The monitors with icons, the first of them being the primary one.
+    fn screens(&self, client: &Client) -> Vec<super::icon_positions::Screen> {
+        let outputs = client.outputs();
+        self.views
+            .keys()
+            .filter_map(|surface| client.configured(*surface))
+            .filter_map(|t| Some((outputs.iter().find(|o| o.global == t.output)?, t)))
+            .enumerate()
+            .map(|(n, (output, ticket))| super::icon_positions::Screen {
+                id: output.name.clone(),
+                size: ticket.geometry.logical.map(|n| n as i32),
+                primary: n == 0,
+            })
+            .collect()
     }
 
     fn ids(&self, client: &Client, surface: u32) -> Vec<String> {
@@ -497,7 +523,9 @@ impl Interaction {
             .iter()
             .find(|o| o.global == ticket.output)
             .map(|o| o.name.as_str());
-        let connected: BTreeSet<_> = outputs.iter().map(|o| o.name.clone()).collect();
+        let screens = self.screens(client);
+        let visibility = self.visibility();
+        let known = self.settings_snapshot.is_some() || self.settings_error.is_some();
         match self.icon_mode() {
             1 => client
                 .toplevels()
@@ -516,19 +544,50 @@ impl Interaction {
             2 => self
                 .items
                 .iter()
-                .filter(|i| super::icon_policy::Visibility::default().accepts(&i.kind, i.available))
+                .filter(|i| visibility.accepts(&i.kind, i.available))
+                // A hidden built-in icon must not flash up before the settings are known.
+                .filter(|i| known || i.kind.built_in().is_none())
                 .filter(|i| {
                     i.assigned
                         .as_deref()
                         .filter(|n| outputs.iter().any(|o| &o.name == n))
-                        .or_else(|| self.saved.owner(i.position_key(), &connected))
-                        .or_else(|| self.saved.owner(&i.uri, &connected))
+                        .or_else(|| self.saved.owner(&i.position_keys(), &screens))
                         .map(|n| Some(n) == name)
                         .unwrap_or(first == Some(surface))
                 })
                 .map(|i| i.identity_key().into())
                 .collect(),
             _ => vec![],
+        }
+    }
+
+    /// Where icons may be on an output: all of it, except what a panel takes.
+    fn work_area(&self, client: &Client, ticket: &Configure) -> Area {
+        let [width, height] = ticket.geometry.logical;
+        let whole = GdkRectangle {
+            x: 0,
+            y: 0,
+            width: width as i32,
+            height: height as i32,
+        };
+        let output = client
+            .outputs()
+            .into_iter()
+            .find(|o| o.global == ticket.output);
+        let free = output.and_then(|output| {
+            let [x, y] = output.logical_position?;
+            let (_, area) = self.work_areas.iter().find(|(n, _)| *n == output.name)?;
+            let mut area = *area;
+            area.x -= x;
+            area.y -= y;
+            area.intersect(&whole).ok().flatten()
+        });
+        let free = free.unwrap_or(whole);
+        Area {
+            x: free.x,
+            y: free.y,
+            width: free.width as u32,
+            height: free.height as u32,
         }
     }
 
@@ -540,38 +599,25 @@ impl Interaction {
                 continue;
             };
             let ids = self.ids(client, surface);
-            let inset = DESKTOP_EXTRA_LEFT.min(ticket.geometry.logical[0] / 8);
-            let grid = Grid::new(
-                Area {
-                    x: inset as i32,
-                    y: 0,
-                    width: ticket.geometry.logical[0] - inset,
-                    height: ticket.geometry.logical[1],
-                },
-                Metrics::source(self.icon_size, 14)?,
-                0,
-            )?
-            .ok_or("Empty native icon area")?;
+            let mut area = self.work_area(client, &ticket);
+            let inset = DESKTOP_EXTRA_LEFT.min(area.width / 8);
+            area.x += inset as i32;
+            area.width -= inset;
+            let grid = Grid::new(area, Metrics::source(self.icon_size, 14)?, 0)?
+                .ok_or("Empty native icon area")?;
             let mut saved = BTreeMap::new();
             if self.icon_mode() == 2
+                && self.policy.manual_positions
                 && let Some(output) = client.outputs().iter().find(|o| o.global == ticket.output)
-                && let Ok(Some(index)) = self.saved.config(&output.name)
             {
-                let icons = &self.saved.configs[index].icons;
-                for item in &self.items {
-                    if let Some(pos) = icons
-                        .get(item.position_key())
-                        .or_else(|| icons.get(&item.uri))
-                        .or_else(|| {
-                            item.path
-                                .as_ref()
-                                .and_then(|p| p.to_str())
-                                .and_then(|p| icons.get(p))
-                        })
-                    {
-                        saved.insert(item.identity_key().to_owned(), pos.cell);
-                    }
-                }
+                saved = self.saved.cells(
+                    &output.name,
+                    &self.screens(client),
+                    self.items
+                        .iter()
+                        .filter(|i| ids.iter().any(|id| id == i.identity_key()))
+                        .map(|i| (i.identity_key(), i.position_keys())),
+                );
             }
             let placed = grid.place(&ids, &saved)?;
             let max_page = placed.values().map(|p| p.page).max().unwrap_or(0);
@@ -593,8 +639,7 @@ impl Interaction {
                 let bounds = Rect {
                     x: f64::from(p.bounds.x),
                     y: f64::from(p.bounds.y)
-                        - f64::from(p.page)
-                            * f64::from(ticket.geometry.logical[1].max(grid.slot[1])),
+                        - f64::from(p.page) * f64::from(grid.area.height.max(grid.slot[1])),
                     width: f64::from(p.bounds.width),
                     height: f64::from(p.bounds.height),
                 };
@@ -650,6 +695,61 @@ impl Interaction {
             .collect()
     }
 
+    /// The selected files that may be removed, and the names of the built-in icons.
+    fn removable(&self, surface: u32) -> Result<(Vec<Target>, Vec<&'static str>)> {
+        let view = self.views.get(&surface).ok_or("Icon view retired")?;
+        let ids = view.selection.ids();
+        let mut files = vec![];
+        let mut built_in = vec![];
+        for item in self
+            .items
+            .iter()
+            .filter(|i| ids.iter().any(|id| id == i.identity_key()))
+        {
+            if super::transfers::deletable(item) {
+                files.push(Target::capture(item)?);
+            }
+            built_in.extend(item.kind.built_in());
+        }
+        Ok((files, built_in))
+    }
+
+    /// A setting of the user, or the usual value.
+    fn flag(&self, path: &str, usual: bool) -> bool {
+        let values = self.settings_snapshot.as_ref().map(|s| &s.values);
+        match values.and_then(|v| v.get(path)).map(|o| &o.value) {
+            Some(V::Bool(value)) => *value,
+            _ => usual,
+        }
+    }
+
+    /// Which icons the user wants to see.
+    fn visibility(&self) -> super::icon_policy::Visibility {
+        super::icon_policy::Visibility::configured(true, |path, usual| self.flag(path, usual))
+    }
+
+    /// Whether icons keep where they are dragged.
+    pub fn manual_positions(&self) -> bool {
+        self.policy.manual_positions
+    }
+
+    /// Put the icons back in their usual order.
+    pub fn arrange(&mut self, client: &Client) -> Result<()> {
+        let shown: BTreeSet<_> = self
+            .items
+            .iter()
+            .flat_map(|item| item.position_keys())
+            .map(str::to_owned)
+            .collect();
+        let mut saved = self.saved.clone();
+        saved.forget(&shown);
+        let paths = self.items.iter().filter_map(|item| item.path.clone());
+        super::shared_positions::forget(paths.collect());
+        self.layouts.submit(saved.clone())?;
+        self.saved = saved;
+        self.layout(client)
+    }
+
     fn destination(&self, surface: u32, position: Option<[f64; 2]>) -> Result<Target> {
         if let Some(id) =
             position.and_then(|p| self.views.get(&surface).and_then(|v| v.selection.hit(p)))
@@ -663,11 +763,13 @@ impl Interaction {
             }
             return Err("Native drop target is not an admitted local folder".into());
         }
-        Ok(Target::directory(
-            self.directory
-                .clone()
-                .ok_or("Desktop directory is not available")?,
-        )?)
+        self.desktop_target()
+    }
+
+    fn desktop_target(&self) -> Result<Target> {
+        let directory = self.directory.clone();
+        let directory = directory.ok_or("Desktop directory is not available")?;
+        Ok(Target::directory(directory)?)
     }
 
     fn start_drag(&mut self, client: &mut Client, receipt: &InputReceipt) -> Result<()> {
@@ -826,12 +928,15 @@ impl Interaction {
         let corner = [0, 1].map(|i| (point[i] - drag.grab[i]).round() as i32);
         let cells = dnd::placement(&selected, anchor, grid, corner, &shown)?;
 
+        let ticket = client.configured(surface).ok_or("Icon view retired")?;
         let output = client
-            .configured(surface)
-            .and_then(|t| client.outputs().into_iter().find(|o| o.global == t.output))
+            .outputs()
+            .into_iter()
+            .find(|o| o.global == ticket.output)
             .ok_or("Icon output retired")?;
         let [x, y] = output.logical_position.unwrap_or_default();
-        let [width, height] = [grid.area.x as u32 + grid.area.width, grid.area.height];
+        let [width, height] = ticket.geometry.logical;
+        let output_name = output.name.clone();
         let mut saved = self.saved.clone();
         let index = saved.ensure(
             super::icon_positions::Monitor {
@@ -842,23 +947,23 @@ impl Interaction {
             self.views.keys().next() == Some(&surface),
         )?;
         let mut shared = vec![];
-        let first = !self.placed && !self.policy.manual_positions;
+        let first = !self.policy.manual_positions;
         // The other icons stay where the grid had put them.
+        let kept = self.saved.cells(
+            &output_name,
+            &self.screens(client),
+            shown
+                .iter()
+                .map(|i| (i.key.as_str(), vec![i.key.as_str(), i.uri.as_str()])),
+        );
         let others = shown
             .iter()
             .filter(|i| i.page == 0 && !cells.contains_key(&i.id))
-            .filter(|i| first || saved.configs.iter().all(|c| !c.icons.contains_key(&i.key)))
+            .filter(|i| first || kept.get(&i.key) != Some(&i.cell))
             .map(|i| (i, i.cell));
         let moved = selected.iter().map(|i| (i, cells[&i.id]));
         for (icon, cell) in others.chain(moved).collect::<Vec<_>>() {
-            for config in &mut saved.configs {
-                config.icons.remove(&icon.key);
-                config.icons.remove(&icon.uri);
-            }
-            saved.configs[index].icons.insert(
-                icon.key.clone(),
-                super::icon_positions::Position { cell, last_seen: 0 },
-            );
+            saved.keep(index, &icon.key, &icon.uri, cell);
             let path = self.items.iter().find(|i| i.id == icon.id);
             if let Some(path) = path.and_then(|i| i.path.clone()) {
                 let [left, top] = grid.origin(cell);
@@ -868,60 +973,62 @@ impl Interaction {
         self.layouts.submit(saved.clone())?;
         super::shared_positions::write(shared);
         self.saved = saved;
-        self.placed = true;
+        self.policy.manual_positions = true;
         self.layout(client)
     }
 
-    fn apps(inventory: &MenuInventory, nodes: &[MenuNode], depth: usize) -> Vec<Row> {
+    fn apps(inventory: &MenuInventory, nodes: &[MenuNode], icons: bool, depth: usize) -> Vec<Row> {
         if depth > 16 {
             return vec![Row::disabled("Menu depth exceeds bounds")];
         }
+        let picture = |icon: &Option<String>| icon.clone().filter(|_| icons);
         nodes
             .iter()
             .take(512)
             .filter_map(|node| match node {
-                MenuNode::Application(id) => inventory
-                    .catalog
-                    .entries
-                    .get(id)
-                    .filter(|e| e.visible)
-                    .map(|e| {
-                        Row::enabled(
-                            e.name.clone(),
-                            Command::App {
-                                id: id.clone(),
-                                catalog: inventory.catalog.revision,
-                                menu: inventory.model.revision,
-                            },
-                        )
-                    }),
-                MenuNode::Menu { name, children, .. } => Some(Row::enabled(
-                    format!("{name}  >"),
-                    Command::Children(Self::apps(inventory, children, depth + 1)),
-                )),
-                MenuNode::Separator => None,
+                MenuNode::Application(id) => {
+                    let entry = inventory.catalog.entries.get(id).filter(|e| e.visible)?;
+                    let command = Command::App {
+                        id: id.clone(),
+                        catalog: inventory.catalog.revision,
+                        menu: inventory.model.revision,
+                    };
+                    let row = Row::enabled(entry.name.clone(), command);
+                    Some(row.with_icon(picture(&entry.icon).as_deref()))
+                }
+                MenuNode::Menu {
+                    name,
+                    icon,
+                    children,
+                    ..
+                } => {
+                    let children = Self::apps(inventory, children, icons, depth + 1);
+                    let row = Row::enabled(name.clone(), Command::Children(children));
+                    Some(row.with_icon(picture(icon).as_deref()))
+                }
+                MenuNode::Separator => Some(Row::separator()),
             })
             .collect()
     }
 
-    fn window_rows(client: &Client) -> Vec<Row> {
+    fn window_rows(&self, client: &Client) -> Vec<Row> {
         let mut rows = if client.toplevels_supported() {
+            let icons = self.flag("/windowlist-menu/show-icons", true);
             client
                 .toplevels()
                 .into_iter()
                 .map(|t| {
-                    Row::enabled(
-                        if t.title.is_empty() {
-                            if t.app_id.is_empty() {
-                                "Untitled window".into()
-                            } else {
-                                t.app_id
-                            }
-                        } else {
-                            t.title
-                        },
-                        Command::Window(t.receipt),
-                    )
+                    let name = [&t.title, &t.app_id]
+                        .into_iter()
+                        .find(|name| !name.is_empty())
+                        .map_or("Untitled window", String::as_str);
+                    let mut label: String = name.chars().take(TITLE_LENGTH).collect();
+                    if label.len() < name.len() {
+                        label.push('…');
+                    }
+                    let icon = icons && self.theme.has_icon(&t.app_id);
+                    Row::enabled(label, Command::Window(t.receipt))
+                        .with_icon(icon.then_some(t.app_id.as_str()))
                 })
                 .collect()
         } else {
@@ -930,6 +1037,7 @@ impl Interaction {
         if rows.is_empty() {
             rows.push(Row::disabled("No observed windows"));
         }
+        rows.push(Row::separator());
         if client.workspaces_supported() {
             let spaces = client
                 .workspaces()
@@ -946,7 +1054,7 @@ impl Interaction {
             rows.push(if spaces.is_empty() {
                 Row::disabled("No observed workspaces")
             } else {
-                Row::enabled("Workspaces  >", Command::Children(spaces))
+                Row::enabled("Workspaces", Command::Children(spaces))
             });
         } else {
             rows.push(Row::disabled(
@@ -956,115 +1064,237 @@ impl Interaction {
         rows
     }
 
-    fn context_rows(&self, client: &Client, surface: u32, seat: u32) -> Vec<Row> {
-        let mut rows = vec![];
-        if let Some(shortcut) = self.shortcut(surface) {
-            return vec![Row::enabled("Open", Command::Shortcut(shortcut))];
-        }
-        let targets = self.targets(surface).unwrap_or_default();
+    /// What the file manager and the clipboard allow now.
+    fn capabilities(&self, client: &Client, seat: u32) -> input::Capabilities {
         let status = self.actions.status();
         let clipboard = client.data_supported()
             && client
                 .seats()
                 .iter()
                 .any(|s| s.id == seat && s.keyboard_focus.is_some());
-        let paste = client.selection_offer(seat).is_some_and(|o| {
+        let copied = client.selection_offer(seat).is_some_and(|o| {
             client.offer_current(&o.receipt)
                 && o.mime_types
                     .iter()
                     .any(|m| m == super::clipboard::COPIED || m == super::clipboard::URI_LIST)
         });
-        if !targets.is_empty() && self.icon_mode() == 2 {
-            rows.push(if status.available() {
-                Row::enabled("Open", Command::File(Operation::Open, targets.clone()))
-            } else {
-                Row::disabled("Open (file service unavailable)")
-            });
-            rows.push(if clipboard {
-                Row::enabled("Copy", Command::Copy(targets.clone(), false))
-            } else {
-                Row::disabled("Copy (native clipboard unavailable)")
-            });
-            rows.push(
-                if clipboard
-                    && targets
-                        .iter()
-                        .all(|t| super::transfers::entry_current(t, true).is_ok())
-                {
-                    Row::enabled("Cut", Command::Copy(targets.clone(), true))
-                } else {
-                    Row::disabled("Cut (source not writable)")
-                },
-            );
-            rows.push(if status.available() {
-                Row::enabled("Properties", Command::File(Operation::Properties, targets))
-            } else {
-                Row::disabled("Properties (file service unavailable)")
-            });
+        input::Capabilities {
+            file_open: status.available(),
+            file_reveal: status.xfce_available() || status.fdo_available(),
+            file_operations: status.xfce_available(),
+            file_properties_multi: status.fdo_available(),
+            creation: !self.editing && self.directory.as_deref().is_some_and(dnd::writable),
+            clipboard,
+            paste: clipboard && copied && status.xfce_available(),
+            windows: true,
         }
-        if self.icon_mode() == 2
-            && let Ok(destination) = self.destination(surface, None)
-        {
-            rows.push(if clipboard && paste && status.xfce_available() {
-                Row::enabled("Paste", Command::Paste(destination))
-            } else {
-                Row::disabled("Paste (native data/file service unavailable)")
-            });
+    }
+
+    /// The menu of the desktop itself, in the order of the one on X11.
+    fn background_rows(&self, client: &Client, seat: u32) -> Vec<Row> {
+        let desktop = |label, action| Row::enabled(label, Command::Desktop(action));
+        let mut rows = vec![desktop("Arrange desktop icons", Action::Arrange)];
+        let files = self.icon_mode() == 2;
+        if files {
+            let manual = self.policy.manual_positions;
+            let placement = Command::Placement(!manual);
+            rows.push(Row::enabled("Allow manual icon placement", placement).checked(manual));
         }
-        if self.policy.menu {
-            let snapshot = &self.app_snapshot;
-            rows.push(if let Some(inventory) = &snapshot.inventory {
-                Row::enabled(
-                    "Applications  >",
-                    Command::Children(Self::apps(&inventory, &inventory.model.entries, 0)),
-                )
-            } else {
-                Row::disabled(
-                    snapshot
-                        .error
-                        .clone()
-                        .unwrap_or_else(|| "Applications unavailable".into()),
-                )
-            });
+        rows.push(desktop("Next background", Action::Next));
+        rows.push(desktop("Reload desktop", Action::Reload));
+        if !files {
+            return rows;
         }
-        if self.policy.windowlist {
-            rows.push(Row::enabled(
-                "Windows  >",
-                Command::Children(Self::window_rows(client)),
-            ));
+        let allowed = self.capabilities(client, seat);
+        let destination = self.desktop_target().ok();
+        let paste = destination.filter(|_| allowed.paste).map(Command::Paste);
+        rows.push(Row::new("Paste", paste));
+        let create = |label: &str, command| Row::new(label, allowed.creation.then_some(command));
+        rows.push(create(
+            "Create folder",
+            Command::Create(creation::Kind::Folder),
+        ));
+        let mut documents = Self::template_rows(&self.templates.entries, allowed.creation);
+        if documents.is_empty() {
+            documents.push(Row::disabled("No templates installed"));
         }
-        let styles = if !self.policy.icons {
-            vec![Row::disabled("Icons disabled by desktop policy")]
-        } else if let Some(snapshot) = &self.settings_snapshot {
-            let path = "/desktop-icons/style";
-            let locked = snapshot.values.get(path).is_none_or(|o| o.locked);
-            [(0, "No icons"), (1, "Minimized windows"), (2, "Files")]
-                .into_iter()
-                .map(|(value, label)| {
-                    let label = if self.icon_mode() == value as u8 {
-                        format!("{label} (current)")
-                    } else {
-                        label.into()
-                    };
-                    if locked || value == 1 && !client.toplevels_supported() {
-                        Row::disabled(label)
-                    } else {
-                        Row::enabled(
-                            label,
-                            Command::IconStyle {
-                                owner: snapshot.owner.clone(),
-                                expected: snapshot.raw_values.get(path).cloned(),
-                                value,
-                            },
-                        )
+        documents.push(create("Empty File", Command::Create(creation::Kind::Empty)));
+        rows.push(Row::enabled(
+            "Create Document",
+            Command::Children(documents),
+        ));
+        for (kind, label) in [
+            (launcher::Kind::Application, "Create Launcher"),
+            (launcher::Kind::Link, "Create URL Link"),
+        ] {
+            let new = launcher::Operation::Create {
+                kind,
+                name: String::new(),
+                value: String::new(),
+            };
+            rows.push(create(label, Command::Edit(new)));
+        }
+        rows
+    }
+
+    fn template_rows(nodes: &[creation::Node], allowed: bool) -> Vec<Row> {
+        nodes
+            .iter()
+            .map(|node| {
+                let command = match &node.template {
+                    Some(template) => {
+                        let kind = creation::Kind::Template(template.clone());
+                        allowed.then_some(Command::Create(kind))
                     }
-                })
-                .collect()
-        } else {
-            vec![Row::disabled("Icon settings service unavailable")]
+                    None => Some(Command::Children(Self::template_rows(
+                        &node.children,
+                        allowed,
+                    ))),
+                };
+                Row::new(node.label.clone(), command)
+            })
+            .collect()
+    }
+
+    /// The menu of a single icon that is not a file: a shortcut, a device or the Trash.
+    fn special_rows(&self, item: &super::icon_metadata::Item) -> Option<Vec<Row>> {
+        let status = self.actions.status();
+        let open = Row::enabled("Open", Command::Selection(input::Action::Open));
+        if let Some(device) = &item.device {
+            use devices::Operation as O;
+            let entries = [
+                (
+                    "Open",
+                    O::Open,
+                    device.mounted().is_some() || device.can_mount,
+                ),
+                ("Mount", O::Mount, device.can_mount),
+                ("Unmount", O::Unmount, device.can_unmount),
+                ("Eject", O::Eject, device.can_eject),
+            ];
+            let row = |(label, operation, able): (&str, O, bool)| {
+                let able = able && !self.media.busy();
+                let command = Command::Device(device.clone(), operation);
+                Row::new(label, able.then_some(command))
+            };
+            return Some(entries.map(row).into());
+        }
+        let mut rows = vec![open];
+        match &item.kind {
+            Kind::Shortcut(_) => (),
+            Kind::Trash => {
+                let full = item.trash.as_ref().is_some_and(|t| t.full == Some(true));
+                let empty = Command::File(Operation::EmptyTrash, vec![]);
+                rows.push(Row::new(
+                    "Empty Trash",
+                    (full && status.xfce_available()).then_some(empty),
+                ));
+            }
+            _ => return None,
+        }
+        let remove = Command::Remove(vec![], item.kind.built_in().into_iter().collect());
+        rows.push(Row::enabled(super::removal::DELETE, remove));
+        Some(rows)
+    }
+
+    /// The menu of the selected icons, in the order of the one on X11.
+    fn selection_rows(&self, client: &Client, surface: u32, seat: u32) -> Vec<Row> {
+        use input::Action as A;
+        let ids = self.views[&surface].selection.ids();
+        let selected: Vec<_> = self
+            .items
+            .iter()
+            .filter(|i| ids.iter().any(|id| id == i.identity_key()))
+            .collect();
+        if let [item] = selected.as_slice()
+            && let Some(rows) = self.special_rows(item)
+        {
+            return rows;
+        }
+        let mut allowed = self.capabilities(client, seat);
+        let targets = self.targets(surface).unwrap_or_else(|_| {
+            allowed = input::Capabilities {
+                windows: true,
+                ..Default::default()
+            };
+            vec![]
+        });
+        let (files, built_in) = self.removable(surface).unwrap_or_default();
+        let movable = !targets.is_empty()
+            && targets
+                .iter()
+                .all(|t| super::transfers::entry_current(t, true).is_ok());
+        let mut rows = vec![];
+        for (action, label, able) in input::menu_actions(self.icon_mode(), ids.len(), allowed) {
+            let command = match action {
+                // Built-in icons alone have one entry in place of both.
+                A::Trash if files.is_empty() && !built_in.is_empty() => {
+                    let remove = Command::Remove(vec![], built_in.clone());
+                    rows.push(Row::enabled(super::removal::DELETE, remove));
+                    continue;
+                }
+                A::Delete if files.is_empty() && !built_in.is_empty() => continue,
+                A::Delete if !self.flag("/desktop-menu/show-delete", true) => continue,
+                A::Trash => {
+                    (!files.is_empty()).then(|| Command::Remove(files.clone(), built_in.clone()))
+                }
+                A::Delete => (able && !files.is_empty())
+                    .then(|| Command::File(Operation::Delete, files.clone())),
+                A::Paste => match targets.as_slice() {
+                    [folder] if able && folder.directory => folder
+                        .path
+                        .as_deref()
+                        .is_some_and(dnd::writable)
+                        .then(|| Command::Paste(folder.clone())),
+                    _ => None,
+                },
+                A::Cut => (able && movable).then_some(Command::Selection(action)),
+                A::Copy => (able && selected.iter().any(|i| matches!(i.kind, Kind::File { .. })))
+                    .then_some(Command::Selection(action)),
+                A::Rename => (able && selected.iter().any(|i| super::rename::eligible(i)))
+                    .then_some(Command::Selection(action)),
+                _ => able.then_some(Command::Selection(action)),
+            };
+            rows.push(Row::new(label, command));
+        }
+        if let [target] = targets.as_slice()
+            && let (Some(path), Some(stamp)) = (&target.path, &target.stamp)
+            && path.extension().is_some_and(|s| s == "desktop")
+        {
+            let edit = launcher::Operation::Edit {
+                path: path.clone(),
+                stamp: stamp.clone(),
+            };
+            let command = allowed.creation.then_some(Command::Edit(edit));
+            rows.push(Row::new("Edit Launcher", command));
+        }
+        rows
+    }
+
+    fn context_rows(&self, client: &Client, surface: u32, seat: u32) -> Vec<Row> {
+        let mode = self.icon_mode();
+        let blank = self.views[&surface].selection.ids().is_empty();
+        let mut rows = match (mode, blank) {
+            (0, _) => vec![],
+            (_, true) => self.background_rows(client, seat),
+            (_, false) => self.selection_rows(client, surface, seat),
         };
-        rows.push(Row::enabled("Desktop icons  >", Command::Children(styles)));
-        rows.push(Row::enabled("Reload desktop", Command::Reload));
+        if self.flag("/desktop-menu/show", self.policy.menu) {
+            let icons = self.flag("/desktop-menu/show-icons", true);
+            let apps = match &self.app_snapshot.inventory {
+                Some(inventory) => Self::apps(inventory, &inventory.model.entries, icons, 0),
+                None => vec![Row::disabled("Applications unavailable")],
+            };
+            if mode == 0 {
+                return apps;
+            }
+            rows.push(Row::separator());
+            let row = Row::enabled("Applications", Command::Children(apps));
+            rows.push(row.with_icon(icons.then_some("applications-other")));
+        }
+        if mode == 2 && blank {
+            rows.push(Row::enabled("Desktop Settings", Command::Settings));
+        }
         rows
     }
 
@@ -1115,10 +1345,14 @@ impl Interaction {
             .unwrap_or([8.0, 8.0]);
         self.close_seat(client, seat)?;
         let rows = if windows {
-            Self::window_rows(client)
+            self.window_rows(client)
         } else {
             self.context_rows(client, surface, seat)
         };
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let sheet = Sheet::measure(&self.menu_style, Menu::drawn(&rows, None))?;
         let ticket = client
             .configured(surface)
             .ok_or("Menu background configure retired")?;
@@ -1134,21 +1368,14 @@ impl Interaction {
             1,
             1,
         ];
-        let popup = client.create_popup(
-            &ticket,
-            &receipt,
-            rect,
-            [
-                MENU_WIDTH.min(width.max(1)),
-                (ROW_HEIGHT * rows.len().clamp(1, Menu::visible(height)) as u32).min(height.max(1)),
-            ],
-        )?;
+        let popup = client.create_popup(&ticket, &receipt, rect, sheet.size([width, height]))?;
         self.menus.insert(
             popup,
             Menu {
                 parent: surface,
                 seat,
                 rows,
+                sheet,
                 selected: None,
                 offset: 0,
                 background: surface,
@@ -1157,7 +1384,6 @@ impl Interaction {
                 } else {
                     self.views[&surface].selection.ids()
                 },
-                native: None,
             },
         );
         Ok(())
@@ -1189,37 +1415,31 @@ impl Interaction {
         let ticket = client
             .configured(surface)
             .ok_or("Parent menu configure retired")?;
-        let y = ((index.saturating_sub(menu.offset) as u32) * ROW_HEIGHT)
+        let y = menu
+            .sheet
+            .submenu_top(menu.offset, index)
             .min(ticket.geometry.logical[1].saturating_sub(1));
-        let [width, height] = client
+        let sheet = Sheet::measure(&self.menu_style, Menu::drawn(&rows, None))?;
+        let monitor = client
             .configured(menu.background)
             .ok_or("Menu background retired")?
             .geometry
             .logical;
-        let popup = client.create_submenu(
-            &ticket,
-            [
-                ticket.geometry.logical[0].saturating_sub(1) as i32,
-                y as i32,
-                1,
-                1,
-            ],
-            [
-                MENU_WIDTH.min(width.max(1)),
-                (ROW_HEIGHT * rows.len().clamp(1, Menu::visible(height)) as u32).min(height.max(1)),
-            ],
-        )?;
+        // Beside the whole row, on its other side near the edge of the monitor.
+        let row = ticket.geometry.logical[0].saturating_sub(2).max(1);
+        let beside = [1, y as i32, row as i32, 1];
+        let popup = client.create_submenu(&ticket, beside, sheet.size(monitor))?;
         self.menus.insert(
             popup,
             Menu {
                 parent: surface,
                 seat: menu.seat,
                 rows,
+                sheet,
                 selected: None,
                 offset: 0,
                 background: menu.background,
                 targets: vec![],
-                native: None,
             },
         );
         Ok(())
@@ -1235,33 +1455,13 @@ impl Interaction {
         if !client.input_current(receipt) {
             return Err("Menu input receipt retired".into());
         }
-        let menu = self.menus.get_mut(&surface).ok_or("Menu retired")?;
-        if receipt.seat() != menu.seat
-            || menu.rows.get(index).is_none_or(|row| row.command.is_none())
-        {
-            return Ok(());
-        }
-        let Some(ticket) = client.configured(surface) else {
-            return Ok(());
-        };
-        let [w, h] = ticket.geometry.logical;
-        menu.mount(w, h)?;
-        let Some(native) = &menu.native else {
-            return Ok(());
-        };
-        let Some(item) = index
-            .checked_sub(native.offset)
-            .and_then(|i| native.items.get(i))
-        else {
-            return Ok(());
-        };
-        item.activate()?;
-        let Some(index) = native.activated.take() else {
-            return Ok(());
-        };
+        let menu = self.menus.get(&surface).ok_or("Menu retired")?;
         let Some(command) = menu.rows.get(index).and_then(|r| r.command.clone()) else {
             return Ok(());
         };
+        if receipt.seat() != menu.seat {
+            return Ok(());
+        }
         let background = menu.background;
         if let Command::Children(rows) = command {
             return self.child(client, surface, index, rows);
@@ -1312,9 +1512,8 @@ impl Interaction {
                 }
             }
             Command::File(operation, targets) => self.file(operation, targets)?,
-            Command::Copy(targets, cut) => {
-                self.transfers.copy(client, receipt, targets, cut)?
-            }
+            Command::Selection(action) => self.key_action(client, surface, action, receipt)?,
+            Command::Desktop(action) => self.requested = Some(action),
             Command::Paste(destination) => {
                 self.transfers.paste(client, receipt.seat(), destination)?
             }
@@ -1359,22 +1558,42 @@ impl Interaction {
                         })?,
                 );
             }
-            Command::IconStyle {
-                owner,
-                expected,
-                value,
-            } => {
-                self.settings_edits.push(self.settings.edit(
-                    owner,
-                    "/desktop-icons/style".into(),
-                    expected,
-                    Some(V::I32(value)),
-                )?);
-                self.request = "icon-style-requested-awaiting-readback".into();
+            Command::Remove(files, built_in) => Removal::Trash.start(&files, &built_in)?,
+            Command::Placement(manual) => {
+                self.policy.manual_positions = manual;
+                self.layout(client)?;
             }
-            Command::Reload => self.reload_requested = true,
+            Command::Create(kind) => {
+                creation::start(&kind, self.directory.as_deref().ok_or("No desktop folder")?)?
+            }
+            Command::Edit(operation) => self.edit(operation)?,
+            Command::Device(device, operation) => {
+                let manager = self.actions.status().owner;
+                self.media.submit(move |current| {
+                    devices::request(device, operation, manager, String::new(), 0, current)
+                })?;
+            }
+            Command::Settings => super::shortcuts::settings()?,
             Command::Children(_) => return Err("Submenu requires a current menu parent".into()),
         }
+        Ok(())
+    }
+
+    /// Create or change a launcher with the editor of X11.
+    fn edit(&mut self, operation: launcher::Operation) -> Result<()> {
+        if self.editing {
+            return Err("A launcher editor is already open".into());
+        }
+        let directory = self.directory.clone().ok_or("No desktop folder")?;
+        self.serial = self.serial.checked_add(1).ok_or("Too many requests")?;
+        self.editor.submit(launcher::Request {
+            id: self.serial,
+            program: launcher::configured_program(),
+            directory: launcher::Directory::capture(directory)?,
+            display: std::env::var("WAYLAND_DISPLAY")?,
+            operation,
+        })?;
+        self.editing = true;
         Ok(())
     }
 
@@ -1433,12 +1652,10 @@ impl Interaction {
                     if seat != menu.seat {
                         return Ok(None);
                     }
-                    let index = (point[1].max(0.0) as u32 / ROW_HEIGHT) as usize + menu.offset;
-                    let selected = menu
-                        .rows
-                        .get(index)
-                        .and_then(|row| row.command.as_ref())
-                        .map(|_| index);
+                    let height = client
+                        .configured(surface)
+                        .map_or(0, |t| t.geometry.logical[1]);
+                    let selected = menu.row_at(height, point);
                     let row_changed = menu.selected != selected;
                     menu.selected = selected;
                     let children = selected.and_then(|i| match &menu.rows[i].command {
@@ -1502,12 +1719,15 @@ impl Interaction {
                     .unwrap_or([0.0, 0.0]);
                 let modifiers = *self.modifiers.get(&seat).unwrap_or(&0);
                 if self.menus.contains_key(&surface) {
-                    if pressed && button == BTN_LEFT {
-                        let index = (point[1].max(0.0) as u32 / ROW_HEIGHT) as usize
-                            + self.menus[&surface].offset;
-                        if let Some(receipt) = self.grants.get(&seat).cloned() {
-                            self.activate(client, surface, index, &receipt)?;
-                        }
+                    let height = client
+                        .configured(surface)
+                        .map_or(0, |t| t.geometry.logical[1]);
+                    if pressed
+                        && button == BTN_LEFT
+                        && let Some(index) = self.menus[&surface].row_at(height, point)
+                        && let Some(receipt) = self.grants.get(&seat).cloned()
+                    {
+                        self.activate(client, surface, index, &receipt)?;
                     }
                 } else if self.views.contains_key(&surface) {
                     let gtk_button = match button {
@@ -1526,6 +1746,9 @@ impl Interaction {
                             self.open(client, seat, false)?;
                         } else if button == BTN_MIDDLE && self.policy.windowlist {
                             self.open(client, seat, true)?;
+                        } else {
+                            // The compositor ends a menu for clicks in other programs only.
+                            self.close_seat(client, seat)?;
                         }
                     } else {
                         let clicked = self
@@ -1627,10 +1850,10 @@ impl Interaction {
                     if seat != menu.seat {
                         return Ok(None);
                     }
-                    let visible = client
+                    let height = client
                         .configured(surface)
-                        .map_or(MENU_ROWS, |t| Menu::visible(t.geometry.logical[1]));
-                    let maximum = menu.rows.len().saturating_sub(visible);
+                        .map_or(0, |t| t.geometry.logical[1]);
+                    let maximum = menu.sheet.last_offset(height);
                     let next = if value > 0 {
                         (menu.offset + 1).min(maximum)
                     } else {
@@ -1755,10 +1978,44 @@ impl Interaction {
                     receipt,
                 )?;
             }
-            A::Rename | A::Trash | A::Delete | A::Reveal | A::OpenWith | A::SetDefaultApp => {
+            A::Trash | A::Erase => {
+                let (files, built_in) = self.removable(surface)?;
+                let removal = if action == A::Erase {
+                    Removal::Erase
+                } else {
+                    Removal::Trash
+                };
+                removal.start(&files, &built_in)?;
+            }
+            A::Close => {
+                let ids = self
+                    .views
+                    .get(&surface)
+                    .map(|v| v.selection.ids())
+                    .unwrap_or_default();
+                for top in client.toplevels() {
+                    if ids.contains(&format!("window:{}", top.receipt.identity())) {
+                        client.request_toplevel(&top.receipt, ToplevelAction::Close, None)?;
+                    }
+                }
+            }
+            A::Rename => {
+                let ids = self
+                    .views
+                    .get(&surface)
+                    .map(|v| v.selection.ids())
+                    .unwrap_or_default();
+                let selected: Vec<_> = self
+                    .items
+                    .iter()
+                    .filter(|i| ids.iter().any(|id| id == i.identity_key()))
+                    .cloned()
+                    .collect();
+                let plan = super::rename::plan(&selected)?;
+                self.file(plan.operation, plan.targets)?;
+            }
+            A::Delete | A::Reveal | A::OpenWith | A::SetDefaultApp => {
                 let operation = match action {
-                    A::Rename => Operation::Rename,
-                    A::Trash => Operation::Trash,
                     A::Delete => Operation::Delete,
                     A::Reveal => Operation::Reveal,
                     A::OpenWith => Operation::OpenWith {
@@ -1773,7 +2030,7 @@ impl Interaction {
                 let targets = self.targets(surface)?;
                 self.command(client, surface, Command::File(operation, targets), receipt)?;
             }
-            A::Reload => self.reload_requested = true,
+            A::Reload => self.requested = Some(Action::Reload),
             _ => {
                 self.error = Some(format!(
                     "Native action {} has no admitted UI consumer",
@@ -1847,15 +2104,24 @@ impl Interaction {
             }
             _ => (),
         }
-        let visible = client
+        let height = client
             .configured(surface)
-            .map_or(MENU_ROWS, |t| Menu::visible(t.geometry.logical[1]));
+            .map_or(0, |t| t.geometry.logical[1]);
         if let Some(index) = menu.selected {
-            if index < menu.offset {
-                menu.offset = index;
-            } else if index >= menu.offset + visible {
-                menu.offset = index + 1 - visible;
-            }
+            menu.offset = menu.sheet.reveal(menu.offset, index, height);
+        }
+        Ok(())
+    }
+
+    /// Follow changes of the user's own keys.
+    fn read_keys(&mut self) -> Result<()> {
+        let (path, read) = &mut self.keys;
+        let stamp = super::icon_metadata::Stamp::at(path);
+        if *read != stamp {
+            *read = stamp;
+            let limit = super::clipboard::MAX_BYTES;
+            let bytes = crate::panel_applications::read_bounded(path, limit).ok();
+            self.registry = input::Registry::new(bytes.as_deref())?;
         }
         Ok(())
     }
@@ -1961,6 +2227,16 @@ impl Interaction {
 
     pub fn poll(&mut self, client: &mut Client) -> Result<bool> {
         let mut dirty = false;
+        if let Some(binding) = &self.icon_preference {
+            binding.sync();
+        }
+        if self.theme_revision != self.theme.revision() {
+            self.theme_revision = self.theme.revision();
+            for view in self.views.values_mut() {
+                view.tiles.clear();
+            }
+            dirty = true;
+        }
         if self.last_apps.elapsed() >= APP_REFRESH {
             self.last_apps = Instant::now();
             let next = self.applications.snapshot();
@@ -1979,13 +2255,24 @@ impl Interaction {
         if let Some(update) = self.layouts.poll() {
             if let Some(error) = update.error {
                 self.error = Some(error)
-            } else {
+            } else if !update.saved {
+                // What was just saved is shown already, and a newer move may follow it.
                 self.saved = update.document;
                 dirty = true;
             }
         }
         if let Some(snapshot) = self.files.poll() {
             self.directory = snapshot.directory;
+            // A renamed file stays where it was.
+            let mut saved = self.saved.clone();
+            match super::rename::carry_positions(&mut saved, &self.items, &snapshot.items) {
+                Ok(true) => {
+                    self.layouts.submit(saved.clone())?;
+                    self.saved = saved;
+                }
+                Ok(false) => (),
+                Err(error) => self.error = Some(error.to_string()),
+            }
             self.items = snapshot.items;
             self.files_error = snapshot.error;
             let live: BTreeSet<String> = self
@@ -2043,25 +2330,38 @@ impl Interaction {
                 }
             }
         }
-        let mut pending = vec![];
-        for edit in self.settings_edits.drain(..) {
-            match edit.try_recv() {
-                Ok(Ok(())) => {
-                    self.request = "icon-style-write-confirmed; renderer follows readback".into();
-                    dirty = true;
-                }
-                Ok(Err(error)) => {
-                    self.settings_error = Some(error);
-                    dirty = true;
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => pending.push(edit),
-                Err(_) => {
-                    self.settings_error = Some("Icon setting writer retired".into());
-                    dirty = true;
+        if self.slow_poll.elapsed() >= SLOW_REFRESH {
+            self.slow_poll = Instant::now();
+            if let Err(error) = self.read_keys() {
+                self.error = Some(error.to_string());
+            }
+            // Other compositors do not tell; icons then use the whole output.
+            let areas = switcher::work_areas().unwrap_or_default();
+            dirty |= self.work_areas != areas;
+            self.work_areas = areas;
+            let source = creation::Source::environment();
+            let limits = creation::Limits::default();
+            // A busy worker looks them up next time.
+            let _ = self.template_worker.catalog(0, source, limits);
+        }
+        for event in self.template_worker.poll() {
+            if let creation::Event::Catalog(_, Ok(catalog)) = event {
+                self.templates = catalog;
+            }
+        }
+        for event in self.editor.poll() {
+            if let launcher::Event::Finished(_, result) = event {
+                self.editing = false;
+                if let Err(error) = result {
+                    self.error = Some(error);
                 }
             }
         }
-        self.settings_edits = pending;
+        if let Some(outcome) = self.media.poll()
+            && outcome.error.is_some()
+        {
+            self.error = outcome.error;
+        }
         for outcome in self.actions.poll() {
             self.error = outcome.error;
             self.request = if outcome.uncertain {
@@ -2112,22 +2412,26 @@ impl Interaction {
         ticket: &Configure,
         frame: &mut super::wayland_color::WorkingFrame,
     ) -> Result<()> {
-        if let Some(menu) = self.menus.get_mut(&ticket.surface) {
-            let [w, h] = ticket.geometry.logical;
-            menu.mount(w, h)?;
-            let rows = menu.native.as_ref().ok_or("Missing desktop menu")?;
-            return render_widget(
-                ticket,
-                frame,
-                &OwnedWidget::new(rows.menu.clone()),
-                [0, 0, w, h],
-                false,
-            );
+        if let Some(menu) = self.menus.get(&ticket.surface) {
+            let shown = menu.sheet.shown(menu.offset, ticket.geometry.logical[1]);
+            let selected = menu.selected.and_then(|row| row.checked_sub(shown.start));
+            let rows = Menu::drawn(&menu.rows[shown], selected);
+            return wayland_menu::draw(ticket, frame, &self.menu_style, rows);
         }
         let windows = self.icon_mode() == 1;
         let icon_size = self.icon_size;
         if let Some(view) = self.views.get_mut(&ticket.surface) {
-            for (id, bounds) in &view.bounds {
+            let limit = view.grid.as_ref().map_or(f64::MAX, |grid| {
+                f64::from(grid.area.y) + f64::from(grid.area.height)
+            });
+            let alone = view.selection.alone().map(str::to_owned);
+            // The whole name lies above the other icons.
+            let (front, others): (Vec<_>, Vec<_>) = view
+                .bounds
+                .iter()
+                .partition(|(id, _)| Some(*id) == alone.as_ref());
+            for (id, bounds) in others.into_iter().chain(front) {
+                let whole = Some(id) == alone.as_ref();
                 let item = (!windows)
                     .then(|| self.items.iter().find(|i| i.identity_key() == id))
                     .flatten();
@@ -2150,14 +2454,6 @@ impl Interaction {
                 } else {
                     continue;
                 };
-                if view.selection.selected(id) {
-                    super::wayland_scene::blend(
-                        ticket,
-                        frame,
-                        *bounds,
-                        RgbaPixel::new(56, 122, 219, 102),
-                    )?;
-                }
                 let scale = ticket.geometry.scale_120;
                 let size = [bounds.width as u32, bounds.height as u32];
                 let icon_key = tile_icon_key(item);
@@ -2167,17 +2463,41 @@ impl Interaction {
                         || t.icon_key != icon_key
                         || t.emblems.as_slice() != emblems
                         || t.icon_size != icon_size
-                        || t.size != size
+                        || t.whole != whole
+                        || t.size[0] != size[0]
+                        || t.size[1] < size[1]
+                        || (!whole && t.size != size)
                         || t.scale != scale
                 }) {
-                    let tile = icon_cell(&self.theme, item, &title, icon_size, scale, size)?;
+                    let tile = icon_cell(&self.theme, item, &title, icon_size, scale, size, whole)?;
                     view.tiles.insert(id.clone(), tile);
+                }
+                let tile = &view.tiles[id];
+                if whole {
+                    view.selection.unfold(f64::from(tile.size[1]), limit);
+                }
+                let painted = view.selection.painted(id).unwrap_or(*bounds);
+                if painted.height > bounds.height {
+                    super::wayland_scene::blend(ticket, frame, painted, super::caption::NAME_BACK)?;
+                }
+                if view.selection.selected(id) {
+                    super::wayland_scene::blend(
+                        ticket,
+                        frame,
+                        painted,
+                        RgbaPixel::new(56, 122, 219, 102),
+                    )?;
                 }
                 super::wayland_scene::blit_slot(
                     ticket,
                     frame,
-                    &view.tiles[id].pixels,
-                    [bounds.x as u32, bounds.y as u32, size[0], size[1]],
+                    &tile.pixels,
+                    [
+                        painted.x as u32,
+                        painted.y as u32,
+                        tile.size[0],
+                        tile.size[1],
+                    ],
                 )?;
             }
             // The desktop keeps its dashed keyboard cue even after clearing selection.
@@ -2190,12 +2510,7 @@ impl Interaction {
                 super::wayland_scene::blend(ticket, frame, bounds, color)?;
             }
             if let Some(band) = view.selection.band() {
-                super::wayland_scene::blend(
-                    ticket,
-                    frame,
-                    band,
-                    RgbaPixel::new(51, 122, 219, 64),
-                )?;
+                super::wayland_scene::blend(ticket, frame, band, RgbaPixel::new(51, 122, 219, 64))?;
             }
         }
         Ok(())
@@ -2204,7 +2519,7 @@ impl Interaction {
     pub fn popup_background(&self, surface: u32) -> Option<RgbaPixel> {
         self.menus
             .contains_key(&surface)
-            .then_some(RgbaPixel::new(249, 250, 251, 255))
+            .then_some(RgbaPixel::TRANSPARENT)
     }
 
     pub fn any_seat(&self, client: &Client) -> Option<u32> {
@@ -2257,6 +2572,9 @@ impl Interaction {
         self.layouts.shutdown();
         self.applications.shutdown();
         self.actions.shutdown();
+        self.template_worker.shutdown();
+        self.editor.shutdown();
+        self.media.shutdown();
         let _ = self.settings.shutdown();
         if let Some(job) = self.launch.take() {
             let _ = job.join();

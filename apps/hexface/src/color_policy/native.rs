@@ -20,24 +20,16 @@ const SELECTION_PREFIX: &str = "_HEXFACE_COLOR_POLICY_S";
 const CHUNK: usize = MAX_X11_PROPERTY_BYTES;
 const MAX_METADATA: usize = 64 * 1024;
 const MAX_CONFIG: usize = 4096;
+use crate::native_wire::{
+    CHANGE_PROPERTY, CREATE_WINDOW, DELETE_PROPERTY, DESTROY_WINDOW, GET_FOCUS, GET_PROPERTY,
+    GET_SELECTION, GRAB_SERVER, INTERN_ATOM, IO_TIMEOUT, SET_SELECTION, UNGRAB_SERVER,
+    WORD as WORD_BYTES,
+};
 const POLL: Duration = Duration::from_millis(250);
 const READ_TIMEOUT: Duration = Duration::from_secs(3);
-const IO_TIMEOUT: Duration = Duration::from_secs(2);
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const INTERN_ATOM: u8 = 16;
-const CREATE_WINDOW: u8 = 1;
-const DESTROY_WINDOW: u8 = 4;
-const CHANGE_PROPERTY: u8 = 18;
-const DELETE_PROPERTY: u8 = 19;
-const GET_PROPERTY: u8 = 20;
-const SET_SELECTION: u8 = 22;
-const GET_SELECTION: u8 = 23;
-const GET_FOCUS: u8 = 43;
 const WINDOW_INPUT_OUTPUT: u16 = 1;
 const FORMAT_WORD: u8 = 32;
 const FORMAT_BYTE: u8 = 8;
-const WORD_BYTES: usize = 4;
 const POINTER_WORDS: usize = 5;
 fn sdk<T, E: std::error::Error + Send + Sync + 'static>(r: Result<T, E>) -> io::Result<T> {
     r.map_err(io::Error::other)

@@ -50,11 +50,8 @@ const MAX_ARGUMENT_BYTES: usize = 4096;
 const MAX_NAME_BYTES: usize = 128;
 const MAX_PENDING_CALLS: usize = 16;
 const RECEIVE_STEP: Duration = Duration::from_millis(250);
+use hexface_core::dbus::{DO_NOT_QUEUE, INTROSPECTABLE as INTROSPECT, PEER, PRIMARY_OWNER};
 const COMPLETION_TIMEOUT: Duration = Duration::from_secs(4);
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
-const INTROSPECT: &str = "org.freedesktop.DBus.Introspectable";
-const PEER: &str = "org.freedesktop.DBus.Peer";
 
 pub const PANEL_INTROSPECTION: &str = r#"<node name="/org/xfce/Panel">
  <interface name="org.xfce.Panel">

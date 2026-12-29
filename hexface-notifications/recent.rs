@@ -1,4 +1,5 @@
 //! Typed log rows and local calendar formatting shared by notification clients.
+use crate::session_host::notifications::content::plain_text;
 use hex_toolkit::{desktop_bus::BusValue as B, panel_plugins::ClockSettings};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -6,10 +7,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub(in crate::session_host) struct Row {
     pub id: String,
     pub seconds: i64,
+    /// The exact name that the application rules use.
+    pub sender: String,
     pub app: String,
     pub icon: String,
     pub summary: String,
     pub body: String,
+    /// The answers that the sender offers, each with a name and a label.
+    pub actions: Vec<(String, String)>,
     pub unread: bool,
 }
 pub(in crate::session_host) fn plain(text: &str, limit: usize) -> String {
@@ -20,6 +25,15 @@ pub(in crate::session_host) fn plain(text: &str, limit: usize) -> String {
         out.push('…');
     }
     out
+}
+fn answer(value: &B) -> Option<(String, String)> {
+    let B::Struct(fields) = value else {
+        return None;
+    };
+    let [B::String(name), B::String(label)] = fields.as_slice() else {
+        return None;
+    };
+    Some((name.clone(), plain(label, 40)))
 }
 impl Row {
     pub fn parse(v: &B) -> Option<Self> {
@@ -33,7 +47,9 @@ impl Row {
             B::String(icon),
             B::String(summary),
             B::String(body),
-            B::Array { .. },
+            B::Array {
+                values: actions, ..
+            },
             B::I32(_),
             B::Bool(read),
         ] = fields.as_slice()
@@ -46,14 +62,63 @@ impl Row {
         Some(Self {
             id: id.clone(),
             seconds: us.div_euclid(1_000_000),
+            sender: if app_id.is_empty() { name } else { app_id }.clone(),
             app: plain(if name.is_empty() { app_id } else { name }, 64),
             icon: icon.clone(),
             summary: plain(summary, 128),
-            body: plain(body, 320),
+            body: plain(&plain_text(body), 320),
+            actions: actions.iter().map(answer).collect::<Option<_>>()?,
             unread: !*read,
         })
     }
 }
+/// The notifications of one sender, newest first.
+pub(in crate::session_host) struct Group<'a> {
+    pub sender: &'a str,
+    pub rows: Vec<&'a Row>,
+}
+
+/// The senders of rows that are in time order, the one with the newest row first.
+pub(in crate::session_host) fn groups(rows: &[Row]) -> Vec<Group<'_>> {
+    let mut groups: Vec<Group> = Vec::new();
+    for row in rows {
+        match groups.iter_mut().find(|group| group.sender == row.sender) {
+            Some(group) => group.rows.push(row),
+            None => groups.push(Group {
+                sender: &row.sender,
+                rows: vec![row],
+            }),
+        }
+    }
+    groups
+}
+
+/// The time in a few letters: minutes and hours today, then the day.
+pub(in crate::session_host) fn short_time(
+    seconds: i64,
+    now: i64,
+    [just_now, yesterday]: [&str; 2],
+) -> String {
+    const DAY: i64 = 24 * 60 * 60;
+    let sent = day(seconds);
+    match now.saturating_sub(seconds) {
+        ..60 => just_now.into(),
+        s @ 60..3600 => format!("{} min", s / 60),
+        s if sent == day(now) => format!("{} h", s / 3600),
+        _ if sent == day(now - DAY) => yesterday.into(),
+        _ => format(seconds, "%d %b").unwrap_or_default(),
+    }
+}
+
+/// The unread count as the badge shows it. The count itself stops at the limit.
+pub(in crate::session_host) fn badge(unread: usize, limit: usize) -> String {
+    if unread < limit {
+        unread.to_string()
+    } else {
+        format!("{}+", limit - 1)
+    }
+}
+
 pub(in crate::session_host) fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

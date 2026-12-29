@@ -60,6 +60,8 @@ pub struct Selection {
     revision: u64,
     notifications: u64,
     change: Option<Change>,
+    /// The only selected icon and its box with the whole name.
+    unfolded: Option<(String, Rect)>,
 }
 impl Default for Selection {
     fn default() -> Self {
@@ -73,6 +75,7 @@ impl Default for Selection {
             revision: 0,
             notifications: 0,
             change: None,
+            unfolded: None,
         }
     }
 }
@@ -285,7 +288,7 @@ impl Selection {
     // Both renderers use the same logical dash lengths. Limit work even
     // for very large virtual desktops or imported cell sizes.
     pub(super) fn focus_dashes(&self) -> impl Iterator<Item = (Rect, bool)> {
-        let bounds = self.cursor().and_then(|id| self.bounds(id));
+        let bounds = self.cursor().and_then(|id| self.painted(id));
         bounds
             .into_iter()
             .filter(|b| b.width >= 4.0 && b.height >= 4.0)
@@ -326,7 +329,30 @@ impl Selection {
         self.items
             .iter()
             .filter(|i| self.selected.contains(&i.id))
-            .map(|i| i.bounds)
+            .filter_map(|i| self.painted(&i.id))
+    }
+    /// The only selected icon. Its whole name is shown.
+    pub fn alone(&self) -> Option<&str> {
+        let first = self.selected.first()?;
+        (self.selected.len() == 1).then_some(first)
+    }
+    /// Sets how high the only selected icon is with its whole name. It moves up where it would
+    /// reach below the limit.
+    pub fn unfold(&mut self, height: f64, limit: f64) {
+        self.unfolded = self.alone().and_then(|id| {
+            let cell = self.bounds(id)?;
+            let height = height.max(cell.height);
+            let y = cell.y.min((limit - height).max(0.0));
+            Some((id.to_owned(), Rect { y, height, ..cell }))
+        });
+    }
+    /// The box in which an icon is painted, higher than its cell for a long whole name.
+    pub fn painted(&self, id: &str) -> Option<Rect> {
+        let whole = self.unfolded.as_ref().filter(|(whole, _)| whole == id);
+        match whole.filter(|_| self.alone() == Some(id)) {
+            Some((_, bounds)) => Some(*bounds),
+            None => self.bounds(id),
+        }
     }
     pub fn bounds(&self, id: &str) -> Option<Rect> {
         self.items.iter().find(|i| i.id == id).map(|i| i.bounds)

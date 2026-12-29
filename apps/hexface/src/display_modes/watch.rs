@@ -57,7 +57,6 @@ impl OutputWatch {
         }
     }
 
-    #[allow(dead_code)]
     pub(crate) fn new(display: &str) -> Self {
         Self {
             events: Self::subscribe(display).map(|(x, p)| OutputEvents::X11(x, p)),

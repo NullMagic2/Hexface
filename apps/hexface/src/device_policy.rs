@@ -89,13 +89,6 @@ impl DeviceInventory {
         })
     }
 
-    pub fn from_connection(connection: X11Connection) -> Self {
-        Self {
-            connection,
-            generation: 0,
-        }
-    }
-
     pub fn refresh(&mut self) -> DeviceResult<DeviceSnapshot> {
         let original = self.connection.query_input_devices()?;
         if original.devices.len() > MAX_DEVICES {

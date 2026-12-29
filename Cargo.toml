@@ -9,7 +9,7 @@ resolver = "3"
 exclude = ["hexface-wayland", "hextk-wayland"]
 
 [workspace.dependencies]
-hextk = { package = "hex-toolkit", version = "=0.6.0", path = "/usr/lib/x86_64-linux-gnu/hextk" }
+hextk = { package = "hex-toolkit", version = "=0.8.5", path = "/usr/lib/x86_64-linux-gnu/hextk" }
 
 [profile.dev]
 debug = 0

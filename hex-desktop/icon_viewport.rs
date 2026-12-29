@@ -41,8 +41,21 @@ struct State {
     /// The overlay that paints selection, focus and rubber band, and what it last showed.
     overlay: Option<crate::widget::WeakWidgetState>,
     painted: Vec<[i32; 4]>,
+    files: Option<crate::fixed::WeakFixed>,
+    /// The icon that stands higher than its cell, to have room for its whole name.
+    raised: Option<(FixedChildId, i32, i32)>,
 }
 impl State {
+    /// The place among the icons of one whose name reaches out of its cell, and its box.
+    fn front(&self) -> Option<(usize, super::selection::Rect)> {
+        let alone = self.selection.alone()?;
+        let index = self.widgets.iter().position(|(id, _)| id == alone)?;
+        let (cell, whole) = (
+            self.selection.bounds(alone)?,
+            self.selection.painted(alone)?,
+        );
+        (whole.height > cell.height).then_some((index, whole))
+    }
     /// Rectangles the overlay paints, in its own coordinates.
     fn marks(&self) -> Vec<[i32; 4]> {
         self.selection
@@ -78,6 +91,7 @@ impl Viewport {
         )?;
         let state = Rc::new(RefCell::new(State {
             accessible_root: Some(files.widget().downgrade()),
+            files: Some(files.downgrade()),
             ..State::default()
         }));
         let weak = files.downgrade();
@@ -86,7 +100,10 @@ impl Viewport {
             let Some(files) = weak.upgrade() else {
                 return true;
             };
-            let page = drawn.borrow().page;
+            let (page, offset, front) = {
+                let state = drawn.borrow();
+                (state.page, state.offset, state.front())
+            };
             let allocation = files.widget().allocation();
             let mut context = event.context.clone();
             let clip = PixelRect::new(
@@ -97,7 +114,23 @@ impl Viewport {
             );
             if let Some(clip) = clip.ok().and_then(|clip| clip.intersection(context.clip)) {
                 context.clip = clip;
-                for child in files.children() {
+                let mut children = files.children();
+                if let Some((index, _)) = front.filter(|(index, _)| *index < children.len()) {
+                    let last = children.remove(index);
+                    children.push(last);
+                }
+                let last = children.len().saturating_sub(1);
+                for (index, child) in children.into_iter().enumerate() {
+                    if let Some((_, b)) = front.filter(|_| index == last)
+                        && let Ok(back) = PixelRect::new(
+                            i64::from(allocation.x) + b.x as i64 - i64::from(offset[0]),
+                            i64::from(allocation.y) + b.y as i64 - i64::from(offset[1]),
+                            b.width as u32,
+                            b.height as u32,
+                        )
+                    {
+                        let _ = context.fill(back, super::caption::NAME_BACK);
+                    }
                     let a = child.widget_state().allocation();
                     if a.width > 0
                         && a.height > 0
@@ -514,6 +547,10 @@ impl Viewport {
     fn move_children(files: &Fixed, state: &RefCell<State>) -> Result<()> {
         let state = state.borrow();
         for &(id, x, y) in &state.children {
+            let y = match state.raised {
+                Some((raised, _, y)) if raised == id => y,
+                _ => y,
+            };
             files.move_child(id, x - state.offset[0], y - state.offset[1])?;
         }
         files.widget().queue_draw()?;
@@ -534,14 +571,16 @@ impl Viewport {
         }
         self.files
             .widget()
-            .set_size_request(page[0] as i32, page[1] as i32)?;
+            .set_size_request(page[0] as i32, page[1] as i32);
         self.band
             .widget()
-            .set_size_request(page[0] as i32, page[1] as i32)?;
+            .set_size_request(page[0] as i32, page[1] as i32);
         Self::move_children(&self.files, &self.state)
     }
     pub fn begin(&self) {
-        self.state.borrow_mut().children.clear();
+        let mut state = self.state.borrow_mut();
+        state.children.clear();
+        state.raised = None;
     }
     pub fn add(&self, child: &crate::OwnedWidget, x: i32, y: i32) -> Result<()> {
         let offset = self.state.borrow().offset;
@@ -549,8 +588,51 @@ impl Viewport {
         self.state.borrow_mut().children.push((id, x, y));
         Ok(())
     }
+    /// Shows the whole name of the only selected icon, and the first lines of the others.
+    fn unfold_name(state: &mut State) -> Result<()> {
+        let alone = state.selection.alone().map(str::to_owned);
+        for (id, label) in &state.labels {
+            super::caption::unfold(label, alone.as_ref() == Some(id))?;
+        }
+        let index = state
+            .widgets
+            .iter()
+            .position(|(id, _)| Some(id) == alone.as_ref());
+        let mut raised = None;
+        if let Some((index, id)) = index.zip(alone)
+            && let Some(cell) = state.widgets[index].1.upgrade()
+            && let Some(bounds) = state.selection.bounds(&id)
+        {
+            let height = cell.get_preferred_height_for_width(bounds.width as i32)?;
+            let limit = f64::from(state.offset[1]) + f64::from(state.page[1]);
+            state.selection.unfold(f64::from(height.natural), limit);
+            let whole = state.selection.painted(&id).unwrap_or(bounds);
+            raised = state
+                .children
+                .get(index)
+                .filter(|_| whole.y != bounds.y)
+                .map(|&(child, x, _)| (child, x, whole.y as i32));
+        }
+        if raised != state.raised
+            && let Some(files) = state.files.as_ref().and_then(|files| files.upgrade())
+        {
+            let lowered = state.raised.take().and_then(|(old, ..)| {
+                let child = state.children.iter().find(|(id, ..)| *id == old);
+                child.copied()
+            });
+            let [left, top] = state.offset;
+            for (id, x, y) in lowered.into_iter().chain(raised) {
+                files.move_child(id, x - left, y - top)?;
+            }
+            state.raised = raised;
+        }
+        Ok(())
+    }
     fn paint_selection(state: &RefCell<State>) {
         let mut state = state.borrow_mut();
+        if let Err(error) = Self::unfold_name(&mut state) {
+            state.error = Some(error.to_string());
+        }
         let cursor = state.selection.cursor();
         let descendant = state
             .widgets

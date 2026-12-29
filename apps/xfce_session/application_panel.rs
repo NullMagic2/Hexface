@@ -435,7 +435,7 @@ impl OutputSurfaces {
             add(&self.launcher_box, OwnedWidget::new(row), false)?;
         }
         self.applications_view.launcher_revision = Some(revision);
-        self.panel_root.widget().show_all()?;
+        self.launcher_box.widget().show_all()?;
         Ok(())
     }
 }

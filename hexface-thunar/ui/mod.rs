@@ -14,6 +14,7 @@ use std::{
 };
 mod address;
 mod chrome;
+pub(super) mod creation;
 mod drag;
 mod notebook;
 mod menus;
@@ -23,7 +24,7 @@ use menus::Menu;
 mod menu_tests;
 use notebook::{Gesture, TabAction};
 mod files;
-mod host;
+pub(crate) mod host;
 mod locale;
 mod preferences;
 use files::Clipboard;
@@ -33,6 +34,7 @@ mod interaction;
 mod menu_host;
 mod native;
 mod previews;
+pub(super) mod removal;
 mod scene;
 mod viewport;
 use hexface_thunar::viewport::{Rail, Viewport};
@@ -41,6 +43,11 @@ mod trash;
 mod x11;
 use scene::Control;
 pub(crate) use x11::browser_targets;
+/// The text in the language of this login.
+pub(crate) fn translated(text: &'static str) -> &'static str {
+    locale::Locale::current().tr(text)
+}
+
 /// A managed desktop installation may have only the session executable.
 /// Send shortcut requests through the same parser as the standalone command.
 /// Leave calls with display, scale or diagnostic options to the session host.
@@ -228,6 +235,10 @@ struct View {
     own_controls: bool,
     maximized: bool,
     window_action: Option<crate::WindowControlRequest>,
+    /// A new window size the view asks for, as the transfers window does for its details.
+    resize: Option<[u32; 2]>,
+    /// Asks the window manager to minimize the window, as the transfers window's Hide does.
+    iconify: bool,
     registration: host::Registration,
     additional: std::collections::VecDeque<Self>,
     initial_size: [u32; 2],
@@ -287,6 +298,8 @@ impl View {
             own_controls: false,
             maximized: false,
             window_action: None,
+            resize: None,
+            iconify: false,
             input: interaction::Input::new(&prefs),
             ports: [Viewport::default(); 2],
             registration: host::Registration::new(),

@@ -3,6 +3,7 @@
 use super::*;
 use hex_toolkit::{
     color::RgbProfile,
+    desktop_notifications::NotificationImageData,
     png::{PngDecodeOptions, encode_png_rgba},
     surface::RgbaPixel,
 };

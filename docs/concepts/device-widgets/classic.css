@@ -1,0 +1,13 @@
+window {background-color:#f1f3f6; background-image:linear-gradient(to bottom,#fafbfd,#e7ebf1);color:#222a39;}
+headerbar {background-color:#e1e3e7;background-image:linear-gradient(to bottom,#f0f1f3,#dcdee3);border-bottom:1px solid #c4c8d0;min-height:54px;padding:0 12px;}
+headerbar .title {font-size:18px;font-weight:bold;color:#222a38;}
+headerbar button.titlebutton {border:1px solid #f9fafc;border-radius:18px;background-color:#f4f5f7;padding:6px;margin:0 3px;min-height:18px;min-width:18px;}
+headerbar button.titlebutton:hover {background-color:#d1ddee;}
+label {font-size:15px;color:#253047;}
+scrolledwindow {background-color:#ffffff;border:1px solid #bdc6d4;border-radius:0px;}
+treeview {background-color:#ffffff;font-size:15px;color:#233049;}
+treeview:selected {background-color:#d1e4ff;color:#173f74;}
+button.column {background-color:#eaedf2;background-image:linear-gradient(to bottom,#fafbfd,#e7ebf0);border:0px solid transparent;border-right:1px solid #d0d6df;border-bottom:1px solid #c3cbd6;border-radius:0px;min-height:38px;padding:0;}
+button.column:hover {background-color:#e2edff;}
+button.column label {font-weight:bold;font-size:15px;}
+treeview.devices { -GtkTreeView-vertical-separator: 0; }

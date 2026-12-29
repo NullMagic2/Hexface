@@ -20,9 +20,8 @@ const POLL: Duration = Duration::from_millis(500);
 const TRANSACTION_POLL: Duration = Duration::from_millis(20);
 const RECONNECT_INTERVAL: Duration = Duration::from_secs(5);
 const SERVICE_TIMEOUT: Duration = Duration::from_millis(500);
+use hexface_core::dbus::{DO_NOT_QUEUE as LEASE_FLAGS, PRIMARY_OWNER};
 const STABLE_SAMPLES: u8 = 2;
-const LEASE_FLAGS: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
 const MAX_MESSAGES: usize = 64;
 const UPOWER: &str = "org.freedesktop.UPower";
 const LOGIN: &str = "org.freedesktop.login1";
@@ -282,9 +281,13 @@ impl LidObserver {
         }
         let owner = match self.bus.get_name_owner(UPOWER) {
             Ok(owner) => owner,
-            Err(crate::desktop_bus::DesktopBusError::RemoteError(message))
-                if message.error_name.as_deref()
-                    == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|message| {
+                        message.error_name.as_deref()
+                            == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                    }) =>
             {
                 return Ok(None);
             }

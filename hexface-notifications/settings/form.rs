@@ -6,40 +6,13 @@ use prefs::*;
 enum Kind {
     Flag(bool),
     Number(u32, u32, u32),
-    Opacity,
     Choice(&'static [&'static str], usize),
-    Theme,
     Pattern,
 }
 pub(super) struct Field {
     key: &'static str,
     initial: V,
     read: Box<dyn Fn() -> Result<V>>,
-}
-fn choices(app: &App) -> BTreeSet<String> {
-    let mut found = BTreeSet::from(["Default".to_owned()]);
-    let home = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".themes"));
-    for root in home
-        .into_iter()
-        .chain(app.directories.data.iter().map(|d| d.join("themes")))
-    {
-        if let Ok(entries) = std::fs::read_dir(root) {
-            for entry in entries.flatten() {
-                if let Ok(name) = entry.file_name().into_string()
-                    && name.len() <= 128
-                    && !name.chars().any(char::is_control)
-                    && entry
-                        .path()
-                        .join("xfce-notify-4.0/gtk.css")
-                        .metadata()
-                        .is_ok_and(|m| m.is_file() && m.len() <= 65536)
-                {
-                    found.insert(name);
-                }
-            }
-        }
-    }
-    found
 }
 impl Ui {
     pub(super) fn form_changed(&self) -> Result<bool> {
@@ -77,30 +50,13 @@ impl Ui {
             Kind::Number(min, max, default) => {
                 let b = SpinButton::with_range(min as f64, max as f64, 1.)?;
                 b.set_value(number(old).unwrap_or(default).clamp(min, max) as f64)?;
-                let signed =
-                    matches!(old, Some(V::I32(_))) || old.is_none() && key == "/expire-timeout";
+                let signed = matches!(old, Some(V::I32(_)));
                 (
                     OwnedWidget::new(b.clone()),
                     Box::new(move || {
                         let n = b.value_as_int()?;
                         Ok(if signed { V::I32(n) } else { V::U32(n as u32) })
                     }),
-                )
-            }
-            Kind::Opacity => {
-                let b = SpinButton::with_range(10., 100., 1.)?;
-                b.set_value(
-                    if let Some(V::Double(v)) = old
-                        && v.is_finite()
-                    {
-                        (v * 100.).round().clamp(10., 100.)
-                    } else {
-                        90.
-                    },
-                )?;
-                (
-                    OwnedWidget::new(b.clone()),
-                    Box::new(move || Ok(V::Double(b.value_as_int()? as f64 / 100.))),
                 )
             }
             Kind::Pattern => {
@@ -114,48 +70,25 @@ impl Ui {
                     Box::new(move || Ok(V::String(b.get_text()?))),
                 )
             }
-            Kind::Choice(_, _) | Kind::Theme => {
+            Kind::Choice(names, default) => {
                 let b = ComboBoxText::new()?;
-                let chosen = if let Kind::Choice(names, default) = kind {
-                    for id in names {
-                        let name = match *id {
-                            "full" => "All content".into(),
-                            "icon-summary" => "Icon and summary".into(),
-                            "icon-appname" => "Icon and application".into(),
-                            "not-fully-shown" => "Hidden or redacted alerts".into(),
-                            "iso8601" => "ISO 8601".into(),
-                            _ => {
-                                let mut s = id.replace('-', " ");
-                                s[..1].make_ascii_uppercase();
-                                s
-                            }
-                        };
-                        b.append(Some(id), &name)?;
-                    }
-                    match old {
-                        Some(V::String(s)) if names.contains(&s.as_str()) => s.clone(),
-                        _ => names
-                            .get(number(old).map(|v| v as usize).unwrap_or(default))
-                            .unwrap_or(&names[default])
-                            .to_string(),
-                    }
-                } else {
-                    let current = match old {
-                        Some(V::String(s)) if !s.is_empty() => s.clone(),
-                        _ => "Default".into(),
+                for id in names {
+                    let name = match *id {
+                        "iso8601" => "ISO 8601".into(),
+                        _ => {
+                            let mut s = id.replace('-', " ");
+                            s[..1].make_ascii_uppercase();
+                            s
+                        }
                     };
-                    let app = self.app.upgrade().ok_or("Settings closed")?;
-                    let themes = choices(&app);
-                    if !themes.contains(&current) {
-                        b.append(
-                            Some(&current),
-                            &format!("{} (missing)", recent::plain(&current, 36)),
-                        )?;
-                    }
-                    for theme in themes {
-                        b.append(Some(&theme), &theme)?;
-                    }
-                    current
+                    b.append(Some(id), &name)?;
+                }
+                let chosen = match old {
+                    Some(V::String(s)) if names.contains(&s.as_str()) => s.clone(),
+                    _ => names
+                        .get(number(old).map(|v| v as usize).unwrap_or(default))
+                        .unwrap_or(&names[default])
+                        .to_string(),
                 };
                 b.set_active_id(Some(&chosen))?;
                 (
@@ -188,51 +121,17 @@ impl Ui {
         use Kind::*;
         self.baseline.replace(self.values.borrow().clone());
         let specs = match page {
-            Page::Appearance => vec![
-                ("/theme", "Theme", Theme),
-                ("/show-notifications-on", "Show on", Choice(OUTPUT, 0)),
-                ("/notify-location", "Position", Choice(POSITION, 2)),
-                ("/notification-display-fields", "Display", Choice(FIELDS, 0)),
-                ("/initial-opacity", "Opacity (%)", Opacity),
-                ("/min-width-enabled", "Set a minimum width", Flag(false)),
-                ("/min-width", "Minimum width", Number(120, 1600, 150)),
-                (
-                    "/show-text-with-gauge",
-                    "Show text with progress bars",
-                    Flag(false),
-                ),
-            ],
             Page::Behavior => vec![
                 ("/do-not-disturb", "Do Not Disturb", Flag(false)),
                 (
                     "/gauge-ignores-dnd",
-                    "Allow progress bars during quiet mode",
+                    "Show level bars, such as brightness, during Do Not Disturb",
                     Flag(true),
                 ),
                 ("/mute-sounds", "Mute notification sounds", Flag(false)),
-                (
-                    "/expire-timeout-enabled",
-                    "Automatically dismiss alerts",
-                    Flag(true),
-                ),
-                ("/expire-timeout", "Timeout (seconds)", Number(0, 86400, 10)),
-                (
-                    "/expire-timeout-allow-override",
-                    "Allow applications to change the timeout",
-                    Flag(true),
-                ),
-                ("/do-fadeout", "Fade out", Flag(true)),
-                ("/do-slideout", "Slide out", Flag(false)),
             ],
             _ => vec![
-                (
-                    "/notification-log",
-                    "Save notification history",
-                    Flag(false),
-                ),
-                ("/log-level", "Save", Choice(LEVEL, 0)),
-                ("/log-level-apps", "Applications", Choice(APPS, 0)),
-                ("/log-max-size-enabled", "Limit saved history", Flag(true)),
+                ("/log-max-size-enabled", "Limit the list", Flag(true)),
                 (
                     "/log-max-size",
                     "Maximum entries",

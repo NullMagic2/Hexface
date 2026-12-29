@@ -68,14 +68,20 @@ fn source_accelerators_are_mode_specific_and_unimplemented_actions_never_become_
         paste: true,
         ..Default::default()
     };
-    for action in [Action::Copy, Action::Cut, Action::Trash, Action::Delete] {
+    for action in [
+        Action::Copy,
+        Action::Cut,
+        Action::Trash,
+        Action::Delete,
+        Action::Erase,
+    ] {
         assert!(input::available(action, 2, 1, file_caps));
         assert!(!input::available(action, 1, 1, file_caps));
         assert!(!input::available(action, 2, 0, file_caps));
     }
     assert!(input::available(Action::Paste, 2, 0, file_caps));
     assert_eq!(r.resolve(2, 0xffff, 0), Some(Key::Action(Action::Trash)));
-    assert_eq!(r.resolve(2, 0xffff, 1), Some(Key::Action(Action::Delete)));
+    assert_eq!(r.resolve(2, 0xffff, 1), Some(Key::Action(Action::Erase)));
     assert!(!input::available(Action::Open, 2, 0, caps));
     assert!(!input::available(
         Action::Open,
@@ -213,4 +219,19 @@ fn background_click_keeps_cursor_and_tab_wraps_without_range_selection() {
         assert_eq!(s.ids(), vec![expected]);
     }
     assert_eq!(registry.resolve(2, 0xff09, 4), None);
+}
+
+#[test]
+fn only_a_single_selected_icon_gets_room_for_its_whole_name() {
+    let mut s = Selection::default();
+    s.reconcile(Mode::Multiple, items()).unwrap();
+    s.choose("b", 0, false);
+    s.unfold(120., 200.);
+    let whole = s.painted("b").unwrap();
+    assert_eq!((whole.y, whole.height), (80., 120.), "it moves up to fit");
+    assert_eq!(s.selected_bounds().collect::<Vec<_>>(), vec![whole]);
+    assert_eq!(s.bounds("b").unwrap().height, 80., "clicks use the cell");
+    s.choose("a", 4, false);
+    assert_eq!(s.alone(), None);
+    assert_eq!(s.painted("b"), s.bounds("b"));
 }

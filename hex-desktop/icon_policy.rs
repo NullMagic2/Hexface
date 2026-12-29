@@ -24,6 +24,32 @@ pub enum Kind {
         local: bool,
     },
 }
+
+/// The settings that show the built-in icons, each followed by an icon's name.
+pub const SHOWN: &str = "/desktop-icons/file-icons/show-";
+
+/// The built-in icons by the name in their setting and on the desktop.
+pub const BUILT_IN: [(&str, &str); 5] = [
+    ("home", "Home"),
+    ("filesystem", "Computer"),
+    ("documents", "Documents"),
+    ("settings", "Settings"),
+    ("trash", "Trash"),
+];
+
+impl Kind {
+    /// The name of a built-in icon. It has no file to delete, only a place on the desktop.
+    pub fn built_in(&self) -> Option<&'static str> {
+        match self {
+            Self::Home => Some("home"),
+            Self::Filesystem => Some("filesystem"),
+            Self::Trash => Some("trash"),
+            Self::Shortcut(shortcut) => Some(shortcut.info().0),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Visibility {
     pub enabled: bool,
@@ -61,6 +87,27 @@ impl Default for Visibility {
     }
 }
 impl Visibility {
+    /// As the user set it. The settings are read by path, with the value of an unset one.
+    pub fn configured(enabled: bool, flag: impl Fn(&str, bool) -> bool) -> Self {
+        let usual = Self::default();
+        let shown = |name: &str, usual: bool| flag(&format!("{SHOWN}{name}"), usual);
+        Self {
+            enabled,
+            primary_only: flag("/desktop-icons/primary", usual.primary_only),
+            hidden: flag("/desktop-icons/show-hidden-files", usual.hidden),
+            home: shown("home", usual.home),
+            documents: shown("documents", usual.documents),
+            settings: shown("settings", usual.settings),
+            filesystem: shown("filesystem", usual.filesystem),
+            trash: shown("trash", usual.trash),
+            removable: shown("removable", usual.removable),
+            network: shown("network-removable", usual.network),
+            device: shown("device-removable", usual.device),
+            fixed: shown("device-fixed", usual.fixed),
+            unknown: shown("unknown-removable", usual.unknown),
+        }
+    }
+
     pub fn accepts(&self, kind: &Kind, available: bool) -> bool {
         if !self.enabled || !available {
             return false;

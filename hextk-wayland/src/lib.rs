@@ -11,10 +11,10 @@ pub mod color;
 pub mod data_device;
 pub mod desktop_protocols;
 pub mod input;
-mod wire;
 mod linux_uapi;
+mod wire;
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     fs::{File, OpenOptions},
     io::{self, Write},
     os::{
@@ -41,7 +41,10 @@ const SCALE_UNIT: u32 = 120;
 const MAX_SCALE: u32 = SCALE_UNIT * 8;
 const ALL_EDGES: u32 = 15;
 const BACKGROUND: u32 = 0;
+const TOP: u32 = 2;
 const OVERLAY: u32 = 3;
+// Bottom, left and right layer-shell anchors.
+const BOTTOM_EDGE: u32 = 14;
 const ARGB8888: u32 = 0;
 const KEYBOARD_NONE: u32 = 0;
 const EXCLUSIVE_IGNORE: u32 = u32::MAX;
@@ -167,13 +170,78 @@ enum Object {
     Desktop(desktop_protocols::Object),
     Color(color::Object),
 }
+// The compositor allocates IDs from one namespace across all protocols.
+// A destructor leaves a tombstone for late events. A newly introduced ID
+// can consume it exactly once, even if the new object uses another protocol.
+fn claim_server_id(
+    id: u32,
+    old: Option<&Object>,
+    offers: &mut BTreeSet<u32>,
+    handles: &mut BTreeSet<u32>,
+) -> bool {
+    if id < 0xff00_0000 {
+        return false;
+    }
+    match old {
+        None => true,
+        Some(Object::Data(data_device::Object::Offer)) => offers.remove(&id),
+        Some(Object::Desktop(_)) => handles.remove(&id),
+        _ => false,
+    }
+}
+
+#[test]
+fn server_ids_can_change_protocol_only_after_retirement() {
+    let id = 0xff00_0000;
+    let offer = Object::Data(data_device::Object::Offer);
+    let window = Object::Desktop(desktop_protocols::Object::Toplevel);
+    let mut offers = BTreeSet::from([id]);
+    let mut handles = BTreeSet::new();
+    assert!(!claim_server_id(
+        id,
+        Some(&window),
+        &mut offers,
+        &mut handles
+    ));
+    assert!(claim_server_id(id, Some(&offer), &mut offers, &mut handles));
+    assert!(!claim_server_id(
+        id,
+        Some(&offer),
+        &mut offers,
+        &mut handles
+    ));
+    assert!(!claim_server_id(
+        id,
+        Some(&window),
+        &mut offers,
+        &mut handles
+    ));
+    handles.insert(id);
+    assert!(claim_server_id(
+        id,
+        Some(&window),
+        &mut offers,
+        &mut handles
+    ));
+    assert!(!claim_server_id(
+        id,
+        Some(&window),
+        &mut offers,
+        &mut handles
+    ));
+    assert!(!claim_server_id(1, None, &mut offers, &mut handles));
+    assert!(claim_server_id(id, None, &mut offers, &mut handles));
+}
+
 struct Surface {
     output: u32,
     layer: u32,
-    overlay: bool,
+    role: u32,
     viewport: Option<u32>,
     fractional: Option<u32>,
     scale: u32,
+    /// The serial and logical size the compositor asked for last.
+    asked: Option<(u32, [u32; 2])>,
     configured: Option<Configure>,
     closed: bool,
     generation: u64,
@@ -610,9 +678,8 @@ impl Client {
                 }
                 if let Some(s) = self.surfaces.get_mut(&surface) {
                     s.scale = scale;
-                    let old = s.configured.clone();
-                    if let Some(old) = old {
-                        self.configure(surface, old.serial, Some(old.geometry.logical))?;
+                    if let Some((serial, logical)) = s.asked {
+                        self.configure(surface, serial, Some(logical))?;
                     }
                 }
             }
@@ -673,9 +740,8 @@ impl Client {
             .map(|(id, _)| *id)
             .collect::<Vec<_>>();
         for id in ids {
-            let old = self.surfaces[&id].configured.clone();
-            if let Some(old) = old {
-                self.configure(id, old.serial, Some(old.geometry.logical))?;
+            if let Some((serial, logical)) = self.surfaces[&id].asked {
+                self.configure(id, serial, Some(logical))?;
             }
         }
         Ok(())
@@ -711,7 +777,17 @@ impl Client {
         } else {
             o.integer_scale * SCALE_UNIT
         };
-        let geometry = Geometry::new(logical, scale, o.transform, fractional)?;
+        s.asked = Some((serial, logical));
+        let geometry = match Geometry::new(logical, scale, o.transform, fractional) {
+            Ok(geometry) => geometry,
+            // The size and the scale of a changed output arrive one after the other. A new size
+            // with the old scale can be too large; the scale that follows settles it.
+            Err(error) if fractional => {
+                eprintln!("Wayland surface waits for its scale: {error}");
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
         s.generation = s
             .generation
             .checked_add(1)
@@ -728,7 +804,7 @@ impl Client {
         Ok(())
     }
     pub fn create_background(&mut self, output: u32) -> io::Result<u32> {
-        self.create_layer(output, BACKGROUND, "hex-desktop")
+        self.create_layer(output, BACKGROUND, "hex-desktop", None)
     }
 
     /// Create a full work-area overlay. It reserves no space, never requests
@@ -738,7 +814,21 @@ impl Client {
         {
             return Err(bad("Invalid overlay namespace"));
         }
-        self.create_layer(output, OVERLAY, namespace)
+        self.create_layer(output, OVERLAY, namespace, None)
+    }
+
+    /// Create a panel along the bottom of an output, `height` logical pixels tall.
+    /// It stays above windows, reserves its height so maximized and tiled windows
+    /// end above it, never requests keyboard focus and takes pointer input everywhere.
+    pub fn create_panel(&mut self, output: u32, namespace: &str, height: u32) -> io::Result<u32> {
+        if namespace.is_empty() || namespace.len() > 128 || namespace.chars().any(char::is_control)
+        {
+            return Err(bad("Invalid panel namespace"));
+        }
+        if height == 0 || height > MAX_LOGICAL_EDGE {
+            return Err(bad("Invalid panel height"));
+        }
+        self.create_layer(output, TOP, namespace, Some(height))
     }
 
     /// Replace the pending input region in logical surface coordinates.
@@ -748,7 +838,7 @@ impl Client {
         ticket: &Configure,
         rectangles: &[[u32; 4]],
     ) -> io::Result<()> {
-        if !self.is_current(ticket) || !self.surfaces[&ticket.surface].overlay {
+        if !self.is_current(ticket) || self.surfaces[&ticket.surface].role != OVERLAY {
             return Err(bad(
                 "Overlay configure receipt is stale or has another role",
             ));
@@ -770,7 +860,13 @@ impl Client {
         self.send(region, 0, &[])
     }
 
-    fn create_layer(&mut self, output: u32, role: u32, namespace: &str) -> io::Result<u32> {
+    fn create_layer(
+        &mut self,
+        output: u32,
+        role: u32,
+        namespace: &str,
+        panel: Option<u32>,
+    ) -> io::Result<u32> {
         let overlay = role == OVERLAY;
         if self.layer == 0 || !self.alive || !self.outputs.get(&output).is_some_and(|o| o.complete)
         {
@@ -779,7 +875,7 @@ impl Client {
         if self
             .surfaces
             .values()
-            .any(|s| s.output == output && !s.closed && s.layer != 0 && s.overlay == overlay)
+            .any(|s| s.output == output && !s.closed && s.layer != 0 && s.role == role)
         {
             return Err(bad("Output already has an owned surface for this layer"));
         }
@@ -793,14 +889,20 @@ impl Client {
         self.surfaces
             .get_mut(&surface)
             .ok_or_else(|| bad("Missing owned layer"))?
-            .overlay = overlay;
-        let region = self.id(Object::Other)?;
-        self.send(self.compositor, 1, &[region])?;
-        self.send(surface, 5, &[region])?;
-        self.send(region, 0, &[])?;
-        self.send(layer, 0, &[0, 0])?;
-        self.send(layer, 1, &[ALL_EDGES])?;
-        self.send(layer, 2, &[if overlay { 0 } else { EXCLUSIVE_IGNORE }])?;
+            .role = role;
+        if let Some(height) = panel {
+            self.send(layer, 0, &[0, height])?;
+            self.send(layer, 1, &[BOTTOM_EDGE])?;
+            self.send(layer, 2, &[height])?;
+        } else {
+            let region = self.id(Object::Other)?;
+            self.send(self.compositor, 1, &[region])?;
+            self.send(surface, 5, &[region])?;
+            self.send(region, 0, &[])?;
+            self.send(layer, 0, &[0, 0])?;
+            self.send(layer, 1, &[ALL_EDGES])?;
+            self.send(layer, 2, &[if overlay { 0 } else { EXCLUSIVE_IGNORE }])?;
+        }
         self.send(layer, 4, &[KEYBOARD_NONE])?;
         self.send(surface, 6, &[])?;
         Ok(surface)
@@ -833,10 +935,11 @@ impl Client {
             Surface {
                 output,
                 layer,
-                overlay: false,
+                role: BACKGROUND,
                 viewport,
                 fractional,
                 scale: self.outputs[&output].integer_scale * SCALE_UNIT,
+                asked: None,
                 configured: None,
                 closed: false,
                 generation: 0,
@@ -862,7 +965,29 @@ impl Client {
         }
         self.prepare_surface_color(ticket)?;
         let g = &ticket.geometry;
-        let count = u64::from(g.pixels[0]) * u64::from(g.pixels[1]);
+        let buffer = self.shm_buffer(g.pixels, pixels)?;
+        let viewport = self.surfaces[&ticket.surface].viewport;
+        if g.fractional {
+            self.send(ticket.surface, 8, &[1])?;
+            self.send(
+                viewport.ok_or_else(|| bad("Fractional buffer lacks viewport"))?,
+                2,
+                &g.logical,
+            )?;
+        } else {
+            self.send(ticket.surface, 8, &[g.scale_120 / SCALE_UNIT])?;
+            if let Some(v) = viewport {
+                self.send(v, 2, &[u32::MAX, u32::MAX])?;
+            }
+        }
+        self.send(ticket.surface, 7, &[g.transform])?;
+        self.send(ticket.surface, 1, &[buffer, 0, 0])?;
+        self.send(ticket.surface, 9, &[0, 0, g.pixels[0], g.pixels[1]])?;
+        self.send(ticket.surface, 6, &[])
+    }
+    /// Copy pixels into a new shared buffer, freed once the compositor releases it.
+    fn shm_buffer(&mut self, size: [u32; 2], pixels: &[u32]) -> io::Result<u32> {
+        let count = u64::from(size[0]) * u64::from(size[1]);
         if pixels.len() as u64 != count {
             return Err(bad("Buffer pixels differ from configured geometry"));
         }
@@ -904,35 +1029,11 @@ impl Client {
         self.send(
             pool,
             0,
-            &[
-                buffer,
-                0,
-                g.pixels[0],
-                g.pixels[1],
-                g.pixels[0] * 4,
-                ARGB8888,
-            ],
+            &[buffer, 0, size[0], size[1], size[0] * 4, ARGB8888],
         )?;
         self.send(pool, 1, &[])?;
         self.buffers.insert(buffer, Buffer { _file: file, bytes });
-        let viewport = self.surfaces[&ticket.surface].viewport;
-        if g.fractional {
-            self.send(ticket.surface, 8, &[1])?;
-            self.send(
-                viewport.ok_or_else(|| bad("Fractional buffer lacks viewport"))?,
-                2,
-                &g.logical,
-            )?;
-        } else {
-            self.send(ticket.surface, 8, &[g.scale_120 / SCALE_UNIT])?;
-            if let Some(v) = viewport {
-                self.send(v, 2, &[u32::MAX, u32::MAX])?;
-            }
-        }
-        self.send(ticket.surface, 7, &[g.transform])?;
-        self.send(ticket.surface, 1, &[buffer, 0, 0])?;
-        self.send(ticket.surface, 9, &[0, 0, g.pixels[0], g.pixels[1]])?;
-        self.send(ticket.surface, 6, &[])
+        Ok(buffer)
     }
     pub fn retire_surface(&mut self, id: u32) -> io::Result<()> {
         self.retire_input_surface(id)?;

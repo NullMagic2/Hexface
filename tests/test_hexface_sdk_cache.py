@@ -80,12 +80,10 @@ class CacheTests(unittest.TestCase):
 
 
     def test_addon_is_required_only_on_request(self):
-        with patch.object(build.subprocess, "run") as command:
-            command.return_value.returncode = 1
-            with self.assertRaisesRegex(SystemExit, "libhextk-wayland-dev is not installed"):
+        missing = self.root / "missing-wayland"
+        with patch.object(build, "WAYLAND_SDK", missing):
+            with self.assertRaisesRegex(SystemExit, "in-repo hextk-wayland crate is missing"):
                 build.wayland_inputs()
-            self.assertEqual(command.call_count, 1)
-            self.assertEqual(command.call_args.args[0][0], "dpkg-query")
 
     def test_isolated_system_wayland_resolution(self):
         packages = [{"name": "hex-toolkit", "id": "sdk", "manifest_path": str(self.manifest)}]
@@ -96,7 +94,7 @@ class CacheTests(unittest.TestCase):
                 patch.object(build.subprocess, "run") as cargo:
             cargo.return_value.stdout = json.dumps(data)
             self.assertEqual(build.metadata(), data)
-            with self.assertRaisesRegex(SystemExit, "installed Wayland"):
+            with self.assertRaisesRegex(SystemExit, "workspace Wayland"):
                 build.metadata(True)
             packages.append({"name": "hextk-wayland", "id": "addon", "manifest_path": str(addon / "Cargo.toml")})
             nodes.append({"id": "addon", "dependencies": ["sdk"]})
@@ -111,7 +109,7 @@ class CacheTests(unittest.TestCase):
             nodes[-1]["dependencies"] = ["sdk"]
             packages[1]["manifest_path"] = "/local/addon/Cargo.toml"
             cargo.return_value.stdout = json.dumps(data)
-            with self.assertRaisesRegex(SystemExit, "installed Wayland"):
+            with self.assertRaisesRegex(SystemExit, "workspace Wayland"):
                 build.metadata(True)
             packages[0]["manifest_path"] = "/local/sdk/Cargo.toml"
             cargo.return_value.stdout = json.dumps(data)

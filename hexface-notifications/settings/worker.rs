@@ -54,20 +54,14 @@ fn preview(l: &mut Log) -> Result<()> {
             B::U32(0),
             B::String("dialog-information".into()),
             B::String("Notification preview".into()),
-            B::String("This is how new alerts will appear.".into()),
+            B::String("New notifications appear here.".into()),
             B::Array {
                 element_signature: "s".into(),
-                values: ["default", "Open", "dismiss", "Dismiss"]
-                    .into_iter()
-                    .map(|s| B::String(s.into()))
-                    .collect(),
+                values: Vec::new(),
             },
             B::Array {
                 element_signature: "{sv}".into(),
-                values: vec![B::DictEntry(
-                    Box::new(B::String("transient".into())),
-                    Box::new(B::Variant(Box::new(B::Bool(true)))),
-                )],
+                values: Vec::new(),
             },
             B::I32(-1),
         ],
@@ -198,7 +192,7 @@ fn run(jobs: Receiver<Job>, events: mpsc::Sender<Event>) {
                                 .and_then(preview)
                             {
                                 Ok(()) => {
-                                    "Preview sent. Quiet mode and application rules still apply."
+                                    "Preview sent. Open the bell in the panel to see it."
                                         .into()
                                 }
                                 Err(e) => format!("Preview unavailable. {e}"),

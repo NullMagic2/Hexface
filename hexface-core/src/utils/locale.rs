@@ -39,6 +39,10 @@ impl Languages {
             .find(|s| !s.is_empty())
             .map_or_else(Self::default, |s| Self::new(&s))
     }
+    /// Only the preferred language, for a text that has its own source for all others.
+    pub fn first(&self) -> Self {
+        Self(self.0.iter().take(1).cloned().collect())
+    }
     pub fn select<'a, T>(
         &self,
         entries: impl Iterator<Item = (&'a str, &'a T)> + Clone,

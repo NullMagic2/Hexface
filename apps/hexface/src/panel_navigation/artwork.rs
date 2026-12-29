@@ -6,7 +6,7 @@ use super::verano::{self, StartState};
 pub const SLATE: Color = Color::new(122, 150, 176, 255);
 const INK: Color = Color::new(20, 38, 60, 255);
 
-pub(super) fn mix(a: Color, b: Color, v: f32) -> Color {
+pub(crate) fn mix(a: Color, b: Color, v: f32) -> Color {
     let t = v.clamp(0., 1.);
     let ch = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
     Color::new(
@@ -93,10 +93,18 @@ pub fn landscape(size: PixelDimensions, dark: bool) -> Result<CpuSurface> {
     Ok(pixels)
 }
 
-fn distance(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 {
+pub(crate) fn distance(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 {
     let dx = (x - w * 0.5).abs() - w * 0.5 + r;
     let dy = (y - h * 0.5).abs() - h * 0.5 + r;
     (dx.max(0.).powi(2) + dy.max(0.).powi(2)).sqrt() + dx.max(dy).min(0.) - r
+}
+
+/// The distance of a point from a line between two others.
+fn segment([x, y]: [f32; 2], from: [f32; 2], to: [f32; 2]) -> f32 {
+    let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    let along = ((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy);
+    let along = along.clamp(0., 1.);
+    (x - from[0] - along * dx).hypot(y - from[1] - along * dy)
 }
 
 /// Paint a rounded card, preserving the underlying scene at the corners.
@@ -176,17 +184,19 @@ pub fn miniature_at_scale(
     Ok(dst)
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Symbol {
     Start(StartState),
     Tasks,
     Desktop,
     Restore,
-    Hide,
     Folder,
     Browser,
     Terminal,
     Grip,
+    Check,
+    Back,
+    Forward,
 }
 pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
     let mut dst = CpuSurface::new(PixelDimensions::new(size, size)?, Color::TRANSPARENT)?;
@@ -201,6 +211,7 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                 let dy = py - 12.;
                 let box_d = |lx, ly, w, h, r| distance(px - lx, py - ly, w, h, r);
                 let stroke = |d: f32| (-1.8..=0.).contains(&d);
+                let line = |from, to| segment([px, py], from, to) < 1.1;
                 let mark = match kind {
                     Symbol::Start(state) => verano::current().logo(dx, dy, state),
                     Symbol::Tasks => {
@@ -229,13 +240,19 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                         }
                     }
                     Symbol::Desktop => stroke(box_d(3., 3., 18., 18., 3.)).then_some(INK),
-                    Symbol::Hide => {
-                        (dx.abs() < 8. && (dy + dx.abs() * 0.72 - 3.).abs() < 1.25).then_some(INK)
-                    }
                     Symbol::Grip => ((dx.abs() - 2.5).powi(2)
                         + (dy.abs() - if dy.abs() > 2.5 { 5. } else { 0. }).powi(2)
                         < 1.45)
                         .then_some(Color::new(77, 95, 116, 255)),
+                    Symbol::Check => (line([6.5, 12.5], [10.5, 16.5])
+                        || line([10.5, 16.5], [17.5, 8.]))
+                    .then_some(Color::WHITE),
+                    Symbol::Back => (line([14.5, 6.], [8.5, 12.]) || line([8.5, 12.], [14.5, 18.]))
+                        .then_some(INK),
+                    Symbol::Forward => {
+                        (line([9.5, 6.], [15.5, 12.]) || line([15.5, 12.], [9.5, 18.]))
+                            .then_some(INK)
+                    }
                     Symbol::Folder => {
                         if box_d(1., 7., 22., 14., 2.) <= 0. {
                             Some(mix(

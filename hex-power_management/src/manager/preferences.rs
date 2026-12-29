@@ -480,18 +480,6 @@ impl Client {
     }
 }
 
-pub fn path_character(key: &str) -> Option<char> {
-    #[link(name = "xkbcommon")]
-    unsafe extern "C" {
-        fn xkb_keysym_from_name(name: *const std::ffi::c_char, flags: u32) -> u32;
-        fn xkb_keysym_to_utf32(sym: u32) -> u32;
-    }
-    let name = std::ffi::CString::new(key).ok()?;
-    // SAFETY: the keysym name is NUL-terminated and valid through the call.
-    char::from_u32(unsafe { xkb_keysym_to_utf32(xkb_keysym_from_name(name.as_ptr(), 0)) })
-        .filter(|c| !c.is_control())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

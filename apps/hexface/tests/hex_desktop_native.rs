@@ -8496,59 +8496,60 @@ fn native_clipboard_owner_replacement_malformed_content_and_stale_cut_do_not_dis
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }
+/// Waits for the question about removing files, and presses this key in it.
+fn answer_removal(scene: &Scene, question: &str, answer: &str) {
+    scene.until("The desktop asks before it removes a file", || {
+        let title = format!("^{question}$");
+        let mut search = scene.command("xdotool");
+        search.args(["search", "--onlyvisible", "--name", &title]);
+        search.args(["windowfocus", "--sync", "key", answer]);
+        search.output().unwrap().status.success()
+    });
+}
 #[test]
-fn native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_method() {
+fn delete_and_shift_delete_ask_before_they_remove() {
     let mut scene = Scene::new();
     input_settings(&mut scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();
     let path = desktop.join("delete-me.txt");
+    let trashed = scene.root.join("data/Trash/files/delete-me.txt");
     std::fs::write(&path, b"private disposable").unwrap();
     let backend = NativeFileManager::start(&scene);
     scene.start("deletion", true);
-    input_ready(&scene, "deletion", 1);
-    let item = visible_files(&scene, "deletion")[0].1.clone();
-    click_icon(&scene, "deletion", &item, None);
-    key(&scene, &["shift+Delete"]);
-    scene.until(
-        "Permanent deletion is delegated for backend confirmation",
-        || backend.calls().len() == 1,
-    );
-    assert_eq!(backend.calls()[0]["method"], "UnlinkFiles");
-    assert!(path.exists());
-    backend.mode.store(1, Ordering::SeqCst);
+    let select = || {
+        input_ready(&scene, "deletion", 1);
+        let item = visible_files(&scene, "deletion")[0].1.clone();
+        click_icon(&scene, "deletion", &item, None);
+        focus_desktop(&scene, "deletion");
+    };
+    select();
     key(&scene, &["Delete"]);
-    scene.until("Trash denial has exactly one request", || {
-        backend.calls().len() == 2
-    });
-    assert_eq!(backend.calls()[1]["method"], "MoveToTrash");
-    assert!(path.exists());
-    backend.mode.store(9, Ordering::SeqCst);
+    answer_removal(&scene, "Move to Trash", "Escape");
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(path.exists() && !trashed.exists());
+    select();
     key(&scene, &["Delete"]);
-    scene.until("Trash backend moves only the selected entry", || {
-        scene.root.join("fixture-trash/delete-me.txt").exists()
+    answer_removal(&scene, "Move to Trash", "Return");
+    scene.until("The file is in the Trash", || {
+        !path.exists() && std::fs::read(&trashed).is_ok_and(|text| text == b"private disposable")
     });
-    assert_eq!(backend.calls().len(), 3);
-    assert!(!path.exists());
     scene.until("Model observes removal", || {
         visible_files(&scene, "deletion").is_empty()
     });
     std::fs::write(&path, b"second private disposable").unwrap();
-    input_ready(&scene, "deletion", 1);
-    let item = visible_files(&scene, "deletion")[0].1.clone();
-    click_icon(&scene, "deletion", &item, None);
-    backend.mode.store(8, Ordering::SeqCst);
+    select();
     key(&scene, &["shift+Delete"]);
-    scene.until(
-        "Confirmed fixture unlink removes only the new entry",
-        || !path.exists(),
-    );
-    assert_eq!(backend.calls().len(), 4);
-    assert_eq!(backend.calls()[3]["method"], "UnlinkFiles");
-    assert_eq!(
-        std::fs::read(scene.root.join("fixture-trash/delete-me.txt")).unwrap(),
-        b"private disposable"
-    );
+    answer_removal(&scene, "Delete permanently", "Escape");
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(path.exists());
+    select();
+    key(&scene, &["shift+Delete"]);
+    answer_removal(&scene, "Delete permanently", "Return");
+    scene.until("The new file is gone", || !path.exists());
+    let left = std::fs::read_dir(trashed.parent().unwrap()).unwrap();
+    assert_eq!(left.count(), 1);
+    assert!(backend.calls().is_empty());
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }
@@ -8684,7 +8685,7 @@ fn native_special_places_live_trash_counts_cancel_confirm_and_location_actions_a
     assert_eq!(backend.calls()[2]["method"], "DisplayFolder");
     assert_eq!(backend.calls()[3]["method"], "DisplayFolder");
     assert_ne!(backend.calls()[2]["uris"], backend.calls()[3]["uris"]);
-    // Aggregate remote fullness with no local entries must not turn empty on owner loss.
+    // The service may know of files elsewhere. Without it only the local ones count.
     std::fs::create_dir_all(scene.root.join("fixture-trash")).unwrap();
     std::fs::write(
         scene.root.join("fixture-trash/remote"),
@@ -8703,13 +8704,13 @@ fn native_special_places_live_trash_counts_cancel_confirm_and_location_actions_a
     );
     drop(backend);
     scene.until(
-        "Owner loss preserves art but revokes current fullness/count/action authority",
+        "Owner loss leaves the local count and revokes action authority",
         || {
             icon_by_identity(&scene, "special", "trash").is_some_and(|i| {
                 i["trash"]["owner"].is_null()
-                    && i["trash"]["full"].is_null()
-                    && i["trash"]["count"].is_null()
-                    && i["icon_names"][0] == "user-trash-full"
+                    && i["trash"]["full"] == false
+                    && i["trash"]["count"] == 0
+                    && i["icon_names"][0] == "user-trash"
             })
         },
     );

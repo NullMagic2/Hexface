@@ -2,9 +2,22 @@
 use hextk::uri_launcher::file_uri_path;
 use std::{
     fs, io,
-    os::unix::fs::DirBuilderExt,
+    os::unix::{ffi::OsStrExt, fs::DirBuilderExt},
     path::{Path, PathBuf},
 };
+
+/// Percent-encode raw path bytes as a `file://` URI without involving a shell.
+pub fn file_uri(path: &Path) -> String {
+    let mut uri = String::from("file://");
+    for &byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            uri.push(byte as char);
+        } else {
+            uri.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    uri
+}
 
 pub fn mkdir_hierarchy(path: &Path, mode: u32) -> io::Result<()> {
     if path.as_os_str().is_empty() || mode & !0o7777 != 0 {

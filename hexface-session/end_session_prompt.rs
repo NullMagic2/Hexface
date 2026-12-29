@@ -55,7 +55,7 @@ impl EndSessionPrompt {
             .widget()
             .set_name(Some("hexface-end-session-prompt"))?;
         window.set_title(Some("Hexface · End session"))?;
-        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT);
         let root = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         root.widget()
             .set_margins(crate::widget_layout::WidgetMargins {
@@ -63,7 +63,7 @@ impl EndSessionPrompt {
                 right: MARGIN,
                 top: MARGIN,
                 bottom: MARGIN,
-            })?;
+            });
         let heading = Label::new(format!("{} from this session?", &intent.caption));
         heading.set_line_wrap(true)?;
         root.pack_start(OwnedWidget::new(heading), false, true, 0)?;

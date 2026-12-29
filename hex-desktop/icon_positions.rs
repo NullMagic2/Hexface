@@ -10,7 +10,7 @@ use super::{
     position_yaml::{self, Node},
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{File, OpenOptions},
     io::{self, Read, Write},
     os::{
@@ -29,6 +29,10 @@ const MAX_BYTES: usize = 1024 * 1024;
 const NOFOLLOW: i32 = 0x20000;
 const DIRECTORY: i32 = 0x10000;
 const NONBLOCK: i32 = 0x800;
+/// Shapes count as equal within one part in this many, as scaling rounds sizes.
+const SHAPE_TOLERANCE: i64 = 100;
+/// A writer holds its lock for moments. One this old was left by a program that died.
+const LOCK_LIFE: Duration = Duration::from_secs(60);
 static NEXT: AtomicU64 = AtomicU64::new(0);
 fn bad(s: impl ToString) -> io::Error {
     io::Error::other(s.to_string())
@@ -39,6 +43,14 @@ pub struct Monitor {
     pub display_name: String,
     pub geometry: [i32; 4],
 }
+/// A connected monitor, in any unit of length.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Screen {
+    pub id: String,
+    pub size: [i32; 2],
+    pub primary: bool,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
     pub cell: Cell,
@@ -258,19 +270,91 @@ impl Document {
         });
         Ok(self.configs.len() - 1)
     }
-    pub fn owner<'a>(
-        &'a self,
-        icon: &str,
-        outputs: &std::collections::BTreeSet<String>,
-    ) -> Option<&'a str> {
-        let mut owners = self
-            .configs
+    /// The connected screen a saved list belongs to, and whether it names that screen.
+    /// One monitor has another name in each login, so a list whose monitors are all absent
+    /// goes to a screen of its shape and role, or else to the primary one.
+    fn screen<'a>(config: &Config, screens: &'a [Screen]) -> Option<(&'a Screen, bool)> {
+        let named = |s: &&Screen| config.monitors.contains_key(&s.id);
+        let alike = |s: &&Screen| {
+            s.primary == (config.level == 0)
+                && config.monitors.values().any(|m| {
+                    let [a, b] = [
+                        i64::from(m.geometry[2]) * i64::from(s.size[1]),
+                        i64::from(m.geometry[3]) * i64::from(s.size[0]),
+                    ];
+                    (a - b).abs() * SHAPE_TOLERANCE <= a
+                })
+        };
+        if let Some(screen) = screens.iter().find(named) {
+            return Some((screen, true));
+        }
+        screens
             .iter()
-            .filter(|c| c.icons.contains_key(icon))
-            .flat_map(|c| c.monitors.keys())
-            .filter(|m| outputs.contains(*m));
-        let first = owners.next()?;
-        owners.next().is_none().then_some(first.as_str())
+            .find(alike)
+            .or_else(|| screens.iter().find(|s| s.primary))
+            .map(|s| (s, false))
+    }
+
+    /// Where an icon with one of these keys was left. A list naming a connected screen
+    /// counts before the others.
+    fn find<'a>(&self, keys: &[&str], screens: &'a [Screen]) -> Option<(&'a Screen, bool, Cell)> {
+        self.configs
+            .iter()
+            .filter_map(|c| {
+                let position = keys.iter().find_map(|k| c.icons.get(*k))?;
+                let (screen, named) = Self::screen(c, screens)?;
+                Some((screen, named, position.cell))
+            })
+            .min_by_key(|(_, named, _)| !named)
+    }
+
+    /// The connected screen that shows an icon with one of these keys.
+    pub fn owner<'a>(&self, keys: &[&str], screens: &'a [Screen]) -> Option<&'a str> {
+        self.find(keys, screens).map(|(s, _, _)| s.id.as_str())
+    }
+
+    /// The saved cells of these icons on one screen. Where two want the same cell, the one
+    /// saved for this very screen has it.
+    pub fn cells<'k>(
+        &self,
+        screen: &str,
+        screens: &[Screen],
+        icons: impl IntoIterator<Item = (&'k str, Vec<&'k str>)>,
+    ) -> BTreeMap<String, Cell> {
+        let (named, others): (Vec<_>, Vec<_>) = icons
+            .into_iter()
+            .filter_map(|(id, keys)| {
+                let (s, named, cell) = self.find(&keys, screens)?;
+                (s.id == screen).then_some((id, named, cell))
+            })
+            .partition(|(_, named, _)| *named);
+        let mut taken = BTreeSet::new();
+        named
+            .into_iter()
+            .chain(others)
+            .filter(|(_, _, cell)| taken.insert(*cell))
+            .map(|(id, _, cell)| (id.to_owned(), cell))
+            .collect()
+    }
+
+    /// Forget where these icons were, in every list: positions of other screens are used too.
+    pub fn forget(&mut self, keys: &BTreeSet<String>) {
+        for config in &mut self.configs {
+            config.icons.retain(|key, _| !keys.contains(key));
+        }
+    }
+
+    /// Remember an icon in one list and forget where any other had it.
+    pub fn keep(&mut self, index: usize, key: &str, uri: &str, cell: Cell) {
+        for config in &mut self.configs {
+            config.icons.remove(key);
+            config.icons.remove(uri);
+        }
+        if let Some(config) = self.configs.get_mut(index) {
+            config
+                .icons
+                .insert(key.into(), Position { cell, last_seen: 0 });
+        }
     }
 }
 fn directory(path: &Path, create: bool) -> io::Result<File> {
@@ -463,6 +547,12 @@ impl Store {
         let dir = directory(parent, true)?;
         let lock_name = format!(".{}.hexface-lock", name.to_string_lossy());
         let lock_path = anchored(&dir, &lock_name);
+        let abandoned = std::fs::symlink_metadata(&lock_path)
+            .and_then(|m| m.modified())
+            .is_ok_and(|t| t.elapsed().is_ok_and(|age| age > LOCK_LIFE));
+        if abandoned {
+            std::fs::remove_file(&lock_path)?;
+        }
         let lock = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -653,6 +743,7 @@ impl Worker {
         self.shared.wake.notify_one();
         if let Some(t) = self.thread.take() {
             let _ = t.join();
+            super::shared_positions::finish();
         }
     }
 }

@@ -1,8 +1,8 @@
 # hexface-notifications
 
-Hexface shows application alerts as native HexTk windows. You can dismiss a bubble, use its action buttons or let it expire. The standalone service and the [session host](../apps/xfce_session/notifications.rs) share the same X11 renderer and notification IDs within a running provider.
+Hexface keeps the notifications of applications in the list that the bell of the panel opens. A new one also appears beside the bell for six seconds, with its buttons, and stays while the pointer is over it. It takes neither the keyboard nor any click outside of it. It does not appear while a menu of the panel is open or a program covers the panel. The X11 and the Wayland session run the same service. It works standalone or inside the [session host](../apps/xfce_session/notifications.rs).
 
-The X11 and Wayland hosts use the same HexTk progress bar. An empty track remains visible at zero. On Wayland, action and Dismiss buttons follow the current notification revision across outputs.
+A level, such as the brightness, is a transient notification with a `value` hint. It has no place in a list, so it appears for a moment as a bar at the top right.
 
 ## Try it in isolation
 
@@ -12,7 +12,6 @@ Build against the installed HexTk development package, SQLite 3.38 or later and 
 python3 tools/build_hexface.py
 target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications
-/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications
@@ -23,41 +22,55 @@ Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session 
 
 ## Keyboard and display support
 
-Incoming alerts leave keyboard focus with the current application. Run `hexface-notifications --focus-latest` to operate the latest alert. On X11 this focuses the bubble. On Wayland it requests a separate action window. Use Tab or the arrow keys to choose an action, Enter or Space to activate it, and Escape to dismiss. The action window closes if the alert disappears or is replaced. AT-SPI clients can read and dismiss alerts through the accessibility bus. Announcements follow the visible text preference.
+Notifications and levels never take the keyboard focus. In the open list, Tab moves between the notifications and their buttons, Enter or Space presses one, Delete dismisses the notification and Escape closes the list. AT-SPI clients can read, answer and dismiss notifications through the accessibility bus. Notifications without a sound are not announced.
 
-Native Wayland requires the installed HexTk SDK `0.5.0-1+hexface7` or later and a compositor with layer-shell. A missing protocol stops startup before the service claims either bus name. Each output uses its own scale and input regions. The compositor handles the final output color transform. For X11 or XWayland, `/compat/use-override-redirect-windows` on the `xfce4-notifyd` channel selects compatibility mode.
+Native Wayland requires the installed HexTk SDK `0.5.0-1+hexface7` or later and a compositor with layer-shell. A missing protocol stops startup before the service claims either bus name. On X11 a level appears on the monitor with the pointer, on Wayland on the first output.
 
-Run the Wayland checks in a private Sway session with grim and swaymsg available. Repeat with `--xwayland` for the XWayland compatibility check.
+Run the Wayland checks in a private Sway session. The runner asks for grim and swaymsg. Repeat with `--xwayland` for the XWayland compatibility check.
 
 ```sh
 /usr/bin/python3 tools/run_wayland_fixture.py --sway "$(command -v sway)" --grim "$(command -v grim)" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland
 ```
 
-## Control alerts
+## Control notifications
 
-The daemon reads the `xfce4-notifyd` Xfconf channel. Do Not Disturb closes ordinary alerts and suppresses new ones. Critical alerts can bypass quiet mode unless the application has lost that permission. The gauge exception lets volume and brightness levels through, including zero. Muting an application still blocks its ordinary gauges.
+The service reads the `xfce4-notifyd` Xfconf channel.
 
-Choose `full`, `icon-summary` or `icon-appname` for `/notification-display-fields`. An open bubble updates when you change this preference. The window title and accessible names follow the same selection. A bubble displays one summary line and up to six body lines, with shaping bounded to 100 and 300 characters respectively. Links support HTTP, HTTPS and mailto. Clicking the bubble dismisses it. Action buttons send their original IDs before dismissal.
+- **Do Not Disturb** silences everything. Notifications still go to the list. Levels appear unless `/gauge-ignores-dnd` is off.
+- A silenced application (`/applications/muted_applications`) is listed without a sound, and its levels do not appear. An entry also matches a sender whose words begin words of the entry.
+- An ignored application (`/applications/excluded-from-log`) is not listed at all.
+- Critical notifications pass both rules, unless the application is in `/applications/denied-critical-notifications`.
 
-The renderer reads hexadecimal background and text colors from the selected xfce-notify-4.0 theme and checks contrast. It keeps embedded color checks for file icons and treats untagged icons as sRGB. Normal opacity applies on composited displays. File and freedesktop event sounds use the optional `pw-play` executable. Playback failures leave the visual alert intact.
+File and freedesktop event sounds use the optional `pw-play` executable. `/mute-sounds` turns them off. Playback failures do not affect the list.
 
-## Choose where and how long alerts appear
+## Answer from the list
 
-Set `/show-notifications-on` to `active-monitor`, `primary-monitor` or `all-monitors`. On X11 the active monitor follows the pointer at arrival. On Wayland it follows the last notification surface the pointer entered, falling back to the first output until then. Copies share one timer and dismissal. Use `/notify-location` to choose top or bottom with left, center or right alignment, such as `bottom-center`. Stacks respect panel reservations. If all columns fill, extra alerts stay hidden until space opens or their timers expire.
+A notification shows the buttons of its sender below the text. A button sends `ActionInvoked` with the original ID and removes the notification. A click anywhere else on it runs the `default` action, or marks the notification as read if there is none. A closed group shows only the buttons of its newest notification.
 
-The default lifetime is ten seconds. Set `/expire-timeout` in seconds or disable `/expire-timeout-enabled`. Applications can request their own timeout, including zero for persistence, unless you disable `/expire-timeout-allow-override`. Critical alerts persist. Hovering pauses dismissal and leaving restarts the full interval. `/do-fadeout` needs a compositor. `/do-slideout` works independently.
+A notification stays live until something ends it. The `expire_timeout` of the sender does not. `NotificationClosed` tells the sender why it ended:
 
-## Keep a history
+| Reason | Cause |
+| --- | --- |
+| 1 | More than 256 are live or the limit of the list removed it, or the time of a level is over |
+| 2 | The user dismissed or cleared it, or used one of its actions |
+| 3 | A program called `CloseNotification`. The entry stays in the list as read |
+| 4 | A rule ignored it, or it could not be saved |
 
-Enable `/notification-log` and set `/log-level` to `always` to keep ordinary alerts. History can include the original text even when the bubble hides it. Transient notices and senders in `/applications/excluded-from-log` are excluded. Dismissing an alert marks its entry read. Expiration leaves it unread.
+When the sender leaves the bus, and after a new login, the text stays and the buttons go away. Another program can still replace the notification by its ID. A replacement keeps the place of the entry in the database and is unread again.
 
-The service uses `$XDG_CACHE_HOME/xfce4/notifyd/log.sqlite` with the usual `~/.cache` fallback. It imports legacy logs and preserves an archive. Use `/log-max-size` and `/log-max-size-enabled` to control retention. The [log interface](private.xml) supports paging, unread checks, changes and deletion on `/org/xfce/Notifyd`. Request smaller pages if a reply exceeds 3 MiB. A full 32-job queue or unavailable database can skip history writes while alerts continue to appear.
+The popup uses the interface `org.hexface.Notifications` on `/org/xfce/Notifyd`. `LiveRows` returns the entries whose senders are still there. `Invoke` takes an entry and one of its actions and refuses anything else.
+
+## Keep the list
+
+The service uses `$XDG_CACHE_HOME/xfce4/notifyd/log.sqlite` with the usual `~/.cache` fallback. It imports legacy logs and preserves an archive. Use `/log-max-size` and `/log-max-size-enabled` to limit the list. The [log interface](private.xml) supports paging, unread checks, changes and deletion on `/org/xfce/Notifyd`. Request smaller pages if a reply exceeds 3 MiB. After a burst `Notify` waits up to half a second for the database and then answers `LimitsExceeded`.
+
+These keys of xfce4-notifyd have no effect: `/notification-log`, `/log-level`, `/log-level-apps`, `/notification-display-fields` and all keys for the place, the look and the time of bubbles.
 
 ## Add the panel indicator
 
 In Panel Items, add **Notifications**. Click the bell for recent notifications or middle-click it to toggle Do Not Disturb. Multiple indicators follow the same Xfconf preferences. **Configure** in Panel Items works even when the bell is hidden.
 
-In **Indicator preferences**, choose the history icon size, a limit of 0 for unlimited paging or 1–100 entries, and whether to show only unread or current-day entries. The default policy marks all entries read on opening. Choose **Mark displayed entries read** to limit this to the visible page, or leave read status unchanged. Clearing asks for confirmation unless you turn it off.
+In **Indicator preferences**, choose the history icon size, a limit of 0 for unlimited paging or 1–100 entries, and whether to show only unread or current-day entries. The default policy marks all entries read on opening. Choose **Mark displayed entries read** to limit this to the visible page, or leave read status unchanged. Clearing asks for confirmation unless you turn it off. The list scrolls with the wheel, the touchpad and the keyboard.
 
 Choose **Notification settings** to open the native editor. The panel uses the standalone settings command when available and can also launch the editor through the desktop host.
 
@@ -65,9 +78,9 @@ Choose **Notification settings** to open the native editor. The panel uses the s
 
 Run `target/debug/hexface-notifications-settings` or `target/debug/hextk-desktop-session --notification-settings`. On X11, pass `--socket-id ID` to embed the window in a settings manager. If the socket is unavailable, a standalone window opens.
 
-**Appearance** and **Behavior** let you apply changes and preview a real alert. The preview follows quiet mode and sender rules. **Reload** discards edits on the current page. **Reset page** restores its defaults. You can change preferences even while the notification service is offline.
+**Behavior** lets you apply changes and send a sample to the list. The sample follows the sender rules. **Reload** discards edits on the current page. **Reset page** restores its defaults. You can change preferences even while the notification service is offline.
 
-Under **Applications**, set separate permissions for muting, critical alerts and logging. Removing an application resets those rules while preserving its history. **Logging** controls retention and date formatting. Reducing the limit can delete older entries.
+Under **Applications**, choose for each sender whether it is silent, whether urgent notifications pass, and whether it is in the list. Removing an application resets those rules while preserving its entries. **List** controls the limit and date formatting. Reducing the limit can delete older entries.
 
 **History** loads older entries as you scroll. Select entries to mark them read or delete them. Clearing all history requires confirmation and lets you keep cached icons. The viewer reconnects when the notification service returns.
 

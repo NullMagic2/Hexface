@@ -77,7 +77,7 @@ pub fn observe(
                 .map(|o| o.id.native_id())
                 .collect::<Vec<_>>(),
         ),
-        Err(crate::x11::X11Error::Unsupported(_)) => None,
+        Err(ref err) if err.is(crate::ErrorKind::Unsupported) => None,
         Err(error) => return Err(error.into()),
     };
     if !observed.as_ref().is_some_and(Vec::is_empty) {
@@ -86,7 +86,7 @@ pub fn observe(
             .wait_future(display.refresh_outputs(Default::default()), OUTPUT_WAIT)?
         {
             Ok(()) => (),
-            Err(crate::gdk_desktop::GdkNativeDesktopError::Stale) => return Ok(None),
+            Err(ref err) if err.is(crate::ErrorKind::Stale) => return Ok(None),
             Err(error) => return Err(error.into()),
         }
     }

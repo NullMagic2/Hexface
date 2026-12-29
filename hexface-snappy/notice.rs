@@ -10,7 +10,9 @@ use super::{
 };
 use crate::{
     desktop_bus::{BusValue, DesktopBusConnection},
-    session_host::window_kit::{class, column, label, margins, pack, scrolled},
+    session_host::window_kit::{
+        DialogTone, class, column, dialog_message, margins, pack, scrolled,
+    },
 };
 use hextk::{Button, OwnedWidget, box_layout::BoxOrientation, widget_box::WidgetBox};
 use std::{rc::Rc, sync::Arc, time::Duration};
@@ -23,11 +25,9 @@ const ICON: &str = "io.github.snappy.Capture";
 const WAIT: Duration = Duration::from_secs(5);
 /// Lets the notification service choose how long to show it.
 const USUAL_TIME: i32 = -1;
-const WIDTH: i32 = 480;
-/// In characters; narrower than the window, so that its height suits every line.
-const TEXT_WIDTH: i32 = 45;
+const WIDTH: i32 = 520;
 const HEIGHT: [i32; 2] = [130, 480];
-const BORDER: [i16; 4] = [22, 18, 22, 20];
+const BORDER: [i16; 4] = [24, 22, 24, 22];
 
 /// Text shown by the notification service. Its markup characters are escaped.
 pub fn notify(title: &str, body: &str) -> Attempt<()> {
@@ -58,17 +58,23 @@ pub fn notify(title: &str, body: &str) -> Attempt<()> {
 
 pub fn problem(studio: &Rc<Studio>, message: &str) -> Result<()> {
     let window = studio.window(tr("Could not complete capture"), "")?;
+    class(&window.widget(), "hexface-question")?;
     window.set_resizable(false);
-    window.set_default_size(WIDTH, -1)?;
-    let page = column(16);
-    page.widget().set_margins(margins(BORDER))?;
-    let text = label(message)?;
-    text.set_max_width_chars(TEXT_WIDTH)?;
-    pack(&page, text)?;
+    window.set_default_size(WIDTH, -1);
+    let page = column(18);
+    page.widget().set_margins(margins(BORDER));
+    pack(
+        &page,
+        dialog_message(
+            DialogTone::Danger,
+            tr("Could not complete capture"),
+            Some(message),
+        )?,
+    )?;
     let copy = Button::new(tr("Copy message"));
     let done = Button::new(tr("OK"));
     class(&done.widget(), "suggested-action")?;
-    let buttons = WidgetBox::new(BoxOrientation::Horizontal, 8);
+    let buttons = WidgetBox::new(BoxOrientation::Horizontal, 12);
     buttons.pack_end(OwnedWidget::new(done.clone()), false, false, 0)?;
     buttons.pack_end(OwnedWidget::new(copy.clone()), false, false, 0)?;
     pack(&page, buttons)?;

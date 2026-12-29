@@ -272,6 +272,29 @@ fn joined_observer_reconciles_bursts_attributes_xdg_changes_pause_and_shutdown()
     assert!(worker.submit(f.source()).is_err());
 }
 #[test]
+fn built_in_icons_are_hidden_by_their_settings() {
+    use hexface::hex_desktop::icon_policy::{BUILT_IN, SHOWN};
+    use hexface::hex_desktop::shortcuts::Shortcut;
+    let kinds = [
+        Kind::Home,
+        Kind::Filesystem,
+        Kind::Shortcut(Shortcut::Documents),
+        Kind::Shortcut(Shortcut::Settings),
+        Kind::Trash,
+    ];
+    assert_eq!(kinds.each_ref().map(Kind::built_in), BUILT_IN.map(|(name, _)| Some(name)));
+    assert_eq!(Kind::File { hidden: false }.built_in(), None);
+    for (name, _) in BUILT_IN {
+        let hidden = format!("{SHOWN}{name}");
+        let known = Visibility::configured(true, |path, usual| usual && path != hidden);
+        for (kind, (other, _)) in kinds.iter().zip(BUILT_IN) {
+            let shown = known.accepts(kind, true);
+            assert_eq!(shown, other != name && other != "home", "{name} {other}");
+        }
+    }
+}
+
+#[test]
 fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule() {
     // The default desktop shows only Computer, Documents, Trash and Settings.
     let mut p = Visibility::default();

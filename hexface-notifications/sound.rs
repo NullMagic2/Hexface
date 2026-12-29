@@ -75,7 +75,7 @@ impl Audio {
             true
         });
     }
-    pub fn play(&mut self, hints: &policy::Hints) {
+    pub fn play(&mut self, hints: &notice::Hints) {
         let Some(player) = &self.player else { return };
         if hints.suppress || self.playing.len() >= 8 {
             return;

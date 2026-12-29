@@ -12,34 +12,43 @@ const ACT: &str = "org.a11y.atspi.Action";
 const PROPS: &str = "org.freedesktop.DBus.Properties";
 const REG: &str = "org.a11y.atspi.Registry";
 const EVENT: &str = "org.a11y.atspi.Event.Object";
+const MAX_NAME: usize = 128;
+const MAX_DESCRIPTION: usize = 300;
+const MAX_LABEL: usize = 80;
+
 #[derive(Clone, PartialEq)]
-struct Alert {
+pub(super) struct Alert {
     ticket: Ticket,
     name: String,
     description: String,
     actions: Vec<(String, Option<String>)>,
 }
+fn action_label(index: usize, key: &str, caption: &str) -> String {
+    match (caption, key) {
+        ("", "default") => "Open".into(),
+        ("", _) => format!("Action {}", index + 1),
+        _ => caption.chars().take(MAX_LABEL).collect(),
+    }
+}
 impl Alert {
-    fn new(n: &Notice, a: &content::Appearance) -> Self {
-        let (title, body) = a.visible(n, n.hints.icon_only);
-        let mut actions = Vec::new();
-        if n.hints.value.is_none() {
-            for (key, caption) in n.actions.iter().take_while(|a| !a.0.is_empty()) {
-                let label = a.action_label(actions.len(), key, caption);
-                actions.push((label, Some(key.clone())));
-            }
-        }
+    /// The notice as a screen reader tells it, unless it is a silent one.
+    pub fn new(live: &live::Live) -> Option<Self> {
+        let [name, description] = live.words.as_ref()?;
+        let named = live.actions.iter().enumerate();
+        let mut actions: Vec<_> = named
+            .map(|(i, (key, caption))| (action_label(i, key, caption), Some(key.clone())))
+            .collect();
         actions.push(("Dismiss".into(), None));
-        Self {
-            ticket: n.ticket,
-            name: if title.is_empty() {
-                "Notification".into()
-            } else {
-                title.chars().take(128).collect()
+        let short = |text: &str, most| text.chars().take(most).collect::<String>();
+        Some(Self {
+            ticket: live.ticket,
+            name: match name.as_str() {
+                "" => "Notification".into(),
+                name => short(name, MAX_NAME),
             },
-            description: content::sanitize(body).0.chars().take(300).collect(),
+            description: short(&content::plain_text(description), MAX_DESCRIPTION),
             actions,
-        }
+        })
     }
     fn path(&self) -> String {
         format!(
@@ -55,13 +64,7 @@ pub(super) struct Bridge {
     started: Cell<bool>,
 }
 impl Bridge {
-    pub fn update<'a>(
-        &self,
-        notices: impl Iterator<Item = &'a Notice>,
-        style: &content::Appearance,
-        send: &Sender<Command>,
-    ) {
-        let next = notices.map(|n| Alert::new(n, style)).collect::<Vec<_>>();
+    pub fn update(&self, next: Vec<Alert>, send: &Sender<Command>) {
         if next.is_empty() && !self.started.get() {
             return;
         }
@@ -191,7 +194,7 @@ impl Peer {
         if !Arc::ptr_eq(&self.old, &items) {
             let old = std::mem::replace(&mut self.old, items.clone());
             for (i, n) in old.iter().enumerate().rev() {
-                if !items.contains(n) {
+                if !items.iter().any(|item| item.ticket == n.ticket) {
                     self.event(
                         ROOT,
                         "ChildrenChanged",
@@ -202,7 +205,8 @@ impl Peer {
                 }
             }
             for (i, n) in items.iter().enumerate() {
-                if !old.contains(n) {
+                // An alert that lost its actions is not a new one.
+                if !old.iter().any(|item| item.ticket == n.ticket) {
                     self.event(
                         ROOT,
                         "ChildrenChanged",
@@ -362,7 +366,7 @@ impl Peer {
                 B::Bool(
                     send.send(match &action(*i)?.1 {
                         Some(key) => Command::Action(t, key.clone()),
-                        None => Command::Close(t, REASON_DISMISSED),
+                        None => Command::Dismiss(t),
                     })
                     .is_ok(),
                 )

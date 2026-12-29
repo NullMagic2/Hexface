@@ -18,7 +18,8 @@ case "${1:-}" in
     wayland|"") export XDG_SESSION_TYPE=wayland; set -- --start-wayland-session ;;
     *) exit 2 ;;
 esac
-export XDG_CURRENT_DESKTOP=Hexface
+# The same names as LOGIN_DESKTOPS in hexface-session/runtime.rs.
+export XDG_CURRENT_DESKTOP=Hexface:ubuntu
 export XDG_SESSION_DESKTOP=Hexface
 umask 077
 base=$(dirname "$0")

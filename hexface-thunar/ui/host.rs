@@ -1,10 +1,16 @@
 //! Per-process instance and session state. Native frontends stay on their owning thread.
 use super::*;
+use crate::clipboard::Clipboard;
 use hexface_thunar::{
     integration::{self, Options, Request},
     service::{self, Service, Start},
 };
-use std::collections::VecDeque;
+use std::{
+    collections::VecDeque,
+    task::{Context, Waker},
+};
+
+const CLIPBOARD_CHECK: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 struct Host {
@@ -16,6 +22,9 @@ struct Host {
     next: u64,
     /// Every window up to this registration has to close.
     closing: u64,
+    /// Selections given to the clipboard, and whether each is still there.
+    copied: Vec<(Clipboard, Rc<Cell<bool>>)>,
+    asked: Option<Instant>,
 }
 thread_local! {static HOST:RefCell<Host>=RefCell::new(Host::default());}
 pub(super) struct Registration(pub(super) u64);
@@ -34,6 +43,39 @@ impl Drop for Registration {
             h.borrow_mut().snapshots.remove(&self.0);
         });
     }
+}
+/// Remembers a selection. The flag turns false when another program copies something.
+pub(super) fn copied(clipboard: Clipboard, current: Rc<Cell<bool>>) {
+    HOST.with_borrow_mut(|h| h.copied.push((clipboard, current)));
+}
+/// Wayland tells that another program copied something only to those who ask for the owner.
+pub(super) fn follow_clipboard() {
+    HOST.with_borrow_mut(|h| {
+        h.copied.retain(|(_, flag)| flag.get());
+        if h.asked.is_some_and(|last| last.elapsed() < CLIPBOARD_CHECK) {
+            return;
+        }
+        h.asked = Some(Instant::now());
+        for (clipboard, _) in &h.copied {
+            let _ = clipboard
+                .request_owner()
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()));
+        }
+    });
+}
+/// Whether this process still has to answer programs that paste, although its windows are
+/// closed. It gives the file service away, so the next window gets a process of its own.
+pub(crate) fn serves_clipboard() -> bool {
+    follow_clipboard();
+    HOST.with_borrow_mut(|h| {
+        h.copied.retain(|(_, flag)| flag.get());
+        if h.copied.is_empty() || h.quit {
+            return false;
+        }
+        h.service = None;
+        true
+    })
 }
 /// Closes the windows that are open now. The file service stays.
 pub(super) fn close_all() {

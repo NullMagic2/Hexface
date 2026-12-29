@@ -70,7 +70,7 @@ fn line() -> WidgetBox {
 }
 fn label(parent: &WidgetBox, text: &str) -> Result<()> {
     let b = Label::new(text);
-    b.set_xalign(0.)?;
+    b.set_xalign(0.);
     b.set_line_wrap(true)?;
     add(parent, OwnedWidget::new(b), true)
 }
@@ -510,8 +510,8 @@ pub(super) fn open(app: &Rc<App>, saver: bool, device: Option<String>) -> Result
         dirty: Cell::new(true),
         preview: Default::default(),
     });
-    ui.view.set_min_content_width(410)?;
-    ui.view.set_min_content_height(332)?;
+    ui.view.set_min_content_width(410);
+    ui.view.set_min_content_height(332);
     ui.status.widget().set_name(Some("power-settings-status"))?;
     ui.service
         .widget()

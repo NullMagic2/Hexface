@@ -5,6 +5,7 @@
 //! to the installed SDK's zone rules, without changing process time, environment or host settings.
 
 use hexface::local_time::{CivilDate, LocaleTime};
+use hexface::panel_customization::{PanelCustomizationStore, PanelItem, PanelItemId};
 use hexface::panel_plugins::*;
 use serde_json::json;
 use std::path::PathBuf;
@@ -59,7 +60,8 @@ fn catalog_and_restore_repair_duplicate_ids_without_dropping_missing_modules() {
             .iter()
             .map(|item| item.id)
             .collect::<Vec<_>>(),
-        [1, 3, 2]
+        [5, 4, 6, 3, 2, 1],
+        "the mixer, the bell and the tray join, and the clock goes to the end"
     );
     assert!(
         registry
@@ -73,7 +75,7 @@ fn catalog_and_restore_repair_duplicate_ids_without_dropping_missing_modules() {
             .iter()
             .any(|text| text.contains("unavailable"))
     );
-    assert_eq!(registry.instances[2].settings.value(), unknown);
+    assert_eq!(registry.instances[4].settings.value(), unknown);
     assert_eq!(
         std::fs::read(&path).unwrap(),
         original,
@@ -88,7 +90,7 @@ fn catalog_and_restore_repair_duplicate_ids_without_dropping_missing_modules() {
     registry.save(&path).unwrap();
     let restored = PanelPluginRegistry::load(&path).unwrap();
     assert_eq!(restored.instances, registry.instances);
-    assert_eq!(restored.instances[2].settings.value(), unknown);
+    assert_eq!(restored.instances[4].settings.value(), unknown);
 }
 
 #[test]
@@ -97,7 +99,7 @@ fn ordered_instances_keep_identity_and_removal_survives_hotplug_and_restart() {
     let path = dir.0.join("plugins.json");
     let mut registry = PanelPluginRegistry::default();
     assert!(registry.bind_outputs(&["one".into()]).unwrap());
-    let default = registry.instances[0].id;
+    let [mixer, bell, tray, default] = [0, 1, 2, 3].map(|index| registry.instances[index].id);
     let separator = registry.add("one", "separator").unwrap();
     let clock = registry.add("one", "clock").unwrap();
     registry.move_by(clock, -1).unwrap();
@@ -107,7 +109,7 @@ fn ordered_instances_keep_identity_and_removal_survives_hotplug_and_restart() {
             .iter()
             .map(|item| item.id)
             .collect::<Vec<_>>(),
-        [default, clock, separator]
+        [mixer, bell, tray, default, clock, separator]
     );
     registry
         .configure(
@@ -181,8 +183,15 @@ fn legacy_records_migrate_once_and_rejected_changes_preserve_the_registry() {
     .unwrap();
     let mut registry = PanelPluginRegistry::load(&path).unwrap();
     registry.bind_outputs(&["one".into()]).unwrap();
-    assert_eq!(registry.instances[0].kind, "clock");
-    assert_eq!(registry.instances[1].id, 7);
+    let kinds = registry.instances.iter().map(|item| item.kind.as_str());
+    let expected = [
+        "pulseaudio",
+        "notification-plugin",
+        "systray",
+        "separator",
+        "clock",
+    ];
+    assert_eq!(kinds.collect::<Vec<_>>(), expected);
     registry.save(&path).unwrap();
     assert!(
         !PanelPluginRegistry::load(&path)
@@ -332,6 +341,113 @@ fn invalid_clock_preferences_and_timezone_paths_are_rejected() {
         .validate()
         .is_ok()
     );
+}
+
+#[test]
+fn older_panels_gain_a_mixer_a_bell_and_a_tray_before_the_clock_and_may_lose_them_again() {
+    let dir = Directory::new();
+    let path = dir.0.join("plugins.json");
+    let clock = PluginSettings::Clock(ClockSettings::default()).value();
+    let old = json!({"version":3,"next_id":5,"initialized_outputs":["one","two"],"items":[
+        {"id":1,"output":"one","kind":"clock","settings":clock},
+        {"id":2,"output":"two","kind":"notification-plugin","settings":{}},
+        {"id":4,"output":"one","kind":"separator",
+            "settings":PluginSettings::Separator(SeparatorSettings::default()).value()}
+    ]});
+    std::fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
+    let mut registry = PanelPluginRegistry::load(&path).unwrap();
+    let ids = |registry: &PanelPluginRegistry| -> Vec<u64> {
+        registry.instances.iter().map(|item| item.id).collect()
+    };
+    let kinds = |output: &str| -> Vec<_> {
+        let items = registry.instances.iter();
+        let items = items.filter(|item| item.output == output);
+        items.map(|item| item.kind.as_str()).collect()
+    };
+    let one = [
+        "pulseaudio",
+        "notification-plugin",
+        "systray",
+        "separator",
+        "clock",
+    ];
+    assert_eq!(kinds("one"), one);
+    let two = ["notification-plugin", "systray", "pulseaudio"];
+    assert_eq!(kinds("two"), two);
+    assert_eq!(
+        ids(&PanelPluginRegistry::load(&path).unwrap()),
+        ids(&registry)
+    );
+    for added in ids(&registry) {
+        if ![1, 2, 4].contains(&added) {
+            registry.remove(added).unwrap();
+        }
+    }
+    registry.save(&path).unwrap();
+    let mut left = ids(&PanelPluginRegistry::load(&path).unwrap());
+    left.sort();
+    assert_eq!(left, [1, 2, 4]);
+}
+
+/// The order of modules 1, 2, … of these kinds after a record of version 4 was read, beside a
+/// layout with these items.
+fn arranged(kinds: &[&str], layout: &[&str]) -> Vec<u64> {
+    let dir = Directory::new();
+    let path = dir.0.join("panel.extensions.json");
+    let items: Vec<_> = (1..)
+        .zip(kinds)
+        .map(|(id, kind)| {
+            let settings = match *kind {
+                "clock" => PluginSettings::Clock(ClockSettings::default()).value(),
+                _ => json!({}),
+            };
+            json!({"id":id,"output":"one","kind":kind,"settings":settings})
+        })
+        .collect();
+    let record = json!({"version":4,"next_id":9,"initialized_outputs":["one"],"items":items});
+    std::fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+    if !layout.is_empty() {
+        let mut store = PanelCustomizationStore::default();
+        let panel = store.panels.entry("one".into()).or_default();
+        panel.items = layout
+            .iter()
+            .map(|key| PanelItem {
+                id: PanelItemId::parse(key).unwrap(),
+                enabled: true,
+                packing: Default::default(),
+            })
+            .collect();
+        let path = PanelCustomizationStore::path_for(&dir.0.join("panel.json"));
+        store.save(&path).unwrap();
+    }
+    let ids = |registry: &PanelPluginRegistry| -> Vec<u64> {
+        registry.instances.iter().map(|item| item.id).collect()
+    };
+    let first = PanelPluginRegistry::load(&path).unwrap();
+    first.save(&path).unwrap();
+    let again = PanelPluginRegistry::load(&path).unwrap();
+    assert_eq!(ids(&first), ids(&again), "the step happens once");
+    // The tray joins as well, and has another test.
+    let known = |id: &u64| *id <= kinds.len() as u64;
+    ids(&again).into_iter().filter(known).collect()
+}
+
+#[test]
+fn the_clock_goes_to_the_end_unless_its_place_was_chosen_by_hand() {
+    let default = ["clock", "pulseaudio", "notification-plugin"];
+    let tasks = "builtin:tasklist";
+    let power = "builtin:power-manager-plugin";
+    assert_eq!(arranged(&default, &[]), [2, 3, 1]);
+    let layout = [tasks, "plugin:1", "plugin:2", "plugin:3", power];
+    assert_eq!(arranged(&default, &layout), [2, 3, 1]);
+    assert_eq!(arranged(&["clock", "notification-plugin"], &[]), [2, 1]);
+    // The speaker and the bell were removed by hand, and stay away.
+    assert_eq!(arranged(&["clock"], &[]), [1]);
+    // The clock stands between the others, or before the window buttons.
+    let moved = ["pulseaudio", "clock", "notification-plugin"];
+    assert_eq!(arranged(&moved, &[]), [1, 2, 3]);
+    let layout = ["plugin:1", tasks, "plugin:2", "plugin:3", power];
+    assert_eq!(arranged(&default, &layout), [1, 2, 3]);
 }
 
 #[test]

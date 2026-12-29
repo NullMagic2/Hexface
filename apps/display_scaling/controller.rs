@@ -476,6 +476,7 @@ fn run_settings(
         .display_manager()
         .get_default_display()
         .ok_or("no native display")?;
+    hex_toolkit::display_end::follow(&display);
     let dialog = settings::ScalingSettings::new(
         &runtime,
         &display,

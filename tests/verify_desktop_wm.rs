@@ -2875,7 +2875,7 @@ fn native_hextk_client_keeps_wm_snap_geometry_and_scaled_size_hints() {
         events: hex_toolkit::EventRuntime::new(session.context.clone()),
     }));
     let window = hex_toolkit::Window::with_environment(&environment).unwrap();
-    window.set_default_size(192, 128).unwrap();
+    window.set_default_size(192, 128);
     window.widget().show().unwrap();
     settle_toolkit(&session);
     let native = window.widget().get_window().unwrap();

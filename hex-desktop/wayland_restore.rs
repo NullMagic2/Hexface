@@ -77,7 +77,7 @@ impl Clients {
                 .arg(arg)
                 .env("WAYLAND_DISPLAY", &display.socket)
                 .env("XDG_SESSION_TYPE", "wayland")
-                .env("XDG_CURRENT_DESKTOP", "Hexface")
+                .env("XDG_CURRENT_DESKTOP", crate::session_manager::LOGIN_DESKTOPS)
                 .env_remove("DISPLAY")
                 .env_remove("XAUTHORITY")
                 .env_remove("WAYLAND_SOCKET")

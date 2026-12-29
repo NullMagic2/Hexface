@@ -1,6 +1,7 @@
 //! Bounded XDG template discovery, native filename prompts and create-only publication.
 //! Source behavior is application policy over public installed HexTk widgets/file APIs.
 use super::{dnd, icon_metadata::Stamp};
+use crate::session_host::thunar::translated;
 use std::{
     collections::BTreeSet,
     fs::{self, DirBuilder, File, OpenOptions},
@@ -47,8 +48,7 @@ impl Source {
         if !self.home.is_absolute() || !self.config.is_absolute() {
             return Err(bad("Template discovery requires absolute HOME/config"));
         }
-        let path =
-            hexface_core::utils::user_dirs::user_dir(&self.home, &self.config, "TEMPLATES")?;
+        let path = hexface_core::utils::user_dirs::user_dir(&self.home, &self.config, "TEMPLATES")?;
         Ok((path != self.home).then_some(path))
     }
 }
@@ -254,8 +254,8 @@ impl Kind {
     }
     pub fn default_name(&self) -> io::Result<String> {
         Ok(match self {
-            Self::Folder => "New Folder".into(),
-            Self::Empty => "New Empty File".into(),
+            Self::Folder => translated("New Folder").into(),
+            Self::Empty => translated("New Empty File").into(),
             Self::Template(t) => t
                 .path
                 .file_name()
@@ -265,6 +265,34 @@ impl Kind {
         })
     }
 }
+const FOLDER: &str = "folder";
+const EMPTY: &str = "empty";
+
+/// A desktop without windows of its own leaves the question and the work to a session process.
+pub fn start(kind: &Kind, directory: &Path) -> io::Result<()> {
+    let mut command = super::shortcuts::session_command()?;
+    command
+        .arg("--create-item")
+        .arg(hexface_thunar::uri(directory)?);
+    match kind {
+        Kind::Folder => command.arg(FOLDER),
+        Kind::Empty => command.arg(EMPTY),
+        Kind::Template(template) => command.arg(hexface_thunar::uri(&template.path)?),
+    };
+    super::shortcuts::run(command, "item creation".into())
+}
+
+/// Reads the directory and the kind that the session process was started with.
+pub fn arguments(directory: &str, kind: &str) -> io::Result<(PathBuf, Kind)> {
+    let path = |uri: &str| hexface_thunar::local_path(Path::new("/"), uri.as_ref());
+    let kind = match kind {
+        FOLDER => Kind::Folder,
+        EMPTY => Kind::Empty,
+        template => Kind::Template(Template::capture(path(template)?)?),
+    };
+    Ok((path(directory)?, kind))
+}
+
 pub fn validate_name(name: &str) -> io::Result<&str> {
     dnd::basename(name)?;
     if name.trim().is_empty() {
@@ -597,28 +625,34 @@ pub struct Prompt {
 impl Prompt {
     pub fn new(
         runtime: &crate::application::ApplicationRuntime,
-        parent: &crate::Window,
+        parent: Option<&crate::Window>,
         kind: &Kind,
         prefill: &str,
+        answer: impl Fn(&str) + 'static,
     ) -> super::Result<Self> {
         use crate::{
             Label, OwnedWidget,
             dialog::{DialogWindow, ResponseId},
+            session_host::window_kit,
+            settings_access,
         };
         let dialog = DialogWindow::with_environment(
-            Some(kind.title()),
+            Some(translated(kind.title())),
             false,
             &runtime.window_environment(),
         )?;
-        dialog.window().set_transient_for(Some(parent))?;
-        dialog.window().set_modal(true)?;
-        dialog.window().set_default_size(460, 160)?;
+        dialog.window().set_transient_for(parent)?;
+        window_kit::question(&dialog)?;
         let content = dialog.get_content_area();
-        dialog.window().set_destroy_with_parent(true);
-        let label = Label::new("Enter the name:");
+        dialog.window().set_destroy_with_parent(parent.is_some());
+        let label = Label::new(translated("Name"));
+        label.set_xalign(0.);
+        window_kit::class(&label.widget(), "hexface-dialog-title")?;
         content.pack_start(OwnedWidget::new(label.clone()), false, true, 6)?;
-        let cancel = dialog.add_button("Cancel", ResponseId::CANCEL)?;
-        let accept = dialog.add_button("Create", ResponseId::ACCEPT)?;
+        let cancel =
+            window_kit::dialog_button(&dialog, translated("Cancel"), ResponseId::CANCEL, false)?;
+        let accept =
+            window_kit::dialog_button(&dialog, translated("Create"), ResponseId::ACCEPT, true)?;
         let input = hexface_core::ui::filename::FilenameInput::with_policy(
             &runtime.main_loop(),
             &label,
@@ -640,6 +674,7 @@ impl Prompt {
             .set_name(Some("File or folder name"));
         content.pack_start(OwnedWidget::new(entry.clone()), false, true, 6)?;
         let error = input.hint().clone();
+        error.set_xalign(0.);
         content.pack_start(OwnedWidget::new(error.clone()), false, true, 6)?;
         dialog.set_default_response(ResponseId::ACCEPT)?;
         let answers = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
@@ -652,7 +687,10 @@ impl Prompt {
                     .map_err(bad)
                     .and_then(|text| validate_name(&text).map(str::to_owned))
                 {
-                    Ok(name) => queue.borrow_mut().push(Some(name)),
+                    Ok(name) => {
+                        answer(&name);
+                        queue.borrow_mut().push(Some(name));
+                    }
                     Err(e) => {
                         let _ = error.set_text(&e.to_string());
                         return;
@@ -663,10 +701,12 @@ impl Prompt {
             }
             dialog.window().widget().destroy();
         });
-        dialog.window().widget().show_all()?;
+        let window = dialog.window();
+        settings_access::prepare_controls(&window)?;
         if let Some(display) = runtime.display_manager().get_default_display() {
-            super::accessibility::dialog(runtime, &display, &dialog.window())?;
+            settings_access::install(&runtime.main_loop(), &window, &display, &runtime.context())?;
         }
+        dialog.window().widget().show_all()?;
         entry.widget().grab_focus()?;
         let selected = prefill
             .rfind('.')
@@ -682,6 +722,9 @@ impl Prompt {
                 (ResponseId::ACCEPT.value(), accept),
             ],
         })
+    }
+    pub fn window(&self) -> crate::Window {
+        self.dialog.window()
     }
     pub fn poll(&self) -> Option<Option<String>> {
         let mut q = self.answers.borrow_mut();

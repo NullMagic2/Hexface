@@ -5,29 +5,21 @@
 //! installed X.Org Composite0.4, Damage1.1, Render0.11, XFixes5, Shape1.1 and Present1 headers.
 //! Connection teardown is the failure transaction: it releases selections, redirection and IDs.
 use super::*;
-use crate::native_wire::{NativeWire, Reply, WireRequestError, put16, put32, u16_at, u32_at};
+use crate::native_wire::{
+    CHANGE_PROPERTY, CREATE_WINDOW, DELETE_PROPERTY, GET_FOCUS, GET_GEOMETRY, GET_PROPERTY,
+    GET_SELECTION, GRAB_SERVER, INTERN_ATOM, NativeWire, QUERY_EXTENSION, Reply, SET_SELECTION,
+    UNGRAB_SERVER, WireRequestError, put16, put32, u16_at, u32_at,
+};
 use crate::x11::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod corner;
 mod shadow;
 
-const QUERY_EXTENSION: u8 = 98;
-const GET_FOCUS: u8 = 43;
 const QUERY_TREE: u8 = 15;
-const GET_GEOMETRY: u8 = 14;
 const GET_ATTRIBUTES: u8 = 3;
 const CHANGE_ATTRIBUTES: u8 = 2;
-const CREATE_WINDOW: u8 = 1;
-const INTERN_ATOM: u8 = 16;
-const GET_PROPERTY: u8 = 20;
-const CHANGE_PROPERTY: u8 = 18;
-const DELETE_PROPERTY: u8 = 19;
-const GET_SELECTION: u8 = 23;
-const SET_SELECTION: u8 = 22;
 const SEND_EVENT: u8 = 25;
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
 const CREATE_PIXMAP: u8 = 53;
 const FREE_PIXMAP: u8 = 54;
 const GRAB_BUTTON: u8 = 28;

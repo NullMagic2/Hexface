@@ -112,7 +112,10 @@ impl Host {
                 self.dirty = true;
             }
             Action::Debug(enabled) => self.debug = enabled,
-            Action::Arrange => return Err("Native arrangement persistence is unavailable".into()),
+            Action::Arrange => {
+                self.interaction.arrange(&self.client)?;
+                self.dirty = true;
+            }
         }
         Ok(())
     }
@@ -274,14 +277,18 @@ impl Host {
             .retain(|_, ticket| self.client.is_current(ticket));
         self.pending.retain(|id| self.tickets.contains_key(id));
         self.wallpapers.retain(|id, _| self.tickets.contains_key(id));
-        if self.interaction.reload_requested {
-            self.interaction.reload_requested = false;
-            self.reload()?;
-        }
-        if self.interaction.placed && !self.policy.manual_positions {
-            self.policy.manual_positions = true;
+        // An icon was placed by hand, or the user chose it in the menu.
+        let manual = self.interaction.manual_positions();
+        if manual != self.policy.manual_positions {
+            self.policy.manual_positions = manual;
             self.policy
                 .save(&super::policy::Policy::path_for(&self.config))?;
+            self.dirty = true;
+        }
+        if let Some(action) = self.interaction.requested.take()
+            && let Err(error) = self.execute(action)
+        {
+            self.interaction.error = Some(error.to_string());
         }
         if self.dirty {
             self.pending.extend(self.tickets.keys().copied());
@@ -385,12 +392,6 @@ impl Drop for Host {
 pub(super) fn validate(options: &Options) -> Result<()> {
     if options.display.is_some() {
         return Err("Native Wayland does not accept an X11 --display override".into());
-    }
-    if options
-        .action
-        .is_some_and(|action| matches!(action, Action::Arrange))
-    {
-        return Err("Native arrangement persistence is unavailable".into());
     }
     Ok(())
 }

@@ -188,7 +188,7 @@ fn legacy_native_saves_back_up_exact_input_and_refuse_unknown_schema_overwrite()
     let g = PanelPluginRegistry::load(&gpath).unwrap();
     g.save(&gpath).unwrap();
     assert_eq!(
-        std::fs::read(f.0.join("scales.extensions.json.pre-v3-0.bak")).unwrap(),
+        std::fs::read(f.0.join("scales.extensions.json.pre-v5-0.bak")).unwrap(),
         gold
     );
     std::fs::write(&path, br#"{"version":99}"#).unwrap();

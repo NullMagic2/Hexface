@@ -32,17 +32,20 @@ GTK on X11 uses an integer window scale and the remaining fraction for font DPI.
 Mixed densities retain the configured global GTK scale. Dedicated Wayland logins
 apply saved connector scales through Sway. Joined sessions follow their compositor.
 
-Click the centered hexagon. Drag the category strip or turn the wheel over it to move one category per notch.
+Click the hexagon. The menu opens centered on it, wherever the panel is, and typing searches at once. Drag the category strip or turn the wheel over it to move one category per notch.
 While the strip has keyboard focus, the wheel also changes categories over the app grid.
 Left and Right switch categories, Home and End jump to the first and last, and Down
 moves into the grid. Use the arrows to move, Page Up and Page Down to switch pages,
-and Enter to launch. Press **/** to search all categories. Escape clears a search
+and Enter to launch. Press **/** to return to the search. Escape clears a search
 or closes the menu.
 
 Right-click an app to pin or unpin it. The gear next to search opens the Berry,
 Violet and Frost accents and the opacity and blur controls. Click **Done** to save.
 The glass effect samples the Verano wallpaper and works without a compositor.
 Explicit custom menus and displays too small for the grid use the classic menu.
+
+Click a window's button in the panel to show or minimize it. Right-click it for
+Activate, Minimize, Maximize / restore and Close.
 
 The Start power button and `hextk-desktop-session --logout-dialog`
 open the same session panel. Press **Escape** or click **×** to dismiss it.
@@ -51,7 +54,7 @@ open the same session panel. Press **Escape** or click **×** to dismiss it.
 
 On X11, press **Super+Tab** or right-click a wallpaper miniature. Click a window to focus it, or drag its preview onto another desktop. Use **New desktop** and the × on a desktop to manage one to three desktops. **Escape** closes Task View.
 
-Right-click the single-square Show Desktop button to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. To hide the whole taskbar, click the chevron near the clock. Move the pointer to the screen edge to bring it back.
+Right-click the single-square Show Desktop button to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. Windows of one app share a button in the taskbar: click it to choose one from a list with a small picture of each, or right-click it for their actions. Turn off **Show pictures of the windows in a group** in the taskbar's settings for a plain list, or **Group windows by application** for one button per window. To hide the whole taskbar, click the six dots near the clock. Drag them to move the taskbar. Move the pointer to the screen edge to bring it back.
 
 ## Install the preview
 
@@ -72,11 +75,10 @@ for just the location field.
 
 ## Build
 
-All Hexface components link statically to a prebuilt amd64 HexTk archive. Hexface 0.5.0-30 needs
-**HexTk 0.6.0-39** and its Wayland add-on **0.6.0-3**, both with the patches in [`patches/`](patches/README.md)
-applied. An SDK without them is not enough. The release's source archive contains the patched sources and a
-script that turns them into the two SDK packages. See the
-[build guide](hexface-thunar/packaging/README.md#build-from-source).
+All Hexface components link statically to a prebuilt amd64 HexTk archive. Hexface 0.8.5 builds
+directly against the installed **HexTk 0.8.5** (`libhextk-dev`) SDK and the in-repository
+[`hextk-wayland`](hextk-wayland/) crate — no toolkit patches or separate Wayland SDK package are
+required. See the [build guide](hexface-thunar/packaging/README.md#build-from-source).
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
 in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)
@@ -121,18 +123,17 @@ gestures and keys.
 X11 programs in the Wayland login draw at the screen's full resolution and take
 their size from the desktop's scale. The desktop enlarges the windows of programs
 that ignore that scale, such as xterm or those run by Wine, so they look softer.
-A window that fills the screen, such as a game, keeps every pixel.
+Steam and other programs with a built-in browser engine follow the scale themselves.
+A window that fills the screen, such as a game, keeps every pixel. Programs that
+draw no frame of their own, such as VLC, get the one that the X11 login gives them.
 
 Run `./target/system/debug/hexface-display` to list X11 connectors and their
 scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
 clear the live override. The `--apply FILE` option reads saved preferences.
 
-The [Wayland add-on](hextk-wayland/) has its own source workspace.
-Hexface builds against the separate system package
-`libhextk-wayland-dev 0.6.0-3`, patched as described above. The copy in this repository is older.
-Install the package alongside the matching 0.6.0 base package before running
-`./build.sh`. Its independent workspace keeps the X11 build
-usable on machines with only the base SDK. On a Wayland session, run
+The [Wayland add-on](hextk-wayland/) is maintained directly in this repository and builds
+against the installed `libhextk-dev 0.8.5` SDK when running `./build.sh`. Its independent
+workspace keeps the X11 build usable with `./build.sh --x11-only`. On a Wayland session, run
 
 ```sh
 CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --wayland
@@ -225,7 +226,7 @@ currently requires X11.
 
 ### Keyboard layouts
 
-The taskbar shows a layout switcher beside the clock when two or more layouts
+The taskbar shows a layout switcher beside the speaker when two or more layouts
 are configured: the active layout's flag and code, such as PT-BR, from the
 codes and flags the Keyway package installs. Click it for Keyway's menu: the
 layouts by name, the on-screen keyboard, the language and Keyway's settings.
@@ -261,15 +262,16 @@ offers screenshots and screen sharing in both sessions.
 
 ### Keyboard navigation
 
-**Alt+Tab** switches windows, including separate windows of the same app.
-**Alt+Shift+Tab** goes backward. In the X11 demo, tap to return to the last
-window or hold **Alt** and press **Tab** repeatedly to preview a choice.
-Release **Alt** to switch or press **Esc** to cancel. If the host desktop
-takes the shortcut, start the demo with `--xephyr`, focus its window and press **Ctrl+Shift** to
-capture input. Press **Ctrl+Shift** again to release it.
+**Alt+Tab** goes back to the window used before. While Alt stays down, a card shows the open
+windows grouped by application, with a preview of each. Tab and Shift+Tab go to the next and
+previous application, Left and Right to its other windows, and Up and Down also change the
+application. Releasing Alt, Return or a click on a preview switches; Escape or a click outside
+the card cancels. Minimized windows come last and are restored when chosen.
 
-The dedicated Wayland session switches immediately through the open windows
-in creation order on the focused workspace. When joining an existing
+If the host desktop takes the shortcut, start the X11 demo with `--xephyr`, focus its window
+and press **Ctrl+Shift** to capture input. Press **Ctrl+Shift** again to release it.
+
+When joining an existing
 Wayland session, Hexface leaves its compositor's shortcuts in place.
 
 In the X11 demo, press **Super+D** to show the desktop and **Super+T** to
@@ -359,7 +361,8 @@ These views cover session preferences, saved sessions, application autostart, an
 | [`hexface-thunar/`](hexface-thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](milestones/hexface-thunar-milestones.html). |
 | [`hexface-platform/`](hexface-platform/README.md) | Inspect display capabilities and additional panel plugins. Follow the [U08 milestones](milestones/hexface-platform-milestones.html). |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
-| [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
+| [`hexface-notifications/`](hexface-notifications/README.md) | The notifications in the panel's bell, their history and settings, on X11 and Wayland |
+| [`hexface-mixer/`](hexface-mixer/README.md) | Volumes of the output, each playing program and the system sounds, opened from the panel |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |

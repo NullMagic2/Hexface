@@ -16,15 +16,15 @@ ROOT = HERE.parents[1]
 VERSION = tomllib.loads((HERE.parent / "Cargo.toml").read_text())["package"]["version"]
 sys.path.insert(0, str(ROOT / "tools"))
 from build_bundle import HOST, SEPARATE, dependencies as bundle_inputs, digest, verify
-from build_hexface import VENDOR, metadata, sdk_inputs, sdk_receipt, verify_static_hextk
+from build_hexface import SDK_MANIFEST, VENDOR, metadata, sdk_inputs, sdk_receipt, verify_static_hextk
 from stage_hexface_login import stage, validate_entry
 
 THUNAR = "hexface-thunar"
 TARGETS = {
-    "ubuntu24.04": "libxml2.so.2",
-    "ubuntu26.04": "libxml2.so.16",
-    "mint22": "libxml2.so.2",
-    "debian13": "libxml2.so.2",
+    "ubuntu24.04": None,
+    "ubuntu26.04": None,
+    "mint22": None,
+    "debian13": None,
 }
 LIBRARIES = {
     "libc.so.6": "libc6 (>= 2.39)",
@@ -40,8 +40,6 @@ LIBRARIES = {
     "libgio-2.0.so.0": "libglib2.0-0t64",
     "libglib-2.0.so.0": "libglib2.0-0t64",
     "libgobject-2.0.so.0": "libglib2.0-0t64",
-    "libxml2.so.16": "libxml2-16",
-    "libxml2.so.2": "libxml2",
     "libgcc_s.so.1": "libgcc-s1",
 }
 
@@ -60,20 +58,24 @@ def dependencies(program, target):
     names = set(re.findall(r"Shared library: \[([^]]+)\]", elf))
     if names - LIBRARIES.keys():
         raise SystemExit(f"Unmapped library dependencies: {names - LIBRARIES.keys()}")
-    if names & set(TARGETS.values()) != {TARGETS[target]}:
-        raise SystemExit(f"Build on a system with {TARGETS[target]} for {target}")
+    required = TARGETS[target]
+    if required and required not in names:
+        raise SystemExit(f"Build on a system with {required} for {target}")
     return sorted({LIBRARIES[name] for name in names} | {"dbus-session-bus", "libglib2.0-bin"})
 
 
 def notices(dest):
-    # The prebuilt adapter has no Cargo dependencies. Its source package
+    # The prebuilt adapter has no Cargo dependencies. Its vendor tree
     # supplies a separate lockfile and the original license notices.
     sources = {(p["name"], p["version"]): Path(p["manifest_path"]).parent
                for p in metadata(True)["packages"]
                if p["source"] or p["name"] == "hextk-wayland"}
-    sdk_lock = VENDOR / "hex-toolkit-0.6.0" / "Cargo.lock"
+    sdk_version = tomllib.loads(SDK_MANIFEST.read_text())["package"]["version"]
+    sdk_lock = VENDOR / f"hex-toolkit-{sdk_version}" / "Cargo.lock"
     for p in tomllib.loads(sdk_lock.read_text())["package"]:
-        sources[p["name"], p["version"]] = VENDOR / (p["name"] + "-" + p["version"])
+        candidate = VENDOR / (p["name"] + "-" + p["version"])
+        if (candidate / "Cargo.toml").is_file():
+            sources[p["name"], p["version"]] = candidate
     for (name, version), source in sorted(sources.items()):
         package = tomllib.loads((source / "Cargo.toml").read_text())["package"]
         crate = name + "-" + version
@@ -82,13 +84,13 @@ def notices(dest):
         for item in source.iterdir():
             if item.is_file() and item.name.lower().startswith(("license", "copying", "notice", "copyright")):
                 shutil.copyfile(item, folder / item.name)
-        if package["name"] == "hex-toolkit":
+        if package["name"] == "hex-toolkit" and (source / "reference").is_dir():
             shutil.copytree(source / "reference", folder / "reference")
         if not any(folder.iterdir()):
             if "Apache-2.0" in package.get("license", "").split(" OR "):
                 license_file = "/usr/share/common-licenses/Apache-2.0"
             elif package["name"] == "hextk-wayland":
-                license_file = "/usr/share/doc/libhextk-wayland-dev/copyright"
+                license_file = ROOT / "hextk-wayland/COPYING"
             else:
                 raise SystemExit(f"Missing notices for {crate}")
             shutil.copyfile(license_file, folder / "LICENSE")
@@ -117,7 +119,7 @@ def main():
         if not args.desktop:
             verify(directory, receipt)
     name = "hexface" if args.desktop else THUNAR
-    version = VERSION + ("-30." if args.desktop else "-3.") + args.target
+    version = VERSION + "-1." + args.target
     run = []
     if args.runtime:
         lib = args.runtime.resolve(strict=True)
@@ -179,7 +181,7 @@ Source https://github.com/NullMagic2/Hexface
 The file manager source is GPL-2.0-or-later. The combined executable is
 distributed under GPL version 3. See /usr/share/common-licenses/GPL-3.
 See COPYING.LGPL-2 for the toolkit license and licenses/ for third-party
-notices. The release includes corresponding source and build instructions.
+notices. Source and build instructions are available at the homepage above.
 """)
         control = tree / "DEBIAN/control"
         control.parent.mkdir()

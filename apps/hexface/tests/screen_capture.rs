@@ -85,7 +85,7 @@ fn a_live_display_gives_pictures_and_a_stream() {
             .collect();
         file.write_all(&rgb).unwrap();
     }
-    let stream = Stream::open(&outputs[0].name, true, 60).unwrap();
+    let stream = Stream::open(&outputs[0].name, true, 60, false).unwrap();
     assert_eq!(stream.size, outputs[0].pixels);
     std::fs::write(folder.join("node"), stream.node.to_string()).unwrap();
     std::thread::sleep(Duration::from_secs(LIVE_SECONDS));

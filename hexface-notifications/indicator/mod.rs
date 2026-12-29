@@ -1,16 +1,31 @@
-//! Native panel instance. Weak callbacks cannot outlive their indicator.
+//! The bell of a panel. Weak callbacks cannot outlive their indicator. The panel refreshes the
+//! bell when its client has news. While the popup is open, a timer does so more often.
 use super::*;
+use center::Center;
 use client::{Client, Command, Event, Options, Page, State};
+use crate::session_host::{
+    shell::start_menu::PanelAnchor,
+    window_kit::POPUP_POLL_MS,
+};
 use hex_toolkit::{
     ScaleFactor,
     panel_plugins::PluginSettings,
     widget::{WidgetEventKind, WidgetStateFlags},
+    widget_layout::WidgetLayoutAxis,
 };
+use std::{
+    rc::Weak,
+    time::{Duration, Instant},
+};
+mod center;
 pub(in crate::session_host) mod client;
 mod controls;
 pub(in crate::session_host) mod images;
 #[path = "../recent.rs"]
 pub(in crate::session_host) mod recent;
+#[path = "../rules.rs"]
+mod rules;
+mod text;
 
 pub fn launch_notification_settings() -> Result<()> {
     let mut direct = std::process::Command::new(std::env::current_exe()?);
@@ -35,21 +50,18 @@ pub fn launch_notification_settings() -> Result<()> {
     Err("No notification settings application is installed".into())
 }
 
-struct Popup {
-    menu: Menu,
-    quiet: MenuItem,
-    owner: Option<String>,
-    count: usize,
-    more: bool,
-    acknowledge: Option<Command>,
-}
+const EVENTS: usize = 32;
+/// How long new notifications stay beside the bell, unless the pointer is over them.
+const NEWS_TIME: Duration = Duration::from_secs(6);
+const MOST_NEWS: usize = 3;
+
 #[derive(Clone, Copy, PartialEq)]
 struct Paint {
     scale: ScaleFactor,
     edge: u32,
     theme: u64,
     quiet: bool,
-    unread: Option<bool>,
+    unread: Option<usize>,
 }
 pub(super) struct Indicator {
     pub button: Button,
@@ -57,19 +69,23 @@ pub(super) struct Indicator {
     client: Client,
     state: RefCell<State>,
     painted: Cell<Option<Paint>>,
-    popup: RefCell<Option<Popup>>,
+    center: RefCell<Option<Rc<Center>>>,
+    /// The popup with new notifications, and when it closes.
+    news: RefCell<Option<(Rc<Center>, Instant)>>,
+    /// New notifications that it does not show yet.
+    arrived: RefCell<Option<Page>>,
+    /// The page that arrived for the popup.
+    page: RefCell<Option<Option<Page>>>,
     serial: Cell<u64>,
     pending: Cell<bool>,
-    capacity: Cell<usize>,
-    cursor: RefCell<(String, usize)>,
     dialogs: RefCell<Vec<Window>>,
 }
 impl Drop for Indicator {
     fn drop(&mut self) {
-        if let Some(p) = self.popup.get_mut().take() {
-            let _ = p.menu.popdown();
-            p.menu.widget().destroy();
+        if let Some(center) = self.center.get_mut().take() {
+            center.close();
         }
+        self.close_news();
         for w in self.dialogs.get_mut().drain(..) {
             w.widget().destroy();
         }
@@ -78,12 +94,12 @@ impl Drop for Indicator {
 impl Indicator {
     pub fn new(app: &Rc<App>, id: u64) -> Result<Rc<Self>> {
         let button = Button::new("");
-        button
-            .widget()
-            .set_name(Some(&format!("plugin-notification-{id}")))?;
-        button.widget().set_can_focus(true)?;
-        button
-            .widget()
+        let widget = button.widget();
+        widget.set_focus_on_click(false)?;
+        widget.set_name(Some(&format!("plugin-notification-{id}")))?;
+        window_kit::class(&widget, "notification-bell")?;
+        widget.set_can_focus(true)?;
+        widget
             .get_accessible()?
             .set_role(hex_toolkit::accessibility::AccessibleRole::PUSH_BUTTON);
         let this = Rc::new(Self {
@@ -92,17 +108,22 @@ impl Indicator {
             client: Client::start()?,
             state: Default::default(),
             painted: Cell::new(None),
-            popup: Default::default(),
+            center: Default::default(),
+            news: Default::default(),
+            arrived: Default::default(),
+            page: Default::default(),
             serial: Cell::new(0),
             pending: Cell::new(false),
-            capacity: Cell::new(6),
-            cursor: Default::default(),
             dialogs: Default::default(),
         });
         let (weak, host) = (Rc::downgrade(&this), Rc::downgrade(app));
         this.button.connect_clicked(move |_| {
             if let (Some(this), Some(app)) = (weak.upgrade(), host.upgrade()) {
-                app.report(this.open(&app, String::new(), 0));
+                if this.is_open() {
+                    this.close(&app);
+                } else {
+                    app.report(this.open(&app));
+                }
             }
         })?;
         let (weak, host) = (Rc::downgrade(&this), Rc::downgrade(app));
@@ -123,293 +144,242 @@ impl Indicator {
     fn send(&self, app: &App, cmd: Command) -> Result<()> {
         if !self.button.widget().is_destroyed()
             && app.menu_current(self.id, &PluginSettings::Notifications)?
+            && !self.client.send(cmd)
         {
-            if !self.client.send(cmd) {
-                return Err("Notification request queue unavailable".into());
-            }
+            return Err("Notification request queue unavailable".into());
         }
         Ok(())
     }
     pub fn is_open(&self) -> bool {
-        self.pending.get()
-            || self
-                .popup
-                .borrow()
-                .as_ref()
-                .is_some_and(|p| p.menu.widget().get_mapped())
+        self.pending.get() || self.center.borrow().is_some()
     }
-    fn close(&self) {
+    /// Whether the client has news for the bell or its popup.
+    pub fn stirred(&self) -> bool {
+        self.client.stirred()
+    }
+    pub(super) fn close(&self, app: &App) {
         self.pending.set(false);
         self.serial.set(self.serial.get().wrapping_add(1));
-        let old = self.popup.borrow_mut().take();
-        if let Some(p) = old {
-            let _ = p.menu.popdown();
-            p.menu.widget().destroy();
+        self.page.take();
+        let center = self.center.take();
+        if let Some(center) = center {
+            center.close();
+            // Until now the dots and the badge showed what was new.
+            let unread = self.state.borrow().unread.is_some_and(|unread| unread > 0);
+            if let Some(command) = center.seen().filter(|_| unread) {
+                app.report(self.send(app, command));
+            }
         }
-        let _ = self
-            .button
-            .widget()
-            .unset_state_flags(WidgetStateFlags::CHECKED);
+        let widget = self.button.widget();
+        let _ = widget.unset_state_flags(WidgetStateFlags::CHECKED);
     }
-    fn open(&self, app: &App, cursor: String, shown: usize) -> Result<()> {
-        self.close();
-        if !self.button.widget().get_mapped() {
+    fn open(self: &Rc<Self>, app: &Rc<App>) -> Result<()> {
+        if !self.button.widget().get_mapped()
+            || !app.menu_current(self.id, &PluginSettings::Notifications)?
+        {
             return Ok(());
         }
-        if !app.menu_current(self.id, &PluginSettings::Notifications)? {
-            return Ok(());
-        }
-        self.cursor.replace((cursor.clone(), shown));
-        if !self.client.send(Command::Page(
-            self.serial.get(),
-            cursor,
-            shown,
-            self.capacity.get(),
-        )) {
+        if !self.client.send(Command::Load(self.serial.get())) {
             return Err("Notification log busy".into());
         }
         self.pending.set(true);
+        self.close_news();
         self.button
             .widget()
             .set_state_flags(WidgetStateFlags::CHECKED, false)?;
+        let (weak, host) = (Rc::downgrade(self), Rc::downgrade(app));
+        app.session_application
+            .main_loop()
+            .timeout_add(POPUP_POLL_MS, move || {
+                let (Some(this), Some(app)) = (weak.upgrade(), host.upgrade()) else {
+                    return false;
+                };
+                let result = this.tick(&app);
+                if result.is_err() {
+                    this.close(&app);
+                }
+                app.report(result);
+                this.is_open()
+            })?;
         Ok(())
     }
-    fn refresh(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        scale: ScaleFactor,
-        edge: u32,
-        height: i64,
-    ) -> Result<()> {
-        self.dialogs.borrow_mut().retain(|d| !closed_window(d));
-        let mut response = None;
-        for event in self.client.rx.try_iter().take(32) {
-            match event {
-                Event::State(state) => {
-                    self.state.replace(state);
+    fn tick(self: &Rc<Self>, app: &Rc<App>) -> Result<()> {
+        if app.busy.get() {
+            return Ok(());
+        }
+        self.receive(app)?;
+        let place = self.place(app);
+        let page = self.page.take();
+        let center = self.center.borrow().clone();
+        match (center, place) {
+            (Some(center), Some(place)) if !center.closed() && center.in_place(&place) => {
+                if let Some(page) = page {
+                    center.load(page);
                 }
-                Event::Failed => {
-                    app.error_dialog("The notification service could not apply that change.")
+                center.update(app)
+            }
+            (None, Some(place)) if self.pending.get() => {
+                if let Some(page) = page {
+                    self.pending.set(false);
+                    let center = Center::open(self, app, place, page, false)?;
+                    self.center.replace(Some(center));
                 }
-                Event::Page(token, page) => response = Some((token, page)),
+                Ok(())
+            }
+            _ => {
+                self.close(app);
+                Ok(())
             }
         }
-        let state = self.state.borrow().clone();
-        let options = &state.options;
-        self.capacity
-            .set(((height - 270) / (i64::from(options.size) + 14)).clamp(1, 12) as usize);
+    }
+    fn close_news(&self) {
+        self.arrived.take();
+        if let Some((news, _)) = self.news.take() {
+            news.close();
+        }
+    }
+    /// Show notifications beside the bell for a while after they arrive.
+    fn show_news(self: &Rc<Self>, app: &Rc<App>, mut page: Page) -> Result<()> {
+        page.rows.truncate(MOST_NEWS);
+        if self.arrived.replace(Some(page)).is_some() || self.news.borrow().is_some() {
+            return Ok(());
+        }
+        let (weak, host) = (Rc::downgrade(self), Rc::downgrade(app));
+        app.session_application
+            .main_loop()
+            .timeout_add(POPUP_POLL_MS, move || {
+                let (Some(this), Some(app)) = (weak.upgrade(), host.upgrade()) else {
+                    return false;
+                };
+                let result = this.tick_news(&app);
+                if !matches!(result, Ok(true)) {
+                    this.close_news();
+                }
+                app.report(result.map(drop));
+                this.news.borrow().is_some()
+            })?;
+        Ok(())
+    }
+    fn has_room(&self, app: &App) -> bool {
+        let Ok(surfaces) = app.surfaces.try_borrow() else {
+            return false;
+        };
+        let ours = |surface: &&OutputSurfaces| surface.indicators.contains_key(&self.id);
+        surfaces
+            .values()
+            .find(ours)
+            .is_some_and(|surface| !surface.covered && !surface.popup_open(app))
+    }
+    /// Whether there still is something to show.
+    fn tick_news(self: &Rc<Self>, app: &Rc<App>) -> Result<bool> {
+        if app.busy.get() {
+            return Ok(true);
+        }
+        // They stay in the list of the bell, so a menu or a game is not covered.
+        let Some(place) = self.place(app).filter(|_| self.has_room(app)) else {
+            return Ok(false);
+        };
+        let shown = self.news.borrow().clone();
+        let shown = shown.filter(|(news, _)| !news.closed());
+        let mut end = Instant::now() + NEWS_TIME;
+        let page = match (self.arrived.take(), &shown) {
+            (Some(mut page), Some((news, _))) => {
+                page.rows
+                    .extend(news.take().map(|old| old.rows).unwrap_or_default());
+                page.rows.truncate(MOST_NEWS);
+                Some(page)
+            }
+            (Some(page), None) => Some(page),
+            (None, Some((news, until))) => {
+                if !news.hovered() {
+                    end = *until;
+                }
+                Some(news)
+                    .filter(|news| news.changed())
+                    .and_then(|news| news.take())
+            }
+            (None, None) => return Ok(false),
+        };
+        let news = match (page, shown) {
+            (Some(page), shown) => {
+                if let Some((old, _)) = shown {
+                    old.close();
+                }
+                if page.rows.is_empty() {
+                    return Ok(false);
+                }
+                Center::open(self, app, place, Some(page), true)?
+            }
+            (None, Some((news, _))) if news.in_place(&place) => {
+                news.lower_cards(app)?;
+                news
+            }
+            _ => return Ok(false),
+        };
+        self.news.replace(Some((news, end)));
+        Ok(Instant::now() < end)
+    }
+    fn place(&self, app: &App) -> Option<PanelAnchor> {
+        let surfaces = app.surfaces.try_borrow().ok()?;
+        let surface = surfaces
+            .values()
+            .find(|surface| surface.indicators.contains_key(&self.id))?;
+        surface.anchor(&self.button.widget())
+    }
+    /// Take the news of the client and repaint the bell if it changed.
+    fn receive(self: &Rc<Self>, app: &Rc<App>) -> Result<()> {
+        for event in self.client.rx.try_iter().take(EVENTS) {
+            match event {
+                Event::State(state) => {
+                    let old = self.state.replace(state);
+                    let center = self.center.borrow().clone();
+                    if let Some(center) = center {
+                        let state = self.state.borrow();
+                        let changed =
+                            old.revision != state.revision || old.options != state.options;
+                        // The popup changes once, when its new page is here.
+                        if !changed || !self.client.send(Command::Load(self.serial.get())) {
+                            center.touch();
+                        }
+                    }
+                }
+                Event::Failed => app.error_dialog(text::text().failed),
+                Event::Page(serial, page) if serial == self.serial.get() => {
+                    self.page.replace(Some(page));
+                }
+                Event::Page(..) => (),
+                Event::New(page) => self.show_news(app, page)?,
+            }
+        }
+        match self.painted.get() {
+            Some(paint) => self.repaint(app, paint.scale, paint.edge),
+            None => Ok(()),
+        }
+    }
+    fn refresh(self: &Rc<Self>, app: &Rc<App>, scale: ScaleFactor, edge: u32) -> Result<()> {
+        self.dialogs.borrow_mut().retain(|d| !closed_window(d));
+        self.receive(app)?;
+        self.repaint(app, scale, edge)?;
+        let hide = self.state.borrow().options.hide;
+        let unread = self.state.borrow().unread.is_some_and(|unread| unread > 0);
+        let visible = !hide || unread || self.is_open();
+        crate::session_host::window_kit::set_shown(self.button.widget(), visible)?;
+        Ok(())
+    }
+    fn repaint(&self, app: &App, scale: ScaleFactor, edge: u32) -> Result<()> {
+        let state = self.state.borrow();
         let paint = Paint {
             scale,
             edge,
             theme: app.runtime.window_environment().icon_theme().revision(),
-            quiet: options.quiet,
+            quiet: state.options.rules.quiet(),
             unread: state.unread,
         };
-        if self.painted.get() != Some(paint) {
-            if self
-                .painted
-                .get()
-                .is_some_and(|p| p.scale != scale || p.theme != paint.theme || p.edge != edge)
-            {
-                self.close();
-            }
-            images::paint(app, &self.button, paint)?;
-            self.painted.set(Some(paint));
-        }
-        let stale = self
-            .popup
-            .borrow()
-            .as_ref()
-            .is_some_and(|p| !p.menu.widget().get_mapped() || p.owner != state.owner);
-        if stale {
-            self.close();
-        }
-        // HexTk maps the popup asynchronously. Acknowledge this exact page
-        // once, after mapping, while both the plugin and log owner are current.
-        let acknowledge = self
-            .popup
-            .borrow_mut()
-            .as_mut()
-            .and_then(|p| p.acknowledge.take());
-        if let Some(command) = acknowledge {
-            self.send(app, command)?;
-        }
-        if let Some(p) = self.popup.borrow().as_ref() {
-            let text = quiet_label(options);
-            if p.quiet.get_label()?.as_deref() != Some(text) {
-                p.quiet.set_label(text)?;
-                p.quiet.widget().get_accessible()?.set_name(Some(text));
-            }
-        }
-        if let Some((token, page)) = response
-            && token == self.serial.get()
-            && self.pending.replace(false)
-        {
-            let page = page.filter(|p| Some(&p.owner) == state.owner.as_ref());
-            if self.button.widget().get_mapped()
-                && app.menu_current(self.id, &PluginSettings::Notifications)?
-            {
-                if let Err(e) = self.show(app, page.as_ref(), &state, scale) {
-                    self.close();
-                    return Err(e);
-                }
-            } else {
-                self.close();
-            }
-        }
-        let visible = !options.hide || state.unread == Some(true) || self.is_open();
-        if self.button.widget().is_visible() != visible {
-            if visible {
-                self.button.widget().show()?;
-            } else {
-                self.button.widget().hide()?;
-            }
+        if self.painted.replace(Some(paint)) != Some(paint) {
+            images::paint(&self.button, paint)?;
         }
         Ok(())
     }
-    fn show(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        page: Option<&Page>,
-        state: &State,
-        scale: ScaleFactor,
-    ) -> Result<()> {
-        let menu = Menu::new(&app.menus)?;
-        let quiet = self.item(app, &menu, quiet_label(&state.options), |this, app| {
-            this.send(app, Command::Toggle)
-        })?;
-        let mut count = 0;
-        let mut more = false;
-        if let Some(page) = page {
-            let opts = &page.options;
-            let now = recent::now();
-            for row in &page.rows {
-                let stamp = recent::stamp(row.seconds, now, &opts.format, &opts.custom);
-                let summary = if row.summary.is_empty() {
-                    &row.app
-                } else {
-                    &row.summary
-                };
-                let title = format!(
-                    "{}{}   {}",
-                    if row.unread { "● " } else { "" },
-                    recent::plain(summary, 34),
-                    stamp
-                );
-                let entry = hex_toolkit::menu::ImageMenuItem::new_with_label(&title)?;
-                if let Ok(icon) = images::history_icon(app, &row.icon, opts.size, scale) {
-                    entry.set_image(Some(&icon))?;
-                    icon.set_pixel_size(opts.size as i32)?;
-                    entry.set_always_show_image(true)?;
-                }
-                let item = entry.item();
-                let detail = format!("{} · {}\n{}\n{}", row.app, stamp, row.summary, row.body);
-                item.widget().set_tooltip_text(Some(&detail))?;
-                item.widget().get_accessible()?.set_name(Some(&detail));
-                menu.shell().append(&item)?;
-            }
-            count = page.rows.len();
-            more = page.more;
-            if page.rows.is_empty() {
-                note(
-                    &menu,
-                    if opts.unread_only {
-                        "No unread notifications"
-                    } else {
-                        "No notifications"
-                    },
-                )?;
-            }
-            if let Some(last) = page.rows.last().filter(|_| more) {
-                let id = last.id.clone();
-                let shown = self.cursor.borrow().1 + count;
-                self.item(app, &menu, "Older notifications", move |this, app| {
-                    this.open(app, id.clone(), shown)
-                })?;
-            }
-            if self.cursor.borrow().1 != 0 {
-                self.item(app, &menu, "Newest notifications", |this, app| {
-                    this.open(app, String::new(), 0)
-                })?;
-            }
-            let owner = page.owner.clone();
-            self.item(app, &menu, "Mark all read", move |this, app| {
-                this.send(app, Command::All(owner.clone()))
-            })?;
-            let owner = page.owner.clone();
-            self.item(app, &menu, "Clear history…", move |this, app| {
-                this.clear(app, owner.clone())
-            })?;
-        } else {
-            note(&menu, "Notification history unavailable")?;
-        }
-        self.item(app, &menu, "Notification settings…", |_, _| {
-            launch_notification_settings()
-        })?;
-        self.item(app, &menu, "Indicator preferences…", |this, app| {
-            app.indicator_preferences(this.id)
-        })?;
-        self.item(app, &menu, "About Notifications", |this, app| {
-            this.about(app)
-        })?;
-        menu.attach_to_widget(&self.button.widget(), None)?;
-        menu.widget().show_all()?;
-        use hex_toolkit::gdk_window::GdkGravity;
-        menu.popup_at_widget(
-            &self.button.widget(),
-            GdkGravity::SouthWest,
-            GdkGravity::NorthWest,
-        )?;
-        self.popup.replace(Some(Popup {
-            menu,
-            quiet,
-            owner: state.owner.clone(),
-            count,
-            more,
-            acknowledge: page.and_then(|page| match page.options.read.as_str() {
-                "mark-all-read" => Some(Command::All(page.owner.clone())),
-                "mark-shown-read" if count > 0 => Some(Command::Mark(
-                    page.owner.clone(),
-                    page.rows.iter().map(|r| r.id.clone()).collect(),
-                )),
-                _ => None,
-            }),
-        }));
-        app.plugin_menu_generation
-            .set(app.plugin_menu_generation.get().wrapping_add(1));
-        Ok(())
-    }
-    fn item(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        menu: &Menu,
-        title: &str,
-        action: impl Fn(&Rc<Self>, &Rc<App>) -> Result<()> + 'static,
-    ) -> Result<MenuItem> {
-        let item = MenuItem::new_with_label(title)?;
-        item.widget().get_accessible()?.set_name(Some(title));
-        let (weak, host) = (Rc::downgrade(self), Rc::downgrade(app));
-        item.connect_activate(move |_| {
-            if let (Some(this), Some(app)) = (weak.upgrade(), host.upgrade()) {
-                app.report(action(&this, &app));
-            }
-        });
-        menu.shell().append(&item)?;
-        Ok(item)
-    }
-}
-fn quiet_label(options: &Options) -> &'static str {
-    if options.quiet {
-        "Do Not Disturb   On"
-    } else {
-        "Do Not Disturb   Off"
-    }
-}
-fn note(menu: &Menu, text: &str) -> Result<()> {
-    let item = MenuItem::new_with_label(text)?;
-    item.widget().set_sensitive(false)?;
-    menu.shell().append(&item)?;
-    Ok(())
 }
 impl OutputSurfaces {
     pub(super) fn refresh_indicators(&self, app: &Rc<App>) -> Result<()> {
@@ -420,43 +390,43 @@ impl OutputSurfaces {
             .panel_layout_for(&self.panel_key)
             .effective_icon_size(app.panel_height_for(&self.panel_key))
             .clamp(8, 128) as u32;
-        let height = self
-            .snapshot
-            .as_ref()
-            .map_or(480, |m| m.workarea.height as i64);
         for i in self.indicators.values() {
-            i.refresh(app, placement.scale, edge, height)?;
+            i.refresh(app, placement.scale, edge)?;
         }
         Ok(())
     }
     pub(super) fn indicator_status(&self) -> serde_json::Value {
         serde_json::Value::Array(self.indicators.values().map(|i|{
             let state=i.state.borrow();
-            let popup=i.popup.borrow();
+            let center=i.center.borrow();
             let widget=i.button.widget();
             let b=widget.allocation();
             let (x,y)=self.panel.as_ref().and_then(|w|widget.translate_coordinates(&w.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));
-            serde_json::json!({"id":i.id,"visible":widget.is_visible(),"bounds":[x,y,b.width,b.height],"quiet":state.options.quiet,
-                "unread":state.unread,"connected":state.owner.is_some(),"open":popup.as_ref().is_some_and(|p|p.menu.widget().get_mapped()),
-                "rows":popup.as_ref().map(|p|p.count),"more":popup.as_ref().is_some_and(|p|p.more),"icon_size":i.painted.get().map(|p|p.edge)})
+            let [groups,rows]=center.as_ref().map_or([0;2],|c|c.counts());
+            serde_json::json!({"id":i.id,"visible":widget.is_visible(),"bounds":[x,y,b.width,b.height],"quiet":state.options.rules.quiet(),
+                "unread":state.unread,"connected":state.owner.is_some(),"open":center.as_ref().is_some_and(|c|!c.closed()),
+                "groups":groups,"rows":rows,"popup":center.as_ref().filter(|c|!c.closed()).map(|c|c.status()),"icon_size":i.painted.get().map(|p|p.edge)})
         }).collect())
     }
 }
 impl App {
     fn indicator(&self, id: u64) -> Option<Rc<Indicator>> {
         self.surfaces
-            .borrow()
+            .try_borrow()
+            .ok()?
             .values()
             .find_map(|s| s.indicators.get(&id).cloned())
     }
-    pub(in crate::session_host) fn popup_indicator(&self, id: u64) -> Result<bool> {
+    pub(in crate::session_host) fn popup_indicator(self: &Rc<Self>, id: u64) -> Result<bool> {
         let Some(i) = self.indicator(id) else {
             return Ok(false);
         };
         if !i.button.widget().get_mapped() {
             return Ok(false);
         }
-        i.open(self, String::new(), 0)?;
+        if !i.is_open() {
+            i.open(self)?;
+        }
         Ok(true)
     }
     pub(in crate::session_host) fn indicator_preferences(self: &Rc<Self>, id: u64) -> Result<()> {

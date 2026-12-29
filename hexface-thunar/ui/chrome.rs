@@ -42,12 +42,10 @@ impl ChromeState {
 }
 // Native controls allocate square icon slots. Preserve the aspect ratio of
 // rectangular theme artwork by centering it once, before caching the raster.
-/// A theme's symbolic icons take the colour of the text around them, #2e3436.
+/// Symbolic toolbar icons follow the live theme's primary text ink.
 fn ink() -> Option<crate::icon_theme::IconSymbolicColors> {
-    use crate::color::{ProfiledColor, RgbProfile};
-    let text = [46. / 255., 52. / 255., 54. / 255.];
     Some(crate::icon_theme::IconSymbolicColors {
-        foreground: ProfiledColor::new(text, 1., RgbProfile::Srgb).ok()?,
+        foreground: hextk::theme::current_theme().palette.text.primary.profiled(),
         success: None,
         warning: None,
         error: None,

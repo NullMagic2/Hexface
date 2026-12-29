@@ -225,7 +225,7 @@ impl Settings {
         let content = column(0);
         content.pack_start(OwnedWidget::new(self.banner.clone()), false, true, 0)?;
         content.pack_start(OwnedWidget::new(stack), true, true, 0)?;
-        self.window.set_default_size(WIDTH, -1)?;
+        self.window.set_default_size(WIDTH, -1);
         self.window.set_child(Some(&OwnedWidget::new(content)))?;
         Ok(())
     }
@@ -379,7 +379,7 @@ impl Settings {
 
     fn section(&self, page: &WidgetBox, title: Message, about: Option<Message>) -> Result<()> {
         let section = column(2);
-        section.widget().set_margins(margins([0, 6, 0, 0]))?;
+        section.widget().set_margins(margins([0, 6, 0, 0]));
         let title = label(self.text(title))?;
         class(&title.widget(), "keyway-title")?;
         pack(&section, title)?;
@@ -587,7 +587,7 @@ impl Settings {
         let badge = WidgetBox::new(BoxOrientation::Horizontal, 8);
         if self.config.borrow().indicator_flags {
             let flag = self.labels.flag(&self.theme, id).unwrap_or_default();
-            flag.widget().set_size_request(24, 18)?;
+            flag.widget().set_size_request(24, 18);
             align(&flag.widget(), WidgetAlignment::Center)?;
             badge.pack_start(OwnedWidget::new(flag), false, false, 0)?;
         }
@@ -596,7 +596,7 @@ impl Settings {
         if active {
             class(&code.widget(), "keyway-active")?;
         }
-        code.widget().set_size_request(52, -1)?;
+        code.widget().set_size_request(52, -1);
         align(&code.widget(), WidgetAlignment::Center)?;
         badge.pack_start(OwnedWidget::new(code), false, false, 0)?;
         Ok(OwnedWidget::new(badge))
@@ -744,10 +744,10 @@ impl Settings {
     fn dialog(&self, title: Message, width: i32) -> Result<DialogWindow> {
         let title = Some(self.text(title));
         let environment = self.runtime.window_environment();
-        let dialog = DialogWindow::with_environment(title, true, &environment)?;
+        let dialog = DialogWindow::with_environment(title, false, &environment)?;
         dialog.window().set_transient_for(Some(&self.window))?;
-        dialog.window().set_modal(true)?;
-        dialog.window().set_default_size(width, -1)?;
+        window_kit::question(&dialog)?;
+        dialog.window().set_default_size(width, -1);
         Ok(dialog)
     }
 
@@ -798,10 +798,10 @@ impl Settings {
         });
 
         let content = column(10);
-        content.widget().set_margins(margins([16; 4]))?;
+        content.widget().set_margins(margins([16; 4]));
         pack(&content, search.clone())?;
         let scroll = ScrolledWindow::new()?;
-        scroll.set_min_content_height(340)?;
+        scroll.set_min_content_height(340);
         scroll.set_child(Some(OwnedWidget::new(list.clone())))?;
         let (weak, results) = (Rc::downgrade(self), picker.clone());
         scroll.connect_edge_reached(move |edge| {
@@ -844,11 +844,11 @@ impl Settings {
             dialog.add_button(self.text(Message::ClearShortcut), ResponseId::REJECT)?;
         }
         let content = column(8);
-        content.widget().set_margins(margins([24; 4]))?;
+        content.widget().set_margins(margins([24; 4]));
         let prompt = Label::new(self.text(Message::CapturePrompt));
         pack(&content, prompt)?;
         let hint = note(self.text(Message::CaptureHint))?;
-        hint.set_xalign(0.5)?;
+        hint.set_xalign(0.5);
         pack(&content, hint.clone())?;
         pack(&dialog.get_content_area(), content)?;
 

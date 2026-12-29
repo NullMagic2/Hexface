@@ -151,6 +151,22 @@ pub struct Progress {
     pub bytes: u64,
     pub items: usize,
     pub conflict: Option<Conflict>,
+    /// The operation's size, counted before it starts: its chosen items and, for copies,
+    /// the bytes of their files.
+    pub total_items: usize,
+    pub total_bytes: u64,
+    /// The files under the chosen items of a copy.
+    pub total_files: usize,
+    /// Chosen items begun so far.
+    pub started: usize,
+}
+impl Progress {
+    /// How much of the operation is done, from 0 to 1: by bytes for a copy, otherwise by items.
+    pub fn fraction(&self) -> f64 {
+        let bytes = self.bytes as f64 / self.total_bytes.max(1) as f64;
+        let items = self.started.saturating_sub(1) as f64 / self.total_items.max(1) as f64;
+        bytes.max(items).min(1.)
+    }
 }
 #[derive(Debug, Default)]
 pub struct Outcome {
@@ -190,6 +206,12 @@ struct Control {
 impl Control {
     fn lock(&self) -> std::sync::MutexGuard<'_, Progress> {
         self.progress.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    /// Starts on one of the operation's chosen items.
+    fn begin(&self, path: &Path) {
+        let mut p = self.lock();
+        p.current = path.into();
+        p.started += 1;
     }
     fn checkpoint(&self) -> io::Result<()> {
         loop {
@@ -873,6 +895,13 @@ fn erase(t: &Target, c: &Control) -> io::Result<()> {
 fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> io::Result<()> {
     let mut steps = vec![];
     c.checkpoint()?;
+    let (items, bytes, files) = job.totals();
+    {
+        let mut p = c.lock();
+        p.total_items = items;
+        p.total_bytes = bytes;
+        p.total_files = files;
+    }
     match job {
         Job::Undo | Job::Redo => {
             journal.replay(matches!(job, Job::Undo), c, out);
@@ -887,7 +916,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = path.clone();
+                c.begin(path);
                 let prior = out.completed.len();
                 let result = (|| {
                     let src = match guards.iter().find(|g| &g.path == path) {
@@ -923,7 +952,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = src.path.clone();
+                c.begin(&src.path);
                 let result = (|| {
                     dest.check(std::slice::from_ref(&src))?;
                     if action == DropAction::Link {
@@ -965,7 +994,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = src.path.clone();
+                c.begin(&src.path);
                 let result = parent(&src.path).and_then(|folder| {
                     transfer_one(&src, None, folder, false, c, &mut names, &mut steps, out)
                 });
@@ -976,7 +1005,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
         }
         Job::Batch(mut batch, back) => {
             let result = batch.execute(back, |p| {
-                c.lock().current = p.into();
+                c.begin(p.as_ref());
                 c.checkpoint()
             });
             for row in &batch.rows {
@@ -1001,7 +1030,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = src.path.clone();
+                c.begin(&src.path);
                 match bin.put(&src).and_then(|path| Target::new(&path)) {
                     Ok(item) => {
                         out.completed.push(item.path.clone());
@@ -1035,7 +1064,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
             if root != dir {
                 return Err(error("Original folder now redirects elsewhere"));
             }
-            c.lock().current = row.item.path.clone();
+            c.begin(&row.item.path);
             transfer_one(
                 &row.item,
                 row.original.file_name(),
@@ -1058,7 +1087,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                     break;
                 }
                 let t = &row.item;
-                c.lock().current = t.path.clone();
+                c.begin(&t.path);
                 match row
                     .check()
                     .and_then(|_| erase(t, c))
@@ -1077,7 +1106,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = t.path.clone();
+                c.begin(&t.path);
                 match erase(&t, c) {
                     Ok(()) => out.completed.push(t.path.clone()),
                     Err(e) => out.fail(&t.path, e),
@@ -1098,7 +1127,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = src.path.clone();
+                c.begin(&src.path);
                 if let Err(e) =
                     transfer_one(&src, None, &root, moving, c, &mut all, &mut steps, out)
                 {
@@ -1111,7 +1140,7 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if c.checkpoint().is_err() {
                     break;
                 }
-                c.lock().current = src.path.clone();
+                c.begin(&src.path);
                 if let Err(e) = permissions(&src, access, c, out) {
                     out.fail(&src.path, e)
                 }
@@ -1180,12 +1209,100 @@ struct Ticket {
 pub struct JobRow {
     pub id: u64,
     pub title: String,
+    pub summary: Summary,
     pub paused: bool,
     pub running: bool,
     pub progress: Progress,
     pub rate: u64,
+    /// Seconds since the job started.
+    pub elapsed: f64,
+}
+/// What kind of operation a job is, for its progress window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verb {
+    Copy,
+    Move,
+    Trash,
+    Delete,
+    Other,
+}
+/// One user command as its progress window names it: the kind, how many items were
+/// chosen, and the folders it reads from and writes to.
+#[derive(Clone, Debug)]
+pub struct Summary {
+    pub verb: Verb,
+    pub count: usize,
+    pub from: Option<PathBuf>,
+    pub to: Option<PathBuf>,
+}
+/// The bytes and the number of files under a path, counted without following links.
+fn tree_size(path: &Path) -> (u64, usize) {
+    let Ok(meta) = path.symlink_metadata() else {
+        return (0, 0);
+    };
+    if !meta.is_dir() {
+        return (meta.len(), 1);
+    }
+    fs::read_dir(path)
+        .map(|entries| {
+            entries.flatten().map(|e| tree_size(&e.path())).fold((0, 0), |(b, f), (x, y)| (b + x, f + y))
+        })
+        .unwrap_or((0, 0))
 }
 impl Job {
+    pub fn summary(&self) -> Summary {
+        let folder = |p: &Path| p.parent().map(Path::to_path_buf);
+        let first = |items: &[Target]| items.first().and_then(|t| folder(&t.path));
+        let (verb, count, from, to) = match self {
+            Self::Transfer { items, directory, moving } => (
+                if *moving { Verb::Move } else { Verb::Copy },
+                items.len(),
+                first(items),
+                Some(directory.clone()),
+            ),
+            Self::Paste(files, dest, _) => (
+                if files.cut { Verb::Move } else { Verb::Copy },
+                files.paths.len(),
+                files.paths.first().and_then(|p| folder(p)),
+                Some(dest.path.clone()),
+            ),
+            Self::Drop(items, dest, action) => (
+                match action {
+                    DropAction::Move => Verb::Move,
+                    DropAction::Link => Verb::Other,
+                    _ => Verb::Copy,
+                },
+                items.len(),
+                first(items),
+                Some(dest.path.clone()),
+            ),
+            Self::Duplicate(items) => (Verb::Copy, items.len(), first(items), None),
+            Self::Trash(items, _) => (Verb::Trash, items.len(), first(items), None),
+            Self::Delete(items) => (Verb::Delete, items.len(), first(items), None),
+            Self::Empty(items) => (Verb::Delete, items.len(), None, None),
+            _ => (Verb::Other, 0, None, None),
+        };
+        Summary { verb, count, from, to }
+    }
+    /// The chosen items and, for copies, the bytes and files to copy.
+    fn totals(&self) -> (usize, u64, usize) {
+        let sum = |paths: &mut dyn Iterator<Item = &Path>| {
+            paths.map(tree_size).fold((0, 0), |(b, f), (x, y)| (b + x, f + y))
+        };
+        match self {
+            Self::Transfer { items, moving: false, .. }
+            | Self::Duplicate(items)
+            | Self::Drop(items, _, DropAction::Copy) => {
+                let (bytes, files) = sum(&mut items.iter().map(|t| t.path.as_path()));
+                (items.len(), bytes, files)
+            }
+            Self::Paste(files, ..) if !files.cut => {
+                let (bytes, count) = sum(&mut files.paths.iter().map(PathBuf::as_path));
+                (files.paths.len(), bytes, count)
+            }
+            _ => (self.summary().count.max(1), 0, 0),
+        }
+    }
     fn title(&self) -> String {
         let (label, count) = match self {
             Self::Create { folder, .. } => (
@@ -1231,7 +1348,7 @@ impl Job {
 #[derive(Default)]
 pub struct Queue {
     pending: VecDeque<Ticket>,
-    current: Option<(u64, String, std::time::Instant)>,
+    current: Option<(u64, String, std::time::Instant, Summary)>,
     running: Option<(Arc<Control>, mpsc::Receiver<(Journal, Outcome)>)>,
     journal: Journal,
 }
@@ -1253,23 +1370,27 @@ impl Queue {
     }
     pub fn rows(&self) -> Vec<JobRow> {
         let mut rows = vec![];
-        if let Some((id, title, start)) = &self.current {
+        if let Some((id, title, start, summary)) = &self.current {
             let progress = self.progress();
             rows.push(JobRow {
                 id: *id,
                 title: title.clone(),
+                summary: summary.clone(),
                 running: true,
                 paused: self.paused(),
                 rate: (progress.bytes as f64 / start.elapsed().as_secs_f64().max(0.1)) as u64,
+                elapsed: start.elapsed().as_secs_f64(),
                 progress,
             });
         }
         rows.extend(self.pending.iter().map(|t| JobRow {
             id: t.id,
             title: t.job.title(),
+            summary: t.job.summary(),
             paused: t.paused,
             running: false,
             rate: 0,
+            elapsed: 0.,
             progress: Progress::default(),
         }));
         rows
@@ -1352,6 +1473,7 @@ impl Queue {
             && let Some(Ticket { id, job, .. }) = self.pending.remove(index)
         {
             let title = job.title();
+            let summary = job.summary();
             let (tx, rx) = mpsc::channel();
             let ctrl = Arc::new(Control::default());
             let handle = ctrl.clone();
@@ -1366,7 +1488,7 @@ impl Queue {
                     out.cancelled = handle.state.load(Ordering::Acquire) == 2;
                     let _ = tx.send((journal, out));
                 })?;
-            self.current = Some((id, title, std::time::Instant::now()));
+            self.current = Some((id, title, std::time::Instant::now(), summary));
             self.running = Some((ctrl, rx));
         }
         Ok(None)

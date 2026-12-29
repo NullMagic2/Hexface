@@ -6,7 +6,7 @@
 //! and unrelated accessibility options remain independent; observed gesture/timeout state is not
 //! continuously overwritten by unchanged configuration.
 use crate::keyboard_policy::KeyboardControl;
-use crate::native_wire::{WORD, put16, u16_at, u32_at};
+use crate::native_wire::{GET_FOCUS, GRAB_SERVER, UNGRAB_SERVER, WORD, put16, u16_at, u32_at};
 use crate::xfconf::{XfconfChannel, XfconfValue as V};
 use std::collections::BTreeMap;
 use std::io;
@@ -26,9 +26,6 @@ const OPTIONS: u16 = TWO_KEYS | LATCH_TO_LOCK;
 const CORE_KEYBOARD: u16 = 0x100;
 const GET_CONTROLS: u8 = 6;
 const SET_CONTROLS: u8 = 7;
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const GET_FOCUS: u8 = 43;
 const CONTROL_BODY: usize = 96;
 const SNAPSHOT_BYTES: usize = 92;
 const ENABLED: usize = 56;

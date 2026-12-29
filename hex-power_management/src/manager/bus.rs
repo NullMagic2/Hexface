@@ -1,7 +1,6 @@
 //! Bounded, unique-owner calls. A lost reply never causes an action to be replayed.
 use super::*;
-pub const DBUS: &str = "org.freedesktop.DBus";
-pub const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
+pub use hexface_core::dbus::{PROPERTIES, SERVICE as DBUS};
 pub const SESSION: Endpoint = Endpoint {
     service: "org.xfce.SessionManager",
     path: "/org/xfce/SessionManager",
@@ -16,8 +15,12 @@ pub const NOTIFY: Endpoint = Endpoint {
 pub fn owner(bus: &mut Bus, service: &str) -> io::Result<Option<String>> {
     match bus.get_name_owner(service) {
         Ok(name) if name.starts_with(':') => Ok(Some(name)),
-        Err(DesktopBusError::RemoteError(msg))
-            if msg.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+        Err(ref err)
+            if err
+                .dbus_remote_error()
+                .is_some_and(|msg| {
+                    msg.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                }) =>
         {
             Ok(None)
         }

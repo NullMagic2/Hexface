@@ -11,7 +11,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     ffi::{CStr, c_char, c_int, c_uint, c_void},
-    os::unix::net::UnixDatagram,
+    os::{fd::AsRawFd, unix::net::UnixDatagram},
 };
 
 const SOCKET: &str = "HEXFACE_WINDOW_SOCKET";
@@ -25,6 +25,7 @@ const SET_APP_ID: c_int = 3;
 const MOVE: c_int = 5;
 const SET_MAXIMIZED: c_int = 9;
 const UNSET_MAXIMIZED: c_int = 10;
+const UNSET_FULLSCREEN: c_int = 12;
 const SET_MINIMIZED: c_int = 13;
 /// The wl_pointer events for a pointer that comes into a window and for its buttons.
 const ENTER: c_int = 0;
@@ -35,22 +36,37 @@ const BUTTON_STATE: usize = 3;
 const MOVING: &CStr = c"grab";
 /// WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE and _MINIMIZE.
 const OFFERS: u32 = 1 << 1 | 1 << 3;
-/// The protocols by which a compositor offers to draw title bars.
-const TITLE_BAR_OFFERS: [&CStr; 2] = [
-    c"zxdg_decoration_manager_v1",
-    c"org_kde_kwin_server_decoration_manager",
-];
+/// The protocols by which a compositor offers to draw title bars. Programs of GTK, which draw
+/// better ones by themselves, know only the second.
+const TITLE_BARS: &CStr = c"zxdg_decoration_manager_v1";
+const OLD_TITLE_BARS: &CStr = c"org_kde_kwin_server_decoration_manager";
+/// Alt in the state of a keyboard, WLR_MODIFIER_ALT.
+const ALT: u32 = 1 << 3;
+/// Announced when switching between windows begins.
+const SWITCH: &str = "switch";
+/// Announced with the title bar of a window.
+const PICTURE: &str = "picture";
+/// Announced before a window leaves the fullscreen state.
+const RELEASE: &str = "release";
+/// WL_EVENT_READABLE.
+const READABLE: u32 = 1;
+/// KEY_UNKNOWN, which has no meaning in any layout.
+const UNUSED_KEY: u32 = 240;
 const REQUEST: c_int = 0;
 const EVENT: c_int = 1;
 const MAX_STATE: usize = 16 * 1024;
 const CLIENT_MESSAGE: u8 = 33;
 const ICONIC_STATE: u32 = 3;
 /// Names of the X11 messages and states read here.
-const ATOMS: [&CStr; 7] = [
+const ATOMS: [&CStr; 11] = [
     c"WM_CHANGE_STATE",
     c"_NET_WM_STATE",
     c"_NET_WM_STATE_MAXIMIZED_VERT",
     c"_NET_WM_STATE_MAXIMIZED_HORZ",
+    c"_NET_WM_STATE_FULLSCREEN",
+    c"_GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED",
+    c"_GTK_FRAME_EXTENTS",
+    c"_NET_WM_PID",
     c"XdndPosition",
     c"_NET_WM_SYNC_REQUEST_COUNTER",
     c"WL_SURFACE_SERIAL",
@@ -70,8 +86,16 @@ macro_rules! next {
     }};
 }
 
+mod desktop_keys;
+mod frames;
+mod monitor_places;
+mod set_aside;
+mod x11_edges;
+mod x11_fullscreen;
 mod x11_scale;
 mod x11_windows;
+
+use frames::Owner;
 
 #[repr(C)]
 struct Message {
@@ -127,6 +151,14 @@ struct Cursor {
     y: f64,
 }
 
+/// wlr_keyboard_modifiers.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Modifiers {
+    depressed: u32,
+    _latched_locked_group: [u32; 3],
+}
+
 thread_local! {
     /// The toplevels by their address, to tell the windows of one client apart.
     static WINDOWS: RefCell<HashMap<usize, Window>> = RefCell::default();
@@ -135,6 +167,9 @@ thread_local! {
     static INPUT: RefCell<Option<UnixDatagram>> = const { RefCell::new(None) };
     /// What Sway itself hides from some applications.
     static FILTER: Cell<Option<Filter>> = const { Cell::new(None) };
+    static ALT_DOWN: Cell<bool> = const { Cell::new(false) };
+    /// A switch between windows began and the focused one does not know yet.
+    static SWITCHING: Cell<bool> = const { Cell::new(false) };
     static CURSOR: Cell<*const Cursor> = const { Cell::new(std::ptr::null()) };
     /// Sway shows the image it uses while it moves a window.
     static GRABBING: Cell<bool> = const { Cell::new(false) };
@@ -172,6 +207,7 @@ fn drag(stage: &str, [x, y]: [i32; 2]) {
 fn grabbed() {
     if GRABBING.get()
         && DRAG.get().is_none()
+        && !frames::pressed()
         && let Some(place) = pointer()
     {
         DRAG.set(Some(place));
@@ -180,6 +216,11 @@ fn grabbed() {
 }
 
 fn dragged() {
+    let cursor = CURSOR.get();
+    if !cursor.is_null() {
+        // SAFETY: Sway keeps its one cursor until it ends.
+        frames::pointed(unsafe { [(*cursor).x, (*cursor).y] });
+    }
     if let (Some(last), Some(place)) = (DRAG.get(), pointer())
         && last != place
     {
@@ -190,6 +231,7 @@ fn dragged() {
 
 /// The pointer has another image or is back in a window, so the button is up.
 fn released() {
+    frames::released();
     if let Some(last) = DRAG.take() {
         drag("drop", pointer().unwrap_or(last));
     }
@@ -237,18 +279,36 @@ fn listen() {
     }
 }
 
-/// Takes the state announced for this window, if its next size brings one.
-fn announced(window: &[&str]) -> Option<bool> {
+/// Hears what the desktop announced since the last time.
+fn hear() {
     INPUT.with_borrow(|input| {
         let mut bytes = [0; MAX_STATE];
         while let Some(Ok(length)) = input.as_ref().map(|input| input.recv(&mut bytes)) {
             let text = String::from_utf8_lossy(&bytes[..length]);
             let mut fields = text.split('\0').map(str::to_owned);
-            let maximized = fields.next().is_some_and(|state| state == "maximized");
-            let window = fields.collect();
+            let first = fields.next().unwrap_or_default();
+            if first == SWITCH {
+                SWITCHING.set(true);
+                continue;
+            }
+            let window: Vec<_> = fields.collect();
+            if first == PICTURE {
+                frames::drawn(&window);
+                continue;
+            }
+            if first == RELEASE {
+                set_aside::named(&window).map(set_aside::release);
+                continue;
+            }
+            let maximized = first == "maximized";
             STATE.set(Some(State { window, maximized }));
         }
     });
+}
+
+/// Takes the state announced for this window, if its next size brings one.
+fn announced(window: &[&str]) -> Option<bool> {
+    hear();
     STATE.with_borrow_mut(|state| {
         let found = state.as_ref().is_some_and(|state| state.window == window);
         found
@@ -264,8 +324,9 @@ unsafe extern "C" fn observe(class_of: *mut c_void, direction: c_int, message: *
     unsafe { x11_scale::convert(direction, message, class_of) };
     let entered = match (direction, message.opcode) {
         (EVENT, ENTER | BUTTON) => true,
-        (REQUEST, DESTROY | SET_TITLE | SET_APP_ID) => false,
-        (REQUEST, MOVE | SET_MAXIMIZED | UNSET_MAXIMIZED | SET_MINIMIZED) => false,
+        (REQUEST, DESTROY | SET_TITLE | SET_APP_ID | desktop_keys::LOCK) => false,
+        (REQUEST, MOVE | SET_MAXIMIZED | UNSET_MAXIMIZED) => false,
+        (REQUEST, UNSET_FULLSCREEN | SET_MINIMIZED) => false,
         _ => return,
     };
     let class = unsafe { class_of(message.resource) };
@@ -273,6 +334,9 @@ unsafe extern "C" fn observe(class_of: *mut c_void, direction: c_int, message: *
         return;
     }
     let class = unsafe { CStr::from_ptr(class) };
+    if direction == REQUEST {
+        unsafe { desktop_keys::requested(message, class) };
+    }
     if entered && class == c"wl_pointer" {
         let pressed =
             message.opcode == BUTTON && unsafe { (*message.arguments.add(BUTTON_STATE)).word } != 0;
@@ -280,7 +344,8 @@ unsafe extern "C" fn observe(class_of: *mut c_void, direction: c_int, message: *
         if message.opcode == ENTER {
             released();
         }
-    } else if !entered && class == c"xdg_toplevel" {
+    } else if !entered && class == c"xdg_toplevel" && message.opcode != desktop_keys::LOCK {
+        // A window sets its parent with that opcode.
         unsafe { requested(message) };
     }
 }
@@ -321,7 +386,7 @@ unsafe fn requested(message: &Message) {
             SET_MINIMIZED => tell("minimize", &name(window)),
             // Sway ignores this once the button is up, as after a tap: it was a click.
             MOVE if !PRESSED.get() => tell("click", &name(window)),
-            MOVE => (),
+            MOVE | UNSET_FULLSCREEN => (),
             opcode => {
                 window.early = opcode == SET_MAXIMIZED;
                 let request = if window.early { "maximize" } else { "restore" };
@@ -329,6 +394,12 @@ unsafe fn requested(message: &Message) {
             }
         }
     });
+    match message.opcode {
+        SET_TITLE | SET_APP_ID => frames::renamed(key),
+        UNSET_FULLSCREEN => set_aside::asked(Owner::Wayland(key)),
+        DESTROY => set_aside::forget(Owner::Wayland(key)),
+        _ => (),
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -355,9 +426,39 @@ pub unsafe extern "C" fn wl_display_create() -> *mut c_void {
         next!(c"wl_resource_get_class" as ClassOf),
     ) {
         unsafe { add(display, observe, class_of as *mut c_void) };
+        desktop_keys::start(display);
     }
     listen();
+    unsafe { watch(display) };
     display
+}
+
+/// Hears announcements as they come, not only before the next change of a window.
+unsafe fn watch(display: *mut c_void) {
+    type LoopOf = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+    type Heard = unsafe extern "C" fn(c_int, u32, *mut c_void) -> c_int;
+    type Add = unsafe extern "C" fn(*mut c_void, c_int, u32, Heard, *mut c_void) -> *mut c_void;
+    unsafe extern "C" fn heard(_socket: c_int, _events: u32, _data: *mut c_void) -> c_int {
+        hear();
+        0
+    }
+    let socket = INPUT.with_borrow(|input| input.as_ref().map(AsRawFd::as_raw_fd));
+    if let (false, Some(socket), Some(loop_of), Some(add)) = (
+        display.is_null(),
+        socket,
+        next!(c"wl_display_get_event_loop" as LoopOf),
+        next!(c"wl_event_loop_add_fd" as Add),
+    ) {
+        unsafe {
+            add(
+                loop_of(display),
+                socket,
+                READABLE,
+                heard,
+                std::ptr::null_mut(),
+            )
+        };
+    }
 }
 
 type SetMaximized = unsafe extern "C" fn(*mut c_void, bool) -> u32;
@@ -370,6 +471,7 @@ pub unsafe extern "C" fn wlr_xdg_toplevel_set_wm_capabilities(
     capabilities: u32,
 ) -> u32 {
     type Set = unsafe extern "C" fn(*mut c_void, u32) -> u32;
+    set_aside::forget(Owner::Wayland(toplevel as usize));
     let early = WINDOWS.with_borrow(|all| all.get(&(toplevel as usize)).is_some_and(|w| w.early));
     if early && let Some(set) = next!(c"wlr_xdg_toplevel_set_maximized" as SetMaximized) {
         unsafe { set(toplevel, true) };
@@ -378,8 +480,7 @@ pub unsafe extern "C" fn wlr_xdg_toplevel_set_wm_capabilities(
         .map_or(0, |set| unsafe { set(toplevel, capabilities | OFFERS) })
 }
 
-/// Sway offers to draw title bars, but its own have no buttons. Without that offer applications
-/// draw their complete ones.
+/// Decides which offers of Sway a program sees. Those of Hexface draw their title bars themselves.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn wl_display_set_global_filter(
     display: *mut c_void,
@@ -402,7 +503,9 @@ unsafe extern "C" fn offered(
     // SAFETY: the name is the first field of the public wl_interface structure.
     let name = next!(c"wl_global_get_interface" as InterfaceOf)
         .map(|interface_of| unsafe { CStr::from_ptr(*interface_of(global)) });
-    let shown = name.is_none_or(|name| !TITLE_BAR_OFFERS.contains(&name))
+    let hidden =
+        name == Some(OLD_TITLE_BARS) || name == Some(TITLE_BARS) && unsafe { ours(client) };
+    let shown = !hidden
         && FILTER
             .get()
             .is_none_or(|filter| unsafe { filter(client, global, data) });
@@ -410,6 +513,27 @@ unsafe extern "C" fn offered(
         x11_scale::serves(client);
     }
     shown
+}
+
+/// Whether a program is one of Hexface's: from the package, or from the copy that this login runs.
+unsafe fn ours(client: *const c_void) -> bool {
+    type Credentials = unsafe extern "C" fn(*const c_void, *mut c_int, *mut u32, *mut u32);
+    let (mut process, mut user, mut group) = (0, 0, 0);
+    if let Some(credentials) = next!(c"wl_client_get_credentials" as Credentials) {
+        unsafe { credentials(client, &mut process, &mut user, &mut group) };
+    }
+    std::fs::read_link(format!("/proc/{process}/exe"))
+        .is_ok_and(|program| program.with_file_name("hextk-desktop-session").exists())
+}
+
+/// How the desktop finds this toplevel, once it has told something about itself.
+fn name_of(toplevel: usize) -> Option<[String; 4]> {
+    WINDOWS.with_borrow(|windows| {
+        let window = windows.get(&toplevel)?;
+        let client = window.client.to_string();
+        let fields = ["wayland", &client, &window.application, &window.title];
+        Some(fields.map(str::to_owned))
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -429,6 +553,8 @@ pub unsafe extern "C" fn wlr_xdg_toplevel_set_size(
     {
         unsafe { set(toplevel, state) };
     }
+    let owner = Owner::Wayland(toplevel as usize);
+    let [.., width, height] = set_aside::place(owner, toplevel, [0, 0, width, height]);
     next!(c"wlr_xdg_toplevel_set_size" as Set)
         .map_or(0, |set| unsafe { set(toplevel, width, height) })
 }
@@ -444,14 +570,80 @@ pub unsafe extern "C" fn wlr_xwayland_surface_configure(
     type Configure = unsafe extern "C" fn(*mut c_void, i16, i16, u16, u16);
     type Set = unsafe extern "C" fn(*mut c_void, bool, bool);
     // SAFETY: the window's number is the first field of this public structure.
-    let window = unsafe { *surface.cast::<u32>() }.to_string();
-    if let Some(state) = announced(&["x11", &window])
+    let window = unsafe { *surface.cast::<u32>() };
+    let place = [x.into(), y.into(), width.into(), height.into()];
+    let place = set_aside::place(Owner::X11(window), surface, place);
+    x11_fullscreen::placed(window, place);
+    let state = announced(&["x11", &window.to_string()]);
+    x11_fullscreen::arranged(window, place, state);
+    if let Some(state) = state
         && let Some(set) = next!(c"wlr_xwayland_surface_set_maximized" as Set)
     {
         unsafe { set(surface, state, state) };
     }
     if let Some(configure) = next!(c"wlr_xwayland_surface_configure" as Configure) {
-        unsafe { configure(surface, x, y, width, height) };
+        let [x, y, width, height] = place;
+        unsafe { configure(surface, x as i16, y as i16, width as u16, height as u16) };
+    }
+}
+
+/// Applications open their menu for an Alt that goes down and up alone, and Sway keeps the Tab
+/// of a switch to itself. An unused key in between tells them that Alt had another purpose.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wlr_seat_keyboard_notify_key(
+    seat: *mut c_void,
+    time: u32,
+    key: u32,
+    state: u32,
+) {
+    type Notify = unsafe extern "C" fn(*mut c_void, u32, u32, u32);
+    let Some(notify) = next!(c"wlr_seat_keyboard_notify_key" as Notify) else {
+        return;
+    };
+    let [released, pressed] = [0, 1];
+    if state == released {
+        hear();
+        if SWITCHING.take() {
+            for state in [pressed, released] {
+                unsafe { notify(seat, time, UNUSED_KEY, state) };
+            }
+        }
+    }
+    unsafe { notify(seat, time, key, state) };
+}
+
+/// Tells the desktop when Alt goes down or up, which ends switching between windows.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wlr_seat_keyboard_notify_modifiers(
+    seat: *mut c_void,
+    modifiers: *const Modifiers,
+) {
+    type Notify = unsafe extern "C" fn(*mut c_void, *const Modifiers);
+    if let Some(notify) = next!(c"wlr_seat_keyboard_notify_modifiers" as Notify) {
+        unsafe { notify(seat, modifiers) };
+    }
+    unsafe { desktop_keys::modified(modifiers) };
+    unsafe { hold(modifiers) };
+}
+
+/// An input method that takes the keyboard gets its state instead of the windows.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn wlr_input_method_keyboard_grab_v2_send_modifiers(
+    grab: *mut c_void,
+    modifiers: *const Modifiers,
+) {
+    type Send = unsafe extern "C" fn(*mut c_void, *const Modifiers);
+    if let Some(send) = next!(c"wlr_input_method_keyboard_grab_v2_send_modifiers" as Send) {
+        unsafe { send(grab, modifiers) };
+    }
+    unsafe { hold(modifiers) };
+}
+
+unsafe fn hold(modifiers: *const Modifiers) {
+    // SAFETY: wlroots passes the state of the keyboard, or null for none.
+    let down = unsafe { modifiers.as_ref() }.is_some_and(|state| state.depressed & ALT != 0);
+    if ALT_DOWN.replace(down) != down {
+        report(&["alt", if down { "down" } else { "up" }]);
     }
 }
 
@@ -518,6 +710,7 @@ pub unsafe extern "C" fn xcb_poll_for_event(connection: *mut c_void) -> *mut Cli
     }
     let mut event = unsafe { poll(connection) };
     if !event.is_null() {
+        unsafe { x11_fullscreen::received(connection, event.cast()) };
         event = unsafe { x11_windows::received(connection, event.cast()) }.cast();
     }
     if !event.is_null() && unsafe { *event.cast::<u8>() } & 0x7f == CLIENT_MESSAGE {
@@ -532,9 +725,12 @@ pub unsafe extern "C" fn xcb_poll_for_event(connection: *mut c_void) -> *mut Cli
     event
 }
 
-fn asked(message: &ClientMessage, [change, state, tall, wide, ..]: [u32; ATOMS.len()]) {
+fn asked(message: &ClientMessage, [change, state, tall, wide, whole, ..]: [u32; ATOMS.len()]) {
     let window = message.window.to_string();
     let [first, second, third, ..] = message.data;
+    if message.name == state && first != 1 && [second, third].contains(&whole) {
+        set_aside::asked(Owner::X11(message.window));
+    }
     if message.name == change && first == ICONIC_STATE {
         report(&["minimize", "x11", &window]);
     } else if message.name == state && [second, third].iter().any(|s| [tall, wide].contains(s)) {
@@ -543,6 +739,9 @@ fn asked(message: &ClientMessage, [change, state, tall, wide, ..]: [u32; ATOMS.l
             1 => "maximize",
             _ => "toggle",
         };
+        if first <= 1 {
+            x11_fullscreen::maximized(message.window, first == 1);
+        }
         report(&[request, "x11", &window]);
     }
 }

@@ -622,6 +622,7 @@ pub fn sync_native_display_appearance(
 
     let settings = display.get_settings()?;
     crate::appearance_policy::AppearanceExtras::load(config)?.apply_native(&settings)?;
+    let _ = crate::appearance_policy::sync_live_theme(config);
 
     let clear_keys = |keys: &[&str]| -> Result<(), Box<dyn std::error::Error>> {
         for name in keys {

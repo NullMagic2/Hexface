@@ -30,10 +30,8 @@ const FRONTEND: &str = "org.freedesktop.portal.Desktop";
 const SCREENSHOT: &str = "org.freedesktop.impl.portal.Screenshot";
 const SCREENCAST: &str = "org.freedesktop.impl.portal.ScreenCast";
 const REQUEST: &str = "org.freedesktop.impl.portal.Request";
+use hexface_core::dbus::{DO_NOT_QUEUE, PRIMARY_OWNER, PROPERTIES};
 const SESSION: &str = "org.freedesktop.impl.portal.Session";
-const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
 
 /// With version 2 the frontend asks before an application takes a picture by itself.
 const SCREENSHOT_VERSION: u32 = 2;
@@ -372,7 +370,7 @@ impl Service {
                 0 => USUAL_RATE,
                 rate => rate,
             };
-            let stream = Stream::open(name, session.pointer, rate)?;
+            let stream = Stream::open(name, session.pointer, rate, false)?;
             shared.push(Shared {
                 node: stream.node,
                 name: name.clone(),

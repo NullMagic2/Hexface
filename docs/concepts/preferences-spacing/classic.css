@@ -1,0 +1,13 @@
+window {background-color:#f1f3f6; background-image:linear-gradient(to bottom,#fafbfd,#e7ebf1);color:#222a39;}
+headerbar {background-color:#e1e3e7;background-image:linear-gradient(to bottom,#f0f1f3,#dcdee3);border-bottom:1px solid #c4c8d0;min-height:54px;padding:0 12px;}
+headerbar .title {font-size:18px;font-weight:bold;color:#222a38;}
+headerbar button.titlebutton {border:1px solid #f9fafc;border-radius:18px;background-color:#f4f5f7;padding:6px;margin:0 3px;min-height:18px;min-width:18px;}
+headerbar button.titlebutton:hover {background-color:#d1ddee;}
+label {font-size:15px;color:#253047;}
+entry {background-color:#ffffff; border:1px solid #b5bfcd;border-radius:8px;padding:6px 12px;font-size:15px;color:#222a39;}
+button.action, combobox button {background-color:#e9edf2;background-image:linear-gradient(to bottom,#ffffff,#e3e7ee);border:1px solid #afbacc;border-radius:8px;min-height:20px;padding:5px 12px;}
+button.action:hover, combobox button:hover {background-image:linear-gradient(to bottom,#f7faff,#d8e6f9);border-color:#8eacd4;}
+separator {background-color:#c5ccd6;border:none;min-height:1px;}
+checkbutton, radiobutton {padding:0px; margin:0px; border:none;}
+check, radio { min-width:16px;min-height:16px; border:1px solid #94a1b6;background-color:#ffffff; }
+check:checked, radio:checked { background-color:#356ccd; border-color:#295bb6; }

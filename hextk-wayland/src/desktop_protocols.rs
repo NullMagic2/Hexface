@@ -16,7 +16,6 @@ use std::{
 };
 const MAX_HANDLES: usize = 1024;
 const MAX_RETIRED_HANDLES: usize = 4096;
-const FIRST_SERVER_OBJECT: u32 = 0xff00_0000;
 const TOP_STOP: u16 = 0;
 const WORKSPACE_STOP: u16 = 1;
 const MAX_DIMENSIONS: usize = 16;
@@ -115,7 +114,7 @@ pub(super) struct State {
     ready: bool,
     connection: u64,
     generation: u64,
-    retired: BTreeSet<u32>,
+    pub(super) retired: BTreeSet<u32>,
     toplevel_manager: Option<(u32, u32)>,
     workspace_manager: Option<(u32, u32)>,
     pending_tops: BTreeMap<u32, Toplevel>,
@@ -415,12 +414,16 @@ impl Client {
     }
 
     fn desktop_handle(&mut self, id: u32, kind: Object) -> io::Result<HandleReceipt> {
-        if id < FIRST_SERVER_OBJECT
-            || (self.objects.contains_key(&id) && !self.desktop.retired.contains(&id))
-            || self.desktop.pending_tops.len()
-                + self.desktop.pending_workspaces.len()
-                + self.desktop.pending_groups.len()
-                >= MAX_HANDLES
+        if self.desktop.pending_tops.len()
+            + self.desktop.pending_workspaces.len()
+            + self.desktop.pending_groups.len()
+            >= MAX_HANDLES
+            || !super::claim_server_id(
+                id,
+                self.objects.get(&id),
+                &mut self.data.retired_offers,
+                &mut self.desktop.retired,
+            )
         {
             return Err(bad("Invalid compositor handle identity/budget"));
         }
@@ -429,7 +432,6 @@ impl Client {
             .generation
             .checked_add(1)
             .ok_or_else(|| bad("Desktop generation exhausted"))?;
-        self.desktop.retired.remove(&id);
         self.objects.insert(id, BaseObject::Desktop(kind));
         Ok(HandleReceipt {
             object: id,

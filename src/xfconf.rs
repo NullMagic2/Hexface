@@ -20,8 +20,7 @@ const MAX_VALUE_DEPTH: usize = 8;
 const MAX_CHANNEL_BYTES: usize = 255;
 const MAX_PROPERTY_BYTES: usize = 1024;
 const MAX_POLL_MESSAGES: usize = 64;
-const BUS: &str = "org.freedesktop.DBus";
-const BUS_PATH: &str = "/org/freedesktop/DBus";
+use crate::dbus::{PATH as BUS_PATH, SERVICE as BUS};
 const MISSING_PROPERTY: &str = "org.xfce.Xfconf.Error.PropertyNotFound";
 const MISSING_CHANNEL: &str = "org.xfce.Xfconf.Error.ChannelNotFound";
 const NAME_HAS_NO_OWNER: &str = "org.freedesktop.DBus.Error.NameHasNoOwner";
@@ -244,8 +243,10 @@ impl XfconfChannel {
         bus.add_match(&format!("type='signal',sender='{BUS}',interface='{BUS}',path='{BUS_PATH}',member='NameOwnerChanged',arg0='{XFCONF_SERVICE}'"))?;
         let owner = match bus.get_name_owner(XFCONF_SERVICE) {
             Ok(owner) => owner,
-            Err(DesktopBusError::RemoteError(message))
-                if message.error_name.as_deref() == Some(NAME_HAS_NO_OWNER) =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|message| message.error_name.as_deref() == Some(NAME_HAS_NO_OWNER)) =>
             {
                 let activation = checked(bus.call(
                     BUS,
@@ -575,8 +576,10 @@ impl XfconfChannel {
             return Err(XfconfError::OwnerChanged);
         }
         let owner = match self.bus.get_name_owner(XFCONF_SERVICE) {
-            Err(DesktopBusError::RemoteError(message))
-                if message.error_name.as_deref() == Some(NAME_HAS_NO_OWNER) =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|message| message.error_name.as_deref() == Some(NAME_HAS_NO_OWNER)) =>
             {
                 None
             }

@@ -1206,16 +1206,16 @@ fn trash_query_malformed_denied_and_retired_owner_never_claims_empty() {
         Path::new("/"),
         sp::qualify(Ok(0), Ok(Some((":retired".into(), true)))),
     );
-    for state in [
-        sp::qualify(Ok(0), Ok(None)),
-        sp::qualify(Ok(0), Err(std::io::Error::other("denied"))),
-    ] {
-        assert!(state.count.is_none() && state.full.is_none() && state.owner.is_none());
-        let mut current = sp::items(Path::new("/"), state);
-        sp::retain_last_art(&previous, &mut current);
-        let trash = current.iter().find(|i| i.trash.is_some()).unwrap();
-        assert_eq!(trash.icons[0], "user-trash-full");
-        assert!(trash.trash.as_ref().unwrap().owner.is_none());
-        assert_eq!(trash.tooltip, "Trash state unavailable");
-    }
+    let alone = sp::qualify(Ok(0), Ok(None));
+    assert_eq!((alone.count, alone.full), (Some(0), Some(false)));
+    assert!(alone.owner.is_none() && alone.error.is_none());
+    let state = sp::qualify(Ok(0), Err(std::io::Error::other("denied")));
+    assert!(state.count.is_none() && state.full.is_none() && state.owner.is_none());
+    let mut current = sp::items(Path::new("/"), state);
+    sp::retain_last_art(&previous, &mut current);
+    let trash = current.iter().find(|i| i.trash.is_some()).unwrap();
+    assert_eq!(trash.icons[0], "user-trash-full");
+    assert!(trash.trash.as_ref().unwrap().owner.is_none());
+    assert_eq!(trash.tooltip, "Trash state unavailable");
+    assert!(trash.emblems.is_empty());
 }

@@ -137,11 +137,9 @@ impl AppearanceExtras {
 
     pub fn validate_assets(&self, dirs: &SettingsDirectories) -> io::Result<()> {
         self.validate()?;
-        if self
-            .theme
-            .as_ref()
-            .is_some_and(|name| dirs.find_theme(name, None).is_none())
-        {
+        if self.theme.as_ref().is_some_and(|name| {
+            crate::ThemeVariant::parse(name).is_none() && dirs.find_theme(name, None).is_none()
+        }) {
             return Err(invalid(
                 "Selected widget theme has no installed GTK 3 stylesheet",
             ));
@@ -155,6 +153,15 @@ impl AppearanceExtras {
             return Err(invalid("Selected icon theme is not installed"));
         }
         Ok(())
+    }
+
+    pub fn theme_variant(&self) -> Option<crate::ThemeVariant> {
+        let name = self.theme.as_deref()?;
+        if let Some(variant) = crate::ThemeVariant::parse(name) {
+            return Some(variant);
+        }
+        let lower = name.to_ascii_lowercase();
+        (lower.ends_with("-dark") || lower.ends_with(":dark")).then_some(crate::ThemeVariant::Dark)
     }
 
     pub fn save(&self, config: &Path, original: &Self) -> io::Result<()> {
@@ -382,4 +389,77 @@ pub fn publish_profile(
         }
     }
     Ok(())
+}
+
+/// Exactly two built-in Hexface desktop theme choices (`FX08`).
+pub const BUILTIN_THEMES: [(crate::ThemeVariant, &str); 2] = [
+    (crate::ThemeVariant::Light, "Classic Light"),
+    (crate::ThemeVariant::Dark, "Classic Dark"),
+];
+
+pub fn theme_variant_path(config: &Path) -> PathBuf {
+    config.with_extension("hexface-theme.json")
+}
+
+pub fn load_theme_variant(config: &Path) -> crate::ThemeVariant {
+    if let Ok(bytes) = crate::panel_applications::read_bounded(&theme_variant_path(config), 4096)
+        && let Ok(v) = serde_json::from_slice::<Value>(&bytes)
+        && let Some(raw) = v["variant"].as_str()
+        && let Some(variant) = crate::ThemeVariant::parse(raw)
+    {
+        return variant;
+    }
+    AppearanceExtras::load(config)
+        .ok()
+        .and_then(|extra| extra.theme_variant())
+        .unwrap_or(crate::ThemeVariant::Light)
+}
+
+pub fn save_theme_variant(config: &Path, variant: crate::ThemeVariant) -> io::Result<()> {
+    let payload = serde_json::to_vec_pretty(&json!({
+        "version": VERSION,
+        "variant": variant.slug(),
+    }))?;
+    replace_private_file(&theme_variant_path(config), &payload).map_err(io::Error::other)
+}
+
+/// Resolve the active session [`crate::Theme`] from saved variant, orthogonal Start accent,
+/// and Verano study (`FX07`, `FX08`, `FX10`).
+pub fn resolve_session_theme(config: Option<&Path>) -> crate::Theme {
+    let verano = crate::panel_navigation::verano::current();
+    let variant = config.map_or(crate::ThemeVariant::Light, load_theme_variant);
+    let accent = config
+        .and_then(|cfg| {
+            crate::panel_applications::read_bounded(&cfg.with_extension("start.json"), 65536).ok()
+        })
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|v| v["accent"].as_u64())
+        .map(|idx| crate::panel_navigation::verano::accent_for_choice(idx.min(2) as usize))
+        .unwrap_or_else(|| verano.accent());
+    let current = crate::theme::current_theme();
+    verano
+        .theme(variant)
+        .with_accent(accent)
+        .with_metrics(current.metrics)
+        .with_typography(current.typography)
+}
+
+/// Switch between Light and Dark while keeping the active Verano/Ocaso palette,
+/// accent, metrics, and typography in HexTk's default theme manager.
+pub fn apply_theme_variant(variant: crate::ThemeVariant) -> crate::Theme {
+    let current = crate::theme::current_theme();
+    let resolved = crate::panel_navigation::verano::current()
+        .theme(variant)
+        .with_accent(current.accent)
+        .with_metrics(current.metrics)
+        .with_typography(current.typography);
+    let _ = crate::theme::set_theme(resolved.clone());
+    resolved
+}
+
+/// Publish saved appearance changes into HexTk's live [`crate::StyleEngine`] without polling (`FX10`).
+pub fn sync_live_theme(config: &Path) -> crate::Theme {
+    let resolved = resolve_session_theme(Some(config));
+    let _ = crate::theme::set_theme(resolved.clone());
+    resolved
 }

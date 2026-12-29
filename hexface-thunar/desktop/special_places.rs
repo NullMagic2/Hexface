@@ -68,11 +68,11 @@ pub fn qualify(count: io::Result<u64>, remote: io::Result<Option<(String, bool)>
             error: None,
         },
         (Ok(count), Ok(None)) => Trash {
-            // Local entries prove nonempty; an absent aggregate authority cannot prove empty.
-            count: (count > 0).then_some(count),
-            full: (count > 0).then_some(true),
+            // Without the service of another file manager, this count is all there is.
+            count: Some(count),
+            full: Some(count > 0),
             owner: None,
-            error: Some("Trash service unavailable; aggregate empty state unknown".into()),
+            error: None,
         },
         (Err(e), Ok(Some((owner, full)))) => Trash {
             count: None,
@@ -221,9 +221,6 @@ pub fn items(home: &Path, state: Trash) -> Vec<Item> {
         (None, Some(true)) => "Trash contains items (count unavailable)".into(),
         _ => "Trash state unavailable".into(),
     };
-    if state.full.is_none() {
-        item.emblems.push("dialog-question".into());
-    }
     item.error = state.error.clone();
     item.trash = Some(state);
     out.push(item);
@@ -265,7 +262,7 @@ pub fn scan(home: &Path, data: &Path, devices: &[super::devices::Device]) -> Vec
         }
     }
     let count = local_count(&roots, uid);
-    // Local entries establish nonempty; missing/denied aggregate authorities never prove empty.
+    // A service that is there but does not answer leaves the state unknown.
     let remote = DesktopBusConnection::connect_session()
         .map_err(bad)
         .and_then(|mut b| query(&mut b));

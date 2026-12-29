@@ -1,6 +1,6 @@
 [package]
 name = "hextk-wayland"
-version = "0.6.0"
+version = "0.8.5"
 edition = "2024"
 rust-version = "1.88"
 license = "LGPL-2.0-or-later"
@@ -8,7 +8,7 @@ description = "Native Wayland client and desktop protocols for HexTk"
 publish = false
 
 [dependencies]
-hextk = { package = "hex-toolkit", version = "=0.6.0" }
+hextk = { package = "hex-toolkit", version = "=0.8.5", path = "/usr/lib/x86_64-linux-gnu/hextk" }
 
 [workspace]
 

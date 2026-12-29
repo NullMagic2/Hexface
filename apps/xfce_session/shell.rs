@@ -61,39 +61,22 @@ impl PanelMark {
     fn provider(symbol: Symbol) -> Rc<Self> {
         Rc::new(Self { symbol })
     }
-
-    fn key(symbol: Symbol) -> u8 {
-        use hex_toolkit::panel_navigation::verano::StartState;
-        match symbol {
-            Symbol::Start(StartState::Idle) => 0,
-            Symbol::Start(StartState::Ready) => 1,
-            Symbol::Start(StartState::Open) => 2,
-            Symbol::Tasks => 3,
-            Symbol::Desktop => 4,
-            Symbol::Restore => 5,
-            Symbol::Hide => 6,
-            Symbol::Folder => 7,
-            Symbol::Browser => 8,
-            Symbol::Terminal => 9,
-            Symbol::Grip => 10,
-        }
-    }
 }
 
 impl ImageIconProvider for PanelMark {
     fn load(&self, r: &ImageIconRequest) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
         use std::sync::{Mutex, OnceLock};
-        static CACHE: OnceLock<Mutex<Vec<((u8, u8, u32), Arc<ImagePixels>)>>> = OnceLock::new();
+        static CACHE: OnceLock<Mutex<Vec<((u8, Symbol, u32), Arc<ImagePixels>)>>> = OnceLock::new();
         let side = r.width.min(r.height);
         let theme = hex_toolkit::panel_navigation::verano::current() as u8;
-        let key = (theme, Self::key(self.symbol), side);
+        let key = (theme, self.symbol, side);
         let cache = CACHE.get_or_init(|| Mutex::new(Vec::new()));
         if let Ok(guard) = cache.lock()
             && let Some((_, pixels)) = guard.iter().find(|(k, _)| *k == key)
         {
             return Ok(Some(pixels.clone()));
         }
-        let art = artwork::symbol(self.symbol, side).map_err(|_| ImageError::InvalidSource)?;
+        let art = artwork::symbol(self.symbol, side).map_err(|_| hex_toolkit::ToolkitError::new(hex_toolkit::ErrorDomain::Render, hex_toolkit::ErrorKind::InvalidArgument, "image: invalid source"))?;
         let pixels = Arc::new(ImagePixels::new(art, hex_toolkit::color::RgbProfile::Srgb));
         if let Ok(mut guard) = cache.lock() {
             if guard.len() >= 64 {
@@ -335,10 +318,18 @@ mod application_panel;
 mod start_menu;
 #[path = "../../hexface-notifications/indicator/mod.rs"]
 pub(super) mod indicator;
+#[path = "calendar.rs"]
+pub(super) mod calendar;
+#[path = "../../hexface-mixer/mod.rs"]
+mod mixer;
 #[path = "navigation.rs"]
 mod navigation;
 #[path = "../../hex-power_management/ui/panel.rs"]
 mod power;
+#[path = "task_icons.rs"]
+mod task_icons;
+#[path = "task_stack.rs"]
+mod task_stack;
 #[path = "tasks.rs"]
 mod tasks;
 #[path = "tray.rs"]
@@ -347,11 +338,13 @@ use hex_toolkit::{FlowBox, Grid, Image};
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use crate::session_host::window_kit::SECONDARY_BUTTON;
 const MAX_FILES: usize = 256;
 const MAX_COMPONENT_STATUS_BYTES: u64 = 64 * 1024;
 const TASK_TITLE_CHARACTERS: usize = 24;
-const SECONDARY_BUTTON: u32 = 3;
 const DESKTOP_ICON_COLUMNS: u32 = 12;
+/// NotifyInferior, the X11 detail of a crossing between a window and one inside it.
+const CROSSING_INFERIOR: u8 = 2;
 
 pub(super) struct OutputSurfaces {
     itembar: customization::ItembarView,
@@ -364,7 +357,11 @@ pub(super) struct OutputSurfaces {
     visibility: hex_toolkit::desktop_panel::visibility::PanelVisibility,
     manual_hide: Rc<Cell<bool>>,
     hidden_since: Option<std::time::Instant>,
-    /// Whether the pointer is on the strip that brings the bar back. Wayland tells only this.
+    /// Hidden for a fullscreen window.
+    covered: bool,
+    /// Whether the pointer is on the bar, and on the strip that brings it back. Wayland tells
+    /// only this.
+    on_panel: Rc<Cell<bool>>,
     on_edge: Rc<Cell<bool>>,
     wallpaper: Rc<RefCell<Image>>,
     wallpaper_size: Option<(hex_toolkit::geometry::PixelDimensions, hex_toolkit::geometry::PixelDimensions)>,
@@ -397,6 +394,10 @@ pub(super) struct OutputSurfaces {
     plugin_views: Vec<plugins::PluginView>,
     plugin_buttons: BTreeMap<u64, Button>,
     indicators: BTreeMap<u64, Rc<indicator::Indicator>>,
+    mixers: BTreeMap<u64, Rc<mixer::Mixer>>,
+    sunsets: sunset::Sunsets,
+    /// The grip and the keyboard switcher.
+    edge: WidgetBox,
     power: Option<Rc<power::Power>>,
     tray_view: tray::TrayView,
     spacer: Label,
@@ -419,8 +420,28 @@ fn panel_symbol_size(layout: &PanelLayout, row: i32, normal: i32) -> u32 {
     size.clamp(1, (row - 10).max(1)) as u32
 }
 
+const GRIP_SIZE: u32 = 24;
+
 // Show Desktop and the launcher group use three quarters of the row.
 const ACTION_ICON_SIZE: i32 = PANEL_ART_HEIGHT * 3 / 4;
+
+/// Keeps in a cell whether the pointer is on a surface of the panel.
+fn follow_pointer(window: &Window, inside: &Rc<Cell<bool>>) -> Result<()> {
+    use hex_toolkit::x11::X11EventKind;
+    let inside = inside.clone();
+    let native = window.widget().get_window();
+    native
+        .ok_or("Panel surface missing")?
+        .connect_event(move |event| {
+            // Between the surface and a part inside it the pointer stays on the surface.
+            if let X11EventKind::Crossing(crossing) = &event.kind
+                && crossing.detail != CROSSING_INFERIOR
+            {
+                inside.set(crossing.entered);
+            }
+        });
+    Ok(())
+}
 
 impl OutputSurfaces {
     fn action_icon_size(&self, configured_base: i32) -> u32 {
@@ -472,35 +493,47 @@ impl OutputSurfaces {
         })
     }
 
-    pub(super) fn clock_anchor(
+    /// Where a button of this panel is on the screen.
+    pub(super) fn button_bounds(
         &self,
-        id: u64,
-    ) -> Option<(hex_toolkit::geometry::PixelRect, GdkMonitorSnapshot)> {
-        let widget = self.plugin_buttons.get(&id)?.widget();
+        button: &hex_toolkit::widget::WidgetState,
+    ) -> Option<hex_toolkit::geometry::PixelRect> {
         let panel = self.panel.as_ref()?;
         let placement = self.placement.as_ref()?;
-        let (x, y) = widget.translate_coordinates(&panel.widget(), 0, 0).ok()??;
-        let b = widget.allocation();
-        let scale = placement.scale;
+        let (x, y) = button.translate_coordinates(&panel.widget(), 0, 0).ok()??;
+        let b = button.allocation();
         let local = hex_toolkit::desktop_ui::physical_rect(
             x.into(),
             y.into(),
             b.width.into(),
             b.height.into(),
-            scale,
+            placement.scale,
         )
         .ok()?;
-        Some((
-            hex_toolkit::geometry::PixelRect::new(
-                placement.bounds.x() + local.x(),
-                placement.bounds.y() + local.y(),
-                local.width(),
-                local.height(),
-            )
-            .ok()?,
-            self.snapshot.clone()?,
-        ))
+        hex_toolkit::geometry::PixelRect::new(
+            placement.bounds.x() + local.x(),
+            placement.bounds.y() + local.y(),
+            local.width(),
+            local.height(),
+        )
+        .ok()
     }
+
+    /// Anchor a panel popup to a mapped widget on this panel surface.
+    pub(super) fn anchor(
+        &self,
+        button: &hex_toolkit::widget::WidgetState,
+    ) -> Option<start_menu::PanelAnchor> {
+        if !button.get_mapped() {
+            return None;
+        }
+        Some(start_menu::PanelAnchor {
+            placement: self.placement.clone()?,
+            edge: self.layout.as_ref()?.edge,
+            button: self.button_bounds(button),
+        })
+    }
+
     pub(super) fn destroy(&self) {
         self.applications_view.start_menu.close();
         if let Some(p) = &self.power {
@@ -581,28 +614,26 @@ impl OutputSurfaces {
         let power_slot = WidgetBox::new(BoxOrientation::Horizontal, 0);
         let power = power::Power::new(app, &power_slot)?;
         add(&panel_root, OwnedWidget::new(power_slot), false)?;
-        let grip = control(Symbol::Grip, 17, "panel-drag-handle", "Move panel")?;
-        grip.widget().set_name(Some("panel-drag-handle"))?;
-        grip.widget().set_tooltip_text(Some(
-            "Drag to move this panel; position lock is in Panel Preferences",
-        ))?;
-        app.connect_panel_drag(&grip.widget(), key)?;
-        let edge = WidgetBox::new(BoxOrientation::Horizontal, 0);
-        let hide = control(
-            Symbol::Hide,
-            19,
-            "panel-hide",
-            "Hide taskbar · Move to the screen edge to restore",
+        let grip = control(
+            Symbol::Grip,
+            GRIP_SIZE,
+            "panel-drag-handle",
+            "Hide taskbar · Drag to move it",
         )?;
+        app.connect_panel_drag(&grip, key)?;
+        let edge = WidgetBox::new(BoxOrientation::Horizontal, 0);
         let manual_hide = Rc::new(Cell::new(false));
         let trigger = manual_hide.clone();
-        hide.connect_clicked(move |_| trigger.set(true))?;
-        add(&edge, OwnedWidget::new(hide), false)?;
+        grip.connect_clicked(move |_| trigger.set(true))?;
         add(&edge, OwnedWidget::new(grip), false)?;
-        add(&panel_root, OwnedWidget::new(edge), false)?;
+        if app.role == "panel" {
+            keyway::attach(app, &edge)?;
+        }
+        add(&panel_root, OwnedWidget::new(edge.clone()), false)?;
         let panel_grid = Grid::new();
-        panel_grid.set_column_spacing(SPACING as u32)?;
-        panel_grid.set_row_spacing(0)?;
+        panel_grid.set_column_spacing(SPACING as u32);
+        panel_grid.set_row_spacing(0);
+        let sunsets = sunset::Sunsets::new(&panel_grid.widget())?;
         let mut sections = Vec::new();
         for (index, child) in panel_root.snapshot().children.into_iter().enumerate() {
             panel_root.remove(child.id)?;
@@ -620,6 +651,7 @@ impl OutputSurfaces {
                 &panel_root,
                 GdkWindowTypeHint::Dock,
                 snapshot,
+                true,
             )?)
         } else {
             None
@@ -628,32 +660,25 @@ impl OutputSurfaces {
             .as_ref()
             .map(|panel| app.watch_panel_presses(panel, key))
             .transpose()?;
+        let on_panel = Rc::new(Cell::new(false));
+        if let Some(panel) = &panel {
+            follow_pointer(panel, &on_panel)?;
+        }
         let on_edge = Rc::new(Cell::new(false));
         let reveal = if app.role == "panel" {
-            let root = WidgetBox::new(BoxOrientation::Horizontal, 0);
-            let window = surface(
-                app,
-                &format!("{DESKTOP_SESSION_NAME} Panel Reveal — {key}"),
-                &root,
-                GdkWindowTypeHint::Dock,
-                snapshot,
-            )?;
-            window.widget().hide()?;
             // A scrolling area would take the pointer in a window of its own.
             let strip = WidgetBox::new(BoxOrientation::Horizontal, 0);
             strip.widget().get_style_context()?.add_class("hextk-panel")?;
-            strip.widget().show()?;
-            window.set_child(Some(&OwnedWidget::new(strip)))?;
-            let on_edge = on_edge.clone();
-            window
-                .widget()
-                .get_window()
-                .ok_or("reveal surface missing")?
-                .connect_event(move |event| {
-                    if let hex_toolkit::x11::X11EventKind::Crossing(crossing) = &event.kind {
-                        on_edge.set(crossing.entered);
-                    }
-                });
+            let window = surface(
+                app,
+                &format!("{DESKTOP_SESSION_NAME} Panel Reveal — {key}"),
+                &strip,
+                GdkWindowTypeHint::Dock,
+                snapshot,
+                false,
+            )?;
+            window.widget().hide()?;
+            follow_pointer(&window, &on_edge)?;
             Some(window)
         } else {
             None
@@ -685,30 +710,30 @@ impl OutputSurfaces {
             },
         )?;
         let files = FlowBox::new();
-        files.set_max_children_per_line(DESKTOP_ICON_COLUMNS)?;
-        files.set_column_spacing(MARGIN as u32)?;
-        files.set_row_spacing(MARGIN as u32)?;
+        files.set_max_children_per_line(DESKTOP_ICON_COLUMNS);
+        files.set_column_spacing(MARGIN as u32);
+        files.set_row_spacing(MARGIN as u32);
         let spacer = Label::new("");
-        spacer.widget().set_size_request(1, PANEL_HEIGHT)?;
+        spacer.widget().set_size_request(1, PANEL_HEIGHT);
         add(&icons, OwnedWidget::new(spacer.clone()), false)?;
         let mut outlines = BTreeMap::new();
         let desktop_row = WidgetBox::new(BoxOrientation::Horizontal, MARGIN);
         desktop_row.widget().set_margins(hex_toolkit::widget_layout::WidgetMargins {
             left: DESKTOP_EXTRA_LEFT as i16,
             ..Default::default()
-        })?;
+        });
         let places = Grid::new();
         let mut shortcuts = Vec::new();
         if matches!(app.role, "session" | "desktop") {
-            places.set_row_spacing(SPACING as u32)?;
-            places.set_column_spacing(SPACING as u32)?;
+            places.set_row_spacing(SPACING as u32);
+            places.set_column_spacing(SPACING as u32);
             for place in hex_toolkit::hex_desktop::shortcuts::Shortcut::ALL {
                 let (key, title, icon_name) = place.info();
                 let button = Button::new(title);
                 let widget = button.widget();
                 widget.set_name(Some(&format!("desktop-place-{key}")))?;
                 widget.get_style_context()?.add_class("desktop-place")?;
-                widget.set_size_request(PLACE_WIDTH as i32, PLACE_HEIGHT as i32)?;
+                widget.set_size_request(PLACE_WIDTH as i32, PLACE_HEIGHT as i32);
                 settings_access::name(widget, title)?;
                 let icon = Image::new_from_icon_name(
                     Some(icon_name),
@@ -799,6 +824,7 @@ impl OutputSurfaces {
                 &desktop_root,
                 GdkWindowTypeHint::Desktop,
                 snapshot,
+                false,
             )?)
         } else {
             None
@@ -867,10 +893,11 @@ impl OutputSurfaces {
                         .is_ok()
                 },
             )?;
-            keyboard::install(window, false)?;
+            keyboard::install(window, false, true)?;
         }
         if let Some(window) = &panel {
-            keyboard::install(window, true)?;
+            // On Wayland the panel only gets the keyboard for its popups.
+            keyboard::install(window, true, !app.display.is_wayland())?;
         }
         let mut surface = Self {
             itembar: Default::default(),
@@ -882,6 +909,8 @@ impl OutputSurfaces {
             visibility: Default::default(),
             manual_hide,
             hidden_since: None,
+            covered: false,
+            on_panel,
             on_edge,
             wallpaper,
             wallpaper_size: None,
@@ -912,6 +941,9 @@ impl OutputSurfaces {
             plugin_views: Vec::new(),
             plugin_buttons: BTreeMap::new(),
             indicators: BTreeMap::new(),
+            mixers: BTreeMap::new(),
+            sunsets,
+            edge,
             power,
             tray_view: Default::default(),
             spacer,
@@ -955,19 +987,20 @@ impl OutputSurfaces {
                 &self.task_box,
                 &self.workspace_box,
                 &self.plugins_box,
+                &self.edge,
             ] {
                 container.set_orientation(orientation)?;
             }
             self.panel_grid.widget().set_margins(hex_toolkit::widget_layout::WidgetMargins {
                 left: if horizontal { PANEL_START_INSET } else { 0 },
                 ..Default::default()
-            })?;
+            });
             // Gaps belong on the long axis. Each row consumes its full
             // share of the reserved panel thickness on the other axis.
             self.panel_grid
-                .set_column_spacing(if horizontal { SPACING as u32 } else { 0 })?;
+                .set_column_spacing(if horizontal { SPACING as u32 } else { 0 });
             self.panel_grid
-                .set_row_spacing(if horizontal { 0 } else { SPACING as u32 })?;
+                .set_row_spacing(if horizontal { 0 } else { SPACING as u32 });
             self.panel_grid.set_row_homogeneous(horizontal);
             self.panel_grid.set_column_homogeneous(!horizontal);
             self.panel_grid.widget().set_size_request(
@@ -981,22 +1014,25 @@ impl OutputSurfaces {
                 } else {
                     -1
                 },
-            )?;
+            );
             self.applications_view.invalidate_launchers();
             self.tasks = None;
             self.plugin_views.clear();
         }
-        let axis = if horizontal {
-            hex_toolkit::WidgetLayoutAxis::Horizontal
+        let natural = if layout.auto_length {
+            let axis = if horizontal {
+                hex_toolkit::WidgetLayoutAxis::Horizontal
+            } else {
+                hex_toolkit::WidgetLayoutAxis::Vertical
+            };
+            self.panel_root
+                .measure_widgets(axis, -1)?
+                .size
+                .natural
+                .max(1) as u32
         } else {
-            hex_toolkit::WidgetLayoutAxis::Vertical
+            1
         };
-        let natural = self
-            .panel_root
-            .measure_widgets(axis, -1)?
-            .size
-            .natural
-            .max(1) as u32;
         let placement = layout.place(&self.panel_key, monitors, row_size, natural)?;
         let context = app.runtime.context();
         if let Some(panel) = &self.panel {
@@ -1033,7 +1069,9 @@ impl OutputSurfaces {
                 self.visibility.invalidate()?;
                 self.reservation = None;
             }
-            self.applications_view.start_menu.reposition(app, placement, layout.edge)?;
+            let button = self.button_bounds(&self.application_button);
+            let start = &self.applications_view.start_menu;
+            start.reposition(app, placement, layout.edge, button)?;
         }
         if let Some(desktop) = &self.desktop {
             let logical = |side: u32| {
@@ -1122,7 +1160,7 @@ impl OutputSurfaces {
             .map(|p| p.natural)
             != Some(spacer_height)
         {
-            self.spacer.widget().set_size_request(1, spacer_height)?;
+            self.spacer.widget().set_size_request(1, spacer_height);
         }
         if !self.shortcuts.is_empty() && (changed || self.snapshot.as_ref() != Some(snapshot)) {
             // Fit complete icon rows above the reserved edge. Move existing
@@ -1148,6 +1186,26 @@ impl OutputSurfaces {
         self.placement = placement;
         self.snapshot = Some(snapshot.clone());
         Ok(())
+    }
+
+    /// Whether something that the panel opened is there.
+    fn popup_open(&self, app: &App) -> bool {
+        self.application_menu.widget().get_mapped()
+            || self.menus.iter().any(|m| m.widget().get_mapped())
+            || self.task_view.stack_open()
+            || self.applications_view.menu_open()
+            || self.power.as_ref().is_some_and(|p| p.opened())
+            || self.tray_view.menu_open()
+            || self.tray_view.open_arrows().next().is_some()
+            || self.indicators.values().any(|i| i.is_open())
+            || self.mixers.values().any(|mixer| mixer.is_open())
+            || (app.clock.borrow().calendars.iter())
+                .any(|c| self.plugin_buttons.contains_key(&c.id))
+            || app
+                .plugin_menus
+                .borrow()
+                .iter()
+                .any(|m| m.widget().get_mapped())
     }
 
     fn refresh_visibility(
@@ -1178,17 +1236,15 @@ impl OutputSurfaces {
         let contains = |bounds: hex_toolkit::geometry::PixelRect, x: i64, y: i64| {
             x >= bounds.x() && x < bounds.right() && y >= bounds.y() && y < bounds.bottom()
         };
-        let pointer_inside = observation.pointer.is_none_or(|(x, y, _)| {
-            contains(
-                if self.visibility.shown() {
-                    placement.bounds
-                } else {
-                    strip
-                },
-                x,
-                y,
-            )
-        });
+        let revealed = self.visibility.shown();
+        let pointer_inside = if app.display.is_wayland() {
+            let inside = if revealed { &self.on_panel } else { &self.on_edge };
+            inside.get()
+        } else {
+            observation.pointer.is_none_or(|(x, y, _)| {
+                contains(if revealed { placement.bounds } else { strip }, x, y)
+            })
+        };
         let buttons = observation
             .pointer
             .is_some_and(|(_, _, mask)| mask & POINTER_BUTTON_MASK != 0);
@@ -1197,17 +1253,7 @@ impl OutputSurfaces {
         } else if pointer_inside {
             self.drag_hover = true;
         }
-        let menu_open = self.application_menu.widget().get_mapped()
-            || self.menus.iter().any(|m| m.widget().get_mapped())
-            || self.applications_view.menu_open()
-            || self.power.as_ref().is_some_and(|p| p.opened())
-            || self.tray_view.menu_open()
-            || self.indicators.values().any(|i| i.is_open())
-            || app
-                .plugin_menus
-                .borrow()
-                .iter()
-                .any(|m| m.widget().get_mapped());
+        let menu_open = self.popup_open(app);
         let reasons = [
             (
                 "grab",
@@ -1240,10 +1286,27 @@ impl OutputSurfaces {
                 }
             }
         }
-        let overlap = observation
-            .active_bounds
-            .is_some_and(|b| b.intersection(placement.bounds).is_some());
-        let covers_monitor = observation.active_bounds.is_some_and(|b| {
+        // Wayland tells the place of a window in logical pixels, the panel has its own in device
+        // pixels.
+        let active_bounds = match (observation.active_bounds, &self.snapshot) {
+            (Some(b), Some(monitor)) if app.display.is_wayland() => {
+                let native = |edge: i64, start: f64| {
+                    placement.scale.snap_edge(edge - start.round() as i64)
+                };
+                let (left, top) = (monitor.geometry.x, monitor.geometry.y);
+                let [x, right] = [native(b.x(), left)?, native(b.right(), left)?];
+                let [y, bottom] = [native(b.y(), top)?, native(b.bottom(), top)?];
+                Some(hex_toolkit::geometry::PixelRect::new(
+                    placement.region.x() + x,
+                    placement.region.y() + y,
+                    u32::try_from(right - x)?.max(1),
+                    u32::try_from(bottom - y)?.max(1),
+                )?)
+            }
+            (bounds, _) => bounds,
+        };
+        let overlap = active_bounds.is_some_and(|b| b.intersection(placement.bounds).is_some());
+        let covers_monitor = active_bounds.is_some_and(|b| {
             b.x() <= placement.region.x()
                 && b.y() <= placement.region.y()
                 && b.right() >= placement.region.right()
@@ -1252,13 +1315,13 @@ impl OutputSurfaces {
         let fullscreen_on_output = observation.fullscreen_global
             || observation.fullscreen_outputs.contains(&self.panel_key)
             || (observation.active_fullscreen
-                && observation
-                    .active_bounds
+                && active_bounds
                     .is_none_or(|b| b.intersection(placement.region).is_some()))
             || (observation.active_borderless && covers_monitor);
         // A Wayland compositor draws a fullscreen window over the panel by itself. A hidden panel
         // would also give its space to the maximized windows.
         let fullscreen_hidden = fullscreen_on_output && !menu_open && !app.display.is_wayland();
+        self.covered = fullscreen_hidden;
         // A one-shot hide uses the same edge surface and strut path as autohide.
         // Ignore the click that hid the bar until the pointer has left the strip.
         let on_strip = if app.display.is_wayland() {
@@ -1311,12 +1374,9 @@ impl OutputSurfaces {
             )?;
             self.reservation = Some(record);
         }
-        if shown {
-            if !panel.widget().is_visible() {
-                panel.widget().show()?;
-            }
-        } else if panel.widget().is_visible() {
-            panel.widget().hide()?;
+        window_kit::set_shown(&panel.widget(), shown)?;
+        if !shown {
+            self.on_panel.set(false);
         }
         if let Some(reveal) = &self.reveal {
             let native = reveal
@@ -1335,12 +1395,9 @@ impl OutputSurfaces {
                 self.reveal_geometry = Some(strip);
             }
             let show_reveal = !shown && !fullscreen_hidden;
+            window_kit::set_shown(&reveal.widget(), show_reveal)?;
             if !show_reveal {
-                if reveal.widget().is_visible() {
-                    reveal.widget().hide()?;
-                }
-            } else if !reveal.widget().is_visible() {
-                reveal.widget().show()?;
+                self.on_edge.set(false);
             }
         }
         Ok(())
@@ -1388,12 +1445,18 @@ impl OutputSurfaces {
                     && next.label.is_some() == old.label.is_some()
             });
         if same_structure {
-            for view in &views {
+            for (view, old) in views.iter().zip(&self.plugin_views) {
+                if view == old {
+                    continue;
+                }
                 if let Some(button) = self.plugin_buttons.get(&view.id) {
                     if let PluginSettings::Clock(clock) = &view.settings {
                         app.paint_clock(button, clock)?;
                     } else {
-                        button.set_label(view.label.as_deref().unwrap_or("Clock…"))?;
+                        let label = view.label.as_deref().unwrap_or("Clock…");
+                        if button.label() != label {
+                            button.set_label(label)?;
+                        }
                     }
                 }
             }
@@ -1408,8 +1471,9 @@ impl OutputSurfaces {
         clear(&self.plugins_box)?;
         self.plugin_buttons.clear();
         self.indicators.clear();
+        self.mixers.clear();
+        self.sunsets.clear();
         let mut expand = false;
-        let mut first_clock = true;
         for view in &views {
             let acknowledged = view.label.is_some();
             match &view.settings {
@@ -1429,30 +1493,14 @@ impl OutputSurfaces {
                             app.report(app.plugin_calendar(id));
                         }
                     })?;
+                    if acknowledged && horizontal && sunset::suits(clock, self.panel_height) {
+                        self.sunsets.add(&button, clock, self.panel_height)?;
+                    }
                     if acknowledged {
                         app.paint_clock(&button, clock)?;
                     }
                     self.plugin_buttons.insert(view.id, button.clone());
-                    let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
-                    let clock_row = WidgetBox::new(
-                        if horizontal {
-                            BoxOrientation::Horizontal
-                        } else {
-                            BoxOrientation::Vertical
-                        },
-                        0,
-                    );
-                    clock_row
-                        .widget()
-                        .set_name(Some(&format!("clock-row-{}", view.id)))?;
-                    add(&clock_row, OwnedWidget::new(divider(horizontal)?), false)?;
-                    if first_clock {
-                        keyway::attach(app, &clock_row)?;
-                        first_clock = false;
-                    }
-                    add(&clock_row, OwnedWidget::new(button), false)?;
-                    clock_row.widget().show_all()?;
-                    add(&self.plugins_box, OwnedWidget::new(clock_row), false)?;
+                    add(&self.plugins_box, OwnedWidget::new(button), false)?;
                 }
                 PluginSettings::Directory(_) | PluginSettings::Windows(_) => {
                     let button =
@@ -1486,6 +1534,12 @@ impl OutputSurfaces {
                     )?;
                     self.indicators.insert(view.id, indicator);
                 }
+                PluginSettings::Mixer => {
+                    let mixer = mixer::Mixer::new(app, view.id)?;
+                    let button = OwnedWidget::new(mixer.button.clone());
+                    add(&self.plugins_box, button, false)?;
+                    self.mixers.insert(view.id, mixer);
+                }
                 PluginSettings::Tray(_) => {
                     let root = self.tray_view.root(view.id)?;
                     let row = WidgetBox::new(
@@ -1513,7 +1567,7 @@ impl OutputSurfaces {
                         settings.request(horizontal, self.panel_height.max(1) as u32, 1, 1);
                     child
                         .widget_state()
-                        .set_size_request(width as i32, height as i32)?;
+                        .set_size_request(width as i32, height as i32);
                     add(&self.plugins_box, child, settings.expand)?;
                     expand |= settings.expand;
                 }
@@ -1555,12 +1609,7 @@ impl OutputSurfaces {
             Vec::new()
         };
         files.sort();
-        if files.is_empty() && self.file_scroll.widget().is_visible() {
-            self.file_scroll.widget().hide()?;
-        }
-        if !files.is_empty() && !self.file_scroll.widget().is_visible() {
-            self.file_scroll.widget().show()?;
-        }
+        window_kit::set_shown(&self.file_scroll.widget(), !files.is_empty())?;
         if self.file_names == files {
             return Ok(());
         }
@@ -1569,7 +1618,10 @@ impl OutputSurfaces {
             child.widget().destroy();
         }
         for path in &files {
-            let name = path.file_name().unwrap().to_string_lossy();
+            let Some(file_name) = path.file_name() else {
+                continue;
+            };
+            let name = file_name.to_string_lossy();
             let button = Button::new(name.chars().take(TASK_TITLE_CHARACTERS).collect::<String>());
             let icon = Image::new_from_icon_name(
                 Some(if path.is_dir() {
@@ -1629,7 +1681,7 @@ impl App {
             }
         }
 
-        self.report(self.refresh_clock_calendars());
+        self.observe_clock();
         self.report(self.apply_appearance());
         self.report(self.update_preferences());
         // Notifications have no task list. Avoid querying every client and
@@ -1702,7 +1754,7 @@ impl App {
         } else {
             BTreeMap::new()
         };
-        let pager_windows = if self.role == "panel" {
+        let pager_windows = if self.role == "panel" && self.status_file.is_some() {
             self.observe_pager_windows(&snapshot)
         } else {
             Vec::new()
@@ -1719,7 +1771,9 @@ impl App {
             }
             // Remove the host while native waits dispatch callbacks, so no RefCell borrow crosses
             // reentrant widget/native work. The busy guard prevents a second refresh owning it.
-            let mut surface = self.surfaces.borrow_mut().remove(key).unwrap();
+            let Some(mut surface) = self.surfaces.borrow_mut().remove(key) else {
+                continue;
+            };
             let result = (|| -> Result<()> {
                 surface.place(self, monitor, &monitors)?;
                 surface.refresh_tasks(self, &snapshot, &task_metadata, observation.pointer)?;
@@ -1748,6 +1802,7 @@ impl App {
                 surface.refresh_customization(self)?;
                 surface.center_start_group(self)?;
                 surface.refresh_indicators(self)?;
+                surface.refresh_mixers(self)?;
                 surface.refresh_tray(self)?;
                 if let Some(p) = &surface.power {
                     p.tick(
@@ -1780,7 +1835,6 @@ impl App {
         for window in self.dialogs.borrow().iter().filter(|w| !closed_window(w)) {
             report_window_errors(window)?;
         }
-        self.notifications.poll(self)?;
         if let Some(path) = &self.status_file {
             let windows: Vec<_> = self.surfaces.borrow().iter().map(|(name, surface)| {
                 let window = |window: &Window| window.widget().get_window().map(|window| serde_json::json!({
@@ -1816,22 +1870,7 @@ impl App {
     }
 
     pub(super) fn open_file(self: &Rc<Self>, path: &Path) {
-        let mut uri = String::from("file://");
-        // Encode bytes without a shell, preserving non-ASCII names and URI delimiters.
-        #[cfg(unix)]
-        let bytes = {
-            use std::os::unix::ffi::OsStrExt;
-            path.as_os_str().as_bytes()
-        };
-        #[cfg(not(unix))]
-        let bytes = path.to_str().unwrap_or("").as_bytes();
-        for byte in bytes {
-            if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
-                uri.push(*byte as char);
-            } else {
-                uri.push_str(&format!("%{byte:02X}"));
-            }
-        }
+        let uri = hexface_core::utils::files::file_uri(path);
         match hex_toolkit::uri_launcher::launch_default_for_uri(
             &uri,
             &self.directories,
@@ -2120,12 +2159,15 @@ pub(super) fn clear(parent: &WidgetBox) -> Result<()> {
 }
 
 // A horizontal gradient repeats the same row for the entire dock. Merge
-// equal columns into opaque fills so the native backend can draw them
-// directly. The viewport paints user-selected CSS backgrounds over this.
+// equal columns into opaque fills once per width so exposes reuse cached
+// spans without per-pixel float work. The viewport paints user-selected CSS
+// backgrounds over this.
 fn panel_gradient(scroll: &hex_toolkit::ScrolledWindow, tasks: bool) -> Result<()> {
     use hex_toolkit::geometry::PixelRect;
+    use hex_toolkit::surface::RgbaPixel;
     let Some(viewport) = scroll.viewport() else { return Ok(()) };
     let theme = hex_toolkit::panel_navigation::verano::current();
+    let cached: RefCell<Option<((i32, u64), Vec<(i32, i32, RgbaPixel)>)>> = RefCell::new(None);
     viewport.widget().connect_draw(move |draw| {
         let a = draw.widget.allocation();
         if a.width <= 0 || a.height <= 0 {
@@ -2147,21 +2189,43 @@ fn panel_gradient(scroll: &hex_toolkit::ScrolledWindow, tasks: bool) -> Result<(
         if x1 <= x0 {
             return false;
         }
-        let mut start = x0;
-        let mut color = theme.panel_color(x0 as f32 / a.width as f32, tasks);
-        for x in (x0 + 1)..=x1 {
-            let next = theme.panel_color(x as f32 / a.width as f32, tasks);
-            if next != color || x == x1 {
+        let Ok(mut cache) = cached.try_borrow_mut() else {
+            return false;
+        };
+        let span_key = (a.width, hex_toolkit::effects::effect_generation());
+        let rebuild = cache.as_ref().is_none_or(|(prev, _)| *prev != span_key);
+        if rebuild {
+            let mut runs = Vec::new();
+            let mut start = 0;
+            let mut color = theme.panel_color(0.0, tasks);
+            for x in 1..=a.width {
+                let next = theme.panel_color(x as f32 / a.width as f32, tasks);
+                if next != color || x == a.width {
+                    runs.push((start, x, color));
+                    color = next;
+                    start = x;
+                }
+            }
+            *cache = Some((span_key, runs));
+        }
+        if let Some((_, runs)) = cache.as_ref() {
+            for &(run_start, run_end, color) in runs {
+                if run_end <= x0 {
+                    continue;
+                }
+                if run_start >= x1 {
+                    break;
+                }
+                let start = run_start.max(x0);
+                let end = run_end.min(x1);
                 if let Ok(rect) = PixelRect::new(
                     i64::from(a.x + start),
                     visible.y(),
-                    (x - start) as u32,
+                    (end - start) as u32,
                     visible.height(),
                 ) {
                     let _ = draw.context.fill(rect, color);
                 }
-                color = next;
-                start = x;
             }
         }
         false
@@ -2199,25 +2263,77 @@ impl App {
 
     /// Close the menus whose button on the panel `key` is not at `point`.
     fn close_menus_beside(&self, key: &str, point: hex_toolkit::gdk_event::GdkEventPoint) {
-        let menus: Vec<_> = self
-            .surfaces
-            .borrow()
-            .iter()
-            .filter(|(home, surface)| {
-                *home != key || !surface.pressed_on(&surface.application_button, point)
-            })
-            .map(|(_, surface)| surface.applications_view.start_menu.clone())
-            .collect();
+        let (menus, centers, mixers, arrows) = {
+            let Ok(surfaces) = self.surfaces.try_borrow() else {
+                return;
+            };
+            let menus: Vec<_> = surfaces
+                .iter()
+                .filter(|(home, surface)| {
+                    *home != key || !surface.pressed_on(&surface.application_button, point)
+                })
+                .map(|(_, surface)| surface.applications_view.start_menu.clone())
+                .collect();
+            let centers: Vec<_> = surfaces
+                .iter()
+                .flat_map(|(home, surface)| {
+                    surface.indicators.values().map(move |i| (home, surface, i))
+                })
+                .filter(|(home, surface, i)| {
+                    *home != key || !surface.pressed_on(&i.button.widget(), point)
+                })
+                .filter(|(.., indicator)| indicator.is_open())
+                .map(|(.., indicator)| indicator.clone())
+                .collect();
+            let mixers: Vec<_> = surfaces
+                .iter()
+                .flat_map(|(home, surface)| {
+                    surface.mixers.values().map(move |m| (home, surface, m))
+                })
+                .filter(|(home, surface, mixer)| {
+                    *home != key || !surface.pressed_on(&mixer.button.widget(), point)
+                })
+                .filter(|(.., mixer)| mixer.is_open())
+                .map(|(.., mixer)| mixer.clone())
+                .collect();
+            let arrows: Vec<_> = surfaces
+                .iter()
+                .flat_map(|(home, surface)| {
+                    let arrows = surface.tray_view.open_arrows();
+                    arrows.map(move |arrow| (home, surface, arrow))
+                })
+                .filter(|(home, surface, arrow)| {
+                    *home != key || !surface.pressed_on(&arrow.button.widget(), point)
+                })
+                .map(|(.., arrow)| arrow.clone())
+                .collect();
+            (menus, centers, mixers, arrows)
+        };
         for menu in menus {
             menu.close();
         }
+        for center in centers {
+            center.close(self);
+        }
+        for mixer in mixers {
+            mixer.close();
+        }
+        for arrow in arrows {
+            arrow.close();
+        }
         self.close_calendars(|id| {
-            self.surfaces.borrow().get(key).is_some_and(|surface| {
-                surface
-                    .plugin_buttons
-                    .get(&id)
-                    .is_some_and(|button| surface.pressed_on(&button.widget(), point))
-            })
+            self.surfaces
+                .try_borrow()
+                .ok()
+                .and_then(|surfaces| {
+                    surfaces.get(key).map(|surface| {
+                        surface
+                            .plugin_buttons
+                            .get(&id)
+                            .is_some_and(|button| surface.pressed_on(&button.widget(), point))
+                    })
+                })
+                .unwrap_or(false)
         });
     }
 }
@@ -2271,12 +2387,13 @@ fn surface(
     root: &WidgetBox,
     hint: GdkWindowTypeHint,
     monitor: &GdkMonitorSnapshot,
+    scrollable: bool,
 ) -> Result<Window> {
     let height = app.panel_height_for(&monitor.plug_name);
     let window = Window::with_environment(&app.runtime.window_environment())?;
     window.set_title(Some(title))?;
     window.request_decorated(false)?;
-    window.set_default_size(1, 1)?;
+    window.set_default_size(1, 1);
     if hint == GdkWindowTypeHint::Dock {
         window.set_accept_focus(false);
         if app.display.is_wayland() {
@@ -2287,7 +2404,7 @@ fn surface(
         window.widget().get_style_context()?.add_class("hextk-desktop")?;
         window.set_child(Some(&OwnedWidget::new(root.clone())))?;
         root.widget().show_all()?;
-    } else {
+    } else if scrollable {
         let viewport = hex_toolkit::ScrolledWindow::new()?;
         configure_panel_scroll(&viewport)?;
         viewport.set_child(Some(OwnedWidget::new(root.clone())))?;
@@ -2295,6 +2412,9 @@ fn surface(
         viewport.widget().get_style_context()?.add_class("hextk-panel")?;
         window.set_child(Some(&OwnedWidget::new(viewport.clone())))?;
         viewport.widget().show_all()?;
+    } else {
+        window.set_child(Some(&OwnedWidget::new(root.clone())))?;
+        root.widget().show_all()?;
     }
     window.widget().realize()?;
     let native = window
@@ -2339,8 +2459,8 @@ fn surface(
 
 fn configure_panel_scroll(scroll: &hex_toolkit::ScrolledWindow) -> Result<()> {
     use hex_toolkit::scrolled_window::{ScrolledWindowPolicies, ScrolledWindowPolicy};
-    scroll.set_min_content_width(1)?;
-    scroll.set_min_content_height(1)?;
+    scroll.set_min_content_width(1);
+    scroll.set_min_content_height(1);
     scroll.set_policies(ScrolledWindowPolicies {
         horizontal: ScrolledWindowPolicy::External,
         vertical: ScrolledWindowPolicy::External,
@@ -2429,7 +2549,10 @@ impl IdleRefresh {
         self.tray = tray;
         let now = hex_toolkit::local_time::unix_now();
         let mut clocks = Vec::new();
-        for surface in app.surfaces.borrow().values() {
+        let Ok(surfaces) = app.surfaces.try_borrow() else {
+            return false;
+        };
+        for surface in surfaces.values() {
             if surface.applications_view.start_animating() {
                 return false;
             }
@@ -2448,8 +2571,10 @@ impl IdleRefresh {
             dirty |= surface.application_menu.widget().get_mapped()
                 || surface.applications_view.classic_menu_open()
                 || surface.tray_view.menu_open()
+                || surface.task_view.late_icons.due()
                 || surface.power.as_ref().is_some_and(|power| power.opened())
-                || surface.indicators.values().any(|i| i.is_open())
+                || surface.indicators.values().any(|i| i.stirred())
+                || surface.mixers.values().any(|mixer| mixer.stirred())
                 || surface.hidden_since.is_some()
                 || surface.manual_hide.get()
                 || app
@@ -2461,14 +2586,13 @@ impl IdleRefresh {
                             != hex_toolkit::desktop_panel::visibility::AutohideMode::Never
                     });
         }
+        drop(surfaces);
         self.clock = now;
         for (button, clock) in clocks {
             app.report(app.paint_clock(&button, &clock));
         }
         // Non-X11 extensions can publish without a window property change.
-        dirty |= self.last.elapsed() >= Duration::from_secs(15)
-            || app.pending_jobs.get() > 0
-            || app.dialogs.borrow().iter().any(|w| !closed_window(w));
+        dirty |= self.last.elapsed() >= Duration::from_secs(15) || app.pending_jobs.get() > 0;
         if dirty {
             self.last = std::time::Instant::now();
         }

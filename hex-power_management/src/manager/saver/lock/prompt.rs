@@ -688,7 +688,7 @@ impl Canvas {
         )
         .map_err(other)?;
         let label = Label::new(s);
-        label.set_xalign(align).map_err(other)?;
+        label.set_xalign(align);
         label.set_single_line_mode(true).map_err(other)?;
         label
             .set_ellipsize(hextk::text_layout::TextEllipsizeMode::End)

@@ -91,7 +91,7 @@ fn import(db: &Db, bytes: &[u8]) -> Result<()> {
         {
             if let Some((time, tz)) = key.take() {
                 let mut actions = Vec::new();
-                for i in 0..MAX_ACTION_WORDS / 2 {
+                for i in 0..notice::MAX_ACTION_WORDS / 2 {
                     let (Some(id), Some(label)) = (
                         props.remove(&format!("action-id-{i}")),
                         props.remove(&format!("action-label-{i}")),
@@ -112,14 +112,14 @@ fn import(db: &Db, bytes: &[u8]) -> Result<()> {
                     timeout: take("expire-timeout").parse().unwrap_or(0),
                     read: true,
                 };
-                entry.insert(db)?;
+                entry.insert(db, "")?;
                 count += 1;
             }
             props.clear();
             key = timestamp(db, next).ok();
         } else if key.is_some() && !line.starts_with(['#', ';']) {
             if let Some((name, value)) = line.split_once('=') {
-                if value.len() <= MAX_TEXT && !value.contains('\0') {
+                if value.len() <= notice::MAX_TEXT && !value.contains('\0') {
                     props.insert(name.trim().to_owned(), unescape(value.trim_start()));
                 }
             }

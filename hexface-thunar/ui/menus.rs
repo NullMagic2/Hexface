@@ -312,7 +312,7 @@ impl View {
                 op("Paste into folder    Ctrl+Shift+V", Op::Paste(true)),
             ],
             vec![
-                op("Move to Trash    Delete", Op::Trash),
+                op("Move to Trash…    Delete", Op::Trash),
                 op("Delete permanently…    Shift+Delete", Op::Erase),
             ],
             vec![
@@ -513,7 +513,7 @@ impl View {
             vec![item("send-to", "Send to    ›", Cmd::Menu(Menu::SendTo))],
             clipboard,
             vec![
-                op("Move to Trash    Delete", Op::Trash),
+                op("Move to Trash…    Delete", Op::Trash),
                 op("Delete permanently…    Shift+Delete", Op::Erase),
             ],
             organize,

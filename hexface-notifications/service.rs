@@ -1,21 +1,57 @@
-//! One private session connection owns both interfaces and all active IDs.
+//! Module: hexface.notifications.service
+//! Purpose: Own the notification bus names, answer programs and keep the list of notices.
+//! Created: 2026-11-26
+//! Architecture: One thread owns the connection. Notices go to the history, from which the
+//! panel shows them. This thread itself only shows gauges, and takes them away again.
+//! A notice stays live until it is dismissed or closed. NotificationClosed then tells why:
+//! 2 when the user removed it from the list or ran an action, 3 when a program closed it,
+//! 1 when it had to make room or a gauge ended, 4 when it was ignored or could not be saved.
 use super::*;
 #[path = "history/mod.rs"]
 mod history;
-use hex_toolkit::desktop_bus::{BUS_NO_REPLY_EXPECTED, BusMessage, DesktopBusError};
+use hex_toolkit::desktop_bus::{BUS_NO_REPLY_EXPECTED, BusMessage};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use hexface_core::dbus::{DO_NOT_QUEUE, INTROSPECTABLE, PRIMARY_OWNER};
 const PRIVATE: &str = "org.xfce.Notifyd";
 const PRIVATE_OBJECT: &str = "/org/xfce/Notifyd";
+/// The interface for the popup of the panel.
+const PANEL: &str = "org.hexface.Notifications";
 const REPLACE_EXISTING: u32 = 2;
+const REASON_EXPIRED: u32 = 1;
+const REASON_DISMISSED: u32 = 2;
+const REASON_CLOSED: u32 = 3;
+const REASON_UNDEFINED: u32 = 4;
+/// More live notices than this retire the oldest one. Its text stays in the list.
+const MAX_NOTIFICATIONS: usize = 256;
+/// A message interrupts these waits. They only delay orders and the end of a gauge.
+const IDLE_POLL: Duration = Duration::from_millis(250);
+const CLAIM_RETRIES: usize = 10;
+/// Senders that leave the bus. This is not one rule for each sender, because one may leave
+/// before its message is read.
+const DEPARTURES: &str = "type='signal',sender='org.freedesktop.DBus',\
+    interface='org.freedesktop.DBus',member='NameOwnerChanged',arg2=''";
 // Optional capabilities are added only when their backend is available.
-const CAPABILITIES: [&str; 6] = [
+const CAPABILITIES: [&str; 5] = [
     "body",
     "actions",
     "icon-static",
-    "action-icons",
     "body-markup",
-    "body-hyperlinks",
+    "persistence",
 ];
+const INVALID: &str = "org.freedesktop.DBus.Error.InvalidArgs";
+const LIMITS: &str = "org.freedesktop.DBus.Error.LimitsExceeded";
+const NO_METHOD: &str = "org.freedesktop.DBus.Error.UnknownMethod";
+const NO_INTERFACE: &str = "org.freedesktop.DBus.Error.UnknownInterface";
+const NO_OBJECT: &str = "org.freedesktop.DBus.Error.UnknownObject";
+
+/// The name and the text of a D-Bus error.
+type Refusal = (&'static str, String);
+type Answer = std::result::Result<Vec<BusValue>, Refusal>;
+
+fn refuse<T>(name: &'static str, reason: &str) -> std::result::Result<T, Refusal> {
+    Err((name, reason.into()))
+}
 
 pub(super) fn acquire(embedded: bool, activation: bool) -> Result<Option<DesktopBusConnection>> {
     claim(
@@ -31,6 +67,7 @@ pub(super) fn acquire(embedded: bool, activation: bool) -> Result<Option<Desktop
 
 fn claim(embedded: bool, activation: bool, flags: u32) -> Result<Option<DesktopBusConnection>> {
     let mut bus = DesktopBusConnection::connect_session()?;
+    bus.add_match(DEPARTURES)?;
     // Claim the private name first. D-Bus may deliver the first Notify as
     // soon as we claim the public name. Any early return drops both leases.
     for name in [PRIVATE, SERVICE] {
@@ -41,7 +78,7 @@ fn claim(embedded: bool, activation: bool, flags: u32) -> Result<Option<DesktopB
             if activation && name == PRIVATE {
                 // A simultaneous login may still be between its two requests.
                 let owner = bus.get_name_owner(PRIVATE)?;
-                for _ in 0..10 {
+                for _ in 0..CLAIM_RETRIES {
                     if let Ok(public) = bus.get_name_owner(SERVICE) {
                         if owner == public {
                             return Ok(None);
@@ -57,326 +94,362 @@ fn claim(embedded: bool, activation: bool, flags: u32) -> Result<Option<DesktopB
     Ok(Some(bus))
 }
 
-fn lost_name(message: &BusMessage) -> bool {
-    message.kind == BusMessageKind::Signal
+/// The arguments of this signal of the bus itself.
+fn bus_signal<'a>(message: &'a BusMessage, member: &str) -> Option<&'a [BusValue]> {
+    (message.kind == BusMessageKind::Signal
         && message.sender.as_deref() == Some("org.freedesktop.DBus")
         && message.interface.as_deref() == Some("org.freedesktop.DBus")
         && message.path.as_deref() == Some("/org/freedesktop/DBus")
-        && message.member.as_deref() == Some("NameLost")
-        && matches!(message.body.as_slice(), [BusValue::String(name)] if name == SERVICE || name == PRIVATE)
+        && message.member.as_deref() == Some(member))
+    .then_some(message.body.as_slice())
 }
 
-const REASON_UNKNOWN: u32 = 4;
-#[derive(Default)]
-struct Active {
-    history: Option<history::History>,
-    tickets: BTreeMap<u32, (Ticket, bool)>,
-    next: u32,
-    generation: u64,
+fn lost_name(message: &BusMessage) -> bool {
+    matches!(bus_signal(message, "NameLost"), Some([BusValue::String(name)])
+        if name == SERVICE || name == PRIVATE)
 }
-impl Active {
-    fn issue(&mut self, requested: u32) -> Ticket {
-        let mut id = requested;
-        if id == 0 {
-            loop {
-                self.next = self.next.wrapping_add(1).max(1);
-                if !self.tickets.contains_key(&self.next) {
-                    id = self.next;
-                    break;
-                }
-            }
-        }
-        self.generation = self.generation.wrapping_add(1);
-        Ticket(id, self.generation)
+
+/// The connection that this message says has left the bus.
+fn departed(message: &BusMessage) -> Option<&str> {
+    match bus_signal(message, "NameOwnerChanged")? {
+        [BusValue::String(name), _, BusValue::String(new)] if new.is_empty() => Some(name),
+        _ => None,
     }
-    fn current(&self, t: Ticket) -> bool {
-        self.tickets.get(&t.0).is_some_and(|(live, _)| *live == t)
-    }
-    fn finish(
-        &mut self,
-        t: Ticket,
-        reason: u32,
-        bus: &mut DesktopBusConnection,
-        events: Option<&Events>,
-    ) {
-        if !self.current(t) {
-            return;
-        }
-        self.tickets.remove(&t.0);
-        if let Some(h) = &self.history {
-            h.close(t, reason == REASON_DISMISSED);
-        }
-        if let Some(events) = events {
-            let _ = events.send(UiEvent::Closed(t.0));
-        }
-        let _ = bus.signal(
-            OBJECT,
-            SERVICE,
-            "NotificationClosed",
-            vec![BusValue::U32(t.0), BusValue::U32(reason)],
-        );
-    }
-    fn refresh(
-        &mut self,
-        policy: &mut policy::Policy,
-        force: bool,
-        bus: &mut DesktopBusConnection,
-        events: &Events,
-    ) {
-        let was_quiet = policy.quiet;
-        let old = policy.appearance.clone();
-        policy.refresh(force);
-        if let Some(h) = &mut self.history {
-            h.update_limit(policy);
-        }
-        if old != policy.appearance {
-            let _ = events.send(UiEvent::Appearance(policy.appearance.clone()));
-        }
-        if policy.quiet && !was_quiet {
-            let ordinary: Vec<_> = self
-                .tickets
-                .values()
-                .filter_map(|(t, critical)| (!critical).then_some(*t))
-                .collect();
-            for t in ordinary {
-                self.finish(t, REASON_UNKNOWN, bus, Some(events));
-            }
-        }
-    }
+}
+
+struct Service<'a> {
+    bus: &'a mut DesktopBusConnection,
+    history: history::History,
+    notices: live::Notices,
+    /// The gauge on the screen and when it goes away.
+    gauge: Option<(Ticket, Instant)>,
+    policy: policy::Policy,
+    audio: sound::Audio,
+    access: access::Bridge,
+    display: &'a Display,
+    orders: &'a Sender<Command>,
 }
 
 pub(super) fn serve(
     bus: &mut DesktopBusConnection,
     commands: Receiver<Command>,
-    events: Events,
-) {
-    let mut active = Active {
-        history: history::History::start(),
-        ..Default::default()
+    orders: &Sender<Command>,
+    display: &Display,
+) -> Result<()> {
+    let mut service = Service {
+        bus,
+        history: history::History::start()?,
+        notices: Default::default(),
+        gauge: None,
+        policy: policy::Policy::new(),
+        audio: sound::Audio::new(),
+        access: Default::default(),
+        display,
+        orders,
     };
-    let mut pending = 0usize;
-    let mut policy = policy::Policy::new();
-    let mut audio = sound::Audio::new();
-    loop {
-        audio.reap();
-        if let Some(h) = &active.history {
-            h.pump(bus);
-        }
-        if !active.tickets.is_empty() {
-            active.refresh(&mut policy, false, bus, &events);
-        }
-        while let Ok(command) = commands.try_recv() {
-            match command {
-                Command::Stop => return,
-                Command::Consumed => pending = pending.saturating_sub(1),
-                Command::Close(t, reason) => active.finish(t, reason, bus, Some(&events)),
-                Command::Action(t, action) => {
-                    if !active.current(t) {
-                        continue;
-                    }
-                    let _ = bus.signal(
-                        OBJECT,
-                        SERVICE,
-                        "ActionInvoked",
-                        vec![BusValue::U32(t.0), BusValue::String(action)],
-                    );
-                    active.finish(t, REASON_DISMISSED, bus, Some(&events));
+    while service.step(&commands)? {}
+    Ok(())
+}
+
+impl Service<'_> {
+    /// Do what is due, then wait for one message. False ends the service.
+    fn step(&mut self, commands: &Receiver<Command>) -> Result<bool> {
+        self.audio.reap();
+        for (rows, reason) in self.history.pump(self.bus) {
+            for row in rows {
+                if let Some(ticket) = self.notices.by_row(&row).map(|live| live.ticket) {
+                    self.finish(ticket, reason);
                 }
             }
         }
-        // Incoming D-Bus traffic interrupts this wait immediately. Keep a
-        // bounded shutdown/history deadline for the separate command queue.
-        let wait = if active.tickets.is_empty() { Duration::from_millis(250) } else { BUS_POLL };
-        let message = match bus.receive(wait) {
+        self.refresh(false);
+        for command in commands.try_iter() {
+            match command {
+                Command::Stop => return Ok(false),
+                Command::Dismiss(ticket) => self.dismiss(ticket),
+                Command::Action(ticket, action) => self.invoke(ticket, action),
+            }
+        }
+        self.end_gauge();
+        let wait = if self.gauge.is_some() {
+            BUS_POLL
+        } else {
+            IDLE_POLL
+        };
+        let message = match self.bus.receive(wait) {
             Ok(Some(message)) => message,
-            Ok(None) => continue,
+            Ok(None) => return Ok(true),
             // The SDK discards the socket on a frame budget violation. A
             // reply is impossible on that connection. Recover only this
             // local decoder failure, never a disconnect or a lost lease.
-            Err(DesktopBusError::Limit(_) | DesktopBusError::UnsupportedType(_)) => {
-                match claim(false, false, DO_NOT_QUEUE) {
-                    Ok(Some(connection)) => *bus = connection,
-                    _ => return,
+            Err(ref err)
+                if err.is(hex_toolkit::ErrorKind::Overflow)
+                    || err.is(hex_toolkit::ErrorKind::Unsupported)
+                    || err.has_tag("desktop bus: limit")
+                    || err.has_tag("desktop bus: unsupported type") =>
+            {
+                match claim(false, false, DO_NOT_QUEUE)? {
+                    Some(connection) => *self.bus = connection,
+                    None => return Ok(false),
                 }
-                continue;
+                return Ok(true);
             }
-            Err(_) => break,
+            Err(error) => return Err(error.into()),
         };
         if lost_name(&message) {
-            return;
+            return Ok(false);
+        }
+        if let Some(sender) = departed(&message) {
+            for row in self.notices.depart(sender) {
+                self.history.changed(self.bus, row);
+            }
+            self.announce();
         }
         if message.kind != BusMessageKind::MethodCall {
-            continue;
+            return Ok(true);
         }
         if message.interface.as_deref() == Some(history::LOG)
             && message.path.as_deref() == Some(PRIVATE_OBJECT)
         {
-            history::History::call(active.history.as_ref(), bus, message);
-            continue;
+            self.history.call(self.bus, message);
+            return Ok(true);
         }
-        let mut quit = false;
-        let mut suppressed = None;
-        let mut error_name = "org.freedesktop.DBus.Error.InvalidArgs";
-        let result = (|| -> Result<Vec<BusValue>> {
-            let xml = match message.path.as_deref() {
-                Some(OBJECT) => include_str!("public.xml"),
-                Some(PRIVATE_OBJECT) => include_str!("private.xml"),
-                _ => {
-                    error_name = "org.freedesktop.DBus.Error.UnknownObject";
-                    return Err("unknown notification object".into());
-                }
-            };
-            let member = message.member.as_deref();
-            let public = message.path.as_deref() == Some(OBJECT);
-            match message.interface.as_deref() {
-                Some("org.freedesktop.DBus.Introspectable") if member == Some("Introspect") => {
-                    if !message.body.is_empty() {
-                        return Err("Introspect takes no arguments".into());
-                    }
-                    return Ok(vec![BusValue::String(xml.into())]);
-                }
-                Some("org.hexface.Notifications")
-                    if !public && member == Some("FocusLatest") && message.body.is_empty() =>
-                {
-                    let ticket = active
-                        .tickets
-                        .values()
-                        .map(|v| v.0)
-                        .max_by_key(|t| t.1)
-                        .ok_or("no current notification")?;
-                    events.send(UiEvent::Focus(ticket))?;
-                    return Ok(Vec::new());
-                }
-                Some(PRIVATE) if member == Some("Quit") => {
-                    if !message.body.is_empty() {
-                        return Err("Quit takes no arguments".into());
-                    }
-                    quit = true;
-                    return Ok(Vec::new());
-                }
-                Some(SERVICE)
-                    if public
-                        && matches!(
-                            member,
-                            Some(
-                                "Notify"
-                                    | "GetCapabilities"
-                                    | "GetServerInformation"
-                                    | "CloseNotification"
-                            )
-                        ) => {}
-                Some(PRIVATE | "org.freedesktop.DBus.Introspectable") => {
-                    error_name = "org.freedesktop.DBus.Error.UnknownMethod";
-                    return Err("unknown notification method".into());
-                }
-                _ => {
-                    error_name = if public && message.interface.as_deref() == Some(SERVICE) {
-                        "org.freedesktop.DBus.Error.UnknownMethod"
-                    } else {
-                        "org.freedesktop.DBus.Error.UnknownInterface"
-                    };
-                    return Err("unsupported notification interface or method".into());
-                }
-            }
-            match (message.member.as_deref(), message.body.as_slice()) {
-                (Some("GetCapabilities"), []) => Ok(vec![BusValue::Array {
-                    element_signature: "s".into(),
-                    values: CAPABILITIES
-                        .into_iter()
-                        .chain(audio.enabled().then_some("sound"))
-                        .map(|capability| BusValue::String(capability.into()))
-                        .collect(),
-                }]),
-                (Some("GetServerInformation"), []) => Ok([
-                    DESKTOP_SESSION_NAME,
-                    "HexTk",
-                    env!("CARGO_PKG_VERSION"),
-                    "1.2",
-                ]
-                .map(|value| BusValue::String(value.into()))
-                .into()),
-                (Some("Notify"), body) => {
-                    // Bound in-flight images even if a client reuses a single ID.
-                    if pending >= 16 {
-                        error_name = "org.freedesktop.DBus.Error.LimitsExceeded";
-                        return Err("notification display queue full".into());
-                    }
-                    let mut notice = parse(body)?;
-                    active.refresh(&mut policy, true, bus, &events);
-                    let visible = policy.route(&mut notice);
-                    let replacing = active.tickets.contains_key(&notice.id);
-                    if !replacing && visible && active.tickets.len() >= MAX_NOTIFICATIONS {
-                        error_name = "org.freedesktop.DBus.Error.LimitsExceeded";
-                        return Err("too many active notifications".into());
-                    }
-                    let t = active.issue(notice.id);
-                    notice.id = t.0;
-                    notice.ticket = t;
-                    active.tickets.insert(t.0, (t, notice.hints.urgency == 2));
-                    if let Some(h) = &active.history {
-                        h.append(&policy, &notice, replacing);
-                    }
-                    if !visible && !replacing {
-                        // A hidden arrival is acknowledged before its synthetic closure.
-                        suppressed = Some(t);
-                    } else {
-                        if !visible {
-                            notice.timeout = 500;
-                        }
-                        if visible && !policy.silent {
-                            audio.play(&notice.hints);
-                        }
-                        events.send(UiEvent::Notify(notice))?;
-                        pending += 1;
-                    }
-                    Ok(vec![BusValue::U32(t.0)])
-                }
-                (Some("CloseNotification"), [BusValue::U32(id)]) => {
-                    if let Some(&(t, _)) = active.tickets.get(id) {
-                        active.finish(t, REASON_CLOSED, bus, Some(&events));
-                    }
-                    Ok(Vec::new())
-                }
-                _ => Err("unsupported notification method or arguments".into()),
-            }
-        })();
-        if message.flags & BUS_NO_REPLY_EXPECTED == 0 {
-            let reply = match result {
-                Ok(body) => bus.reply(&message, body),
-                Err(error) => bus.reply_error(
-                    &message,
-                    error_name,
-                    vec![BusValue::String(error.to_string())],
-                ),
-            };
-            if reply.is_err() {
-                return;
-            }
-        }
-        if let Some(t) = suppressed {
-            active.finish(t, REASON_UNKNOWN, bus, None);
-        }
-        if quit {
-            return;
+        self.answer(&message)
+    }
+
+    fn refresh(&mut self, force: bool) {
+        self.policy.refresh(force);
+        self.history.update_limit(&self.policy);
+    }
+
+    /// Tell screen readers which notices there are.
+    fn announce(&self) {
+        let alerts = self.notices.iter().filter_map(access::Alert::new);
+        self.access.update(alerts.collect(), self.orders);
+    }
+
+    /// End a notice and tell its sender why. The entry in the history is not touched.
+    fn finish(&mut self, ticket: Ticket, reason: u32) -> Option<String> {
+        let live = self.notices.take(ticket)?;
+        let args = vec![BusValue::U32(ticket.0), BusValue::U32(reason)];
+        let _ = self.bus.signal(OBJECT, SERVICE, "NotificationClosed", args);
+        self.announce();
+        live.row
+    }
+
+    fn dismiss(&mut self, ticket: Ticket) {
+        if let Some(row) = self.finish(ticket, REASON_DISMISSED) {
+            self.history.delete(row);
         }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn wrap_skips_live_ids_and_replacement_invalidates_callbacks() {
-        let mut active = Active {
-            next: u32::MAX,
-            ..Default::default()
+    fn invoke(&mut self, ticket: Ticket, action: String) {
+        if self
+            .notices
+            .get(ticket.0)
+            .is_some_and(|live| live.ticket == ticket)
+        {
+            let args = vec![BusValue::U32(ticket.0), BusValue::String(action)];
+            let _ = self.bus.signal(OBJECT, SERVICE, "ActionInvoked", args);
+            self.dismiss(ticket);
+        }
+    }
+
+    fn end_gauge(&mut self) {
+        let Some((ticket, end)) = self.gauge else {
+            return;
         };
-        let first = active.issue(1);
-        active.tickets.insert(1, (first, false));
-        assert_eq!(active.issue(0).0, 2);
-        let replacement = active.issue(1);
-        active.tickets.insert(1, (replacement, true));
-        assert!(!active.current(first));
-        assert!(active.current(replacement));
+        if Instant::now() >= end {
+            self.finish(ticket, REASON_EXPIRED);
+        }
+        // It also ends when its program closes it or replaces it with something else.
+        if self
+            .notices
+            .get(ticket.0)
+            .is_none_or(|live| live.ticket != ticket)
+        {
+            self.gauge = None;
+            self.display.show(None);
+        }
+    }
+
+    fn notify(&mut self, message: &BusMessage) -> std::result::Result<(Ticket, bool), Refusal> {
+        let notice = notice::parse(&message.body).map_err(|e| (INVALID, e.to_string()))?;
+        self.refresh(true);
+        let route = self.policy.route(&notice);
+        let ticket = self.notices.issue(notice.id);
+        let mut live = live::Live {
+            ticket,
+            row: None,
+            sender: message.sender.clone(),
+            actions: Vec::new(),
+            words: None,
+        };
+        if route.heard {
+            self.audio.play(&notice.hints);
+        }
+        if let Some(value) = notice.level().filter(|_| route.shown) {
+            if let Some((old, _)) = self.gauge.replace((ticket, gauge::end(notice.timeout)))
+                && old.0 != ticket.0
+            {
+                self.finish(old, REASON_EXPIRED);
+            }
+            self.display.show(Some(Gauge {
+                id: ticket.0,
+                name: notice.summary,
+                icon: notice.hints.image_path.unwrap_or(notice.icon),
+                value,
+            }));
+        } else if route.shown {
+            let now = SystemTime::now().duration_since(UNIX_EPOCH);
+            let time = now.unwrap_or_default().as_micros() as i64;
+            let old = self.notices.get(ticket.0).and_then(|old| old.row.clone());
+            // Time and generation make a name that no other entry has.
+            let row = old.unwrap_or_else(|| format!("{time:016x}{:016x}", ticket.1));
+            live.row = Some(row.clone());
+            live.actions = notice.actions.clone();
+            live.actions.retain(|(key, _)| !key.is_empty());
+            live.words = route
+                .heard
+                .then(|| [notice.summary.clone(), notice.body.clone()]);
+            if !self.history.append(row, notice, time) {
+                return refuse(LIMITS, "notification queue full");
+            }
+        }
+        self.notices.insert(live);
+        if let Some(oldest) = self.notices.surplus(MAX_NOTIFICATIONS)
+            && let Some(row) = self.finish(oldest, REASON_EXPIRED)
+        {
+            self.history.changed(self.bus, row);
+        }
+        self.announce();
+        Ok((ticket, route.shown))
+    }
+
+    /// The entries whose senders can still be told about an action.
+    fn live_rows(&self) -> BusValue {
+        let answering = self.notices.iter().filter(|live| live.sender.is_some());
+        BusValue::Array {
+            element_signature: "s".into(),
+            values: answering
+                .filter_map(|live| live.row.clone().map(BusValue::String))
+                .collect(),
+        }
+    }
+
+    fn invoke_row(&mut self, row: &str, action: &str) -> Answer {
+        let live = self
+            .notices
+            .by_row(row)
+            .filter(|live| live.sender.is_some());
+        let Some(live) = live else {
+            return refuse(INVALID, "nobody waits for an answer to this notification");
+        };
+        if !live.actions.iter().any(|(key, _)| key == action) {
+            return refuse(INVALID, "unknown notification action");
+        }
+        self.invoke(live.ticket, action.to_owned());
+        Ok(Vec::new())
+    }
+
+    fn capabilities(&self) -> BusValue {
+        let sound = self.audio.enabled().then_some("sound");
+        BusValue::Array {
+            element_signature: "s".into(),
+            values: CAPABILITIES
+                .into_iter()
+                .chain(sound)
+                .map(|name| BusValue::String(name.into()))
+                .collect(),
+        }
+    }
+
+    fn close(&mut self, id: u32) {
+        if let Some(ticket) = self.notices.get(id).map(|live| live.ticket)
+            && let Some(row) = self.finish(ticket, REASON_CLOSED)
+        {
+            self.history.mark_read(row);
+        }
+    }
+
+    /// Answer a method call. False ends the service.
+    fn answer(&mut self, message: &BusMessage) -> Result<bool> {
+        let (path, interface) = (message.path.as_deref(), message.interface.as_deref());
+        let member = message.member.as_deref().unwrap_or_default();
+        let body = message.body.as_slice();
+        let public = path == Some(OBJECT);
+        let mut ignored = None;
+        let mut quit = false;
+        let answer = match (interface, member, body) {
+            _ if !public && path != Some(PRIVATE_OBJECT) => {
+                refuse(NO_OBJECT, "unknown notification object")
+            }
+            (Some(INTROSPECTABLE), "Introspect", []) => {
+                let xml = if public {
+                    include_str!("public.xml")
+                } else {
+                    include_str!("private.xml")
+                };
+                Ok(vec![BusValue::String(xml.into())])
+            }
+            (Some(PRIVATE), "Quit", []) => {
+                quit = true;
+                Ok(Vec::new())
+            }
+            (Some(PANEL), "LiveRows", []) if !public => Ok(vec![self.live_rows()]),
+            (Some(PANEL), "Invoke", [BusValue::String(row), BusValue::String(action)])
+                if !public =>
+            {
+                self.invoke_row(row, action)
+            }
+            (Some(SERVICE), "GetCapabilities", []) if public => Ok(vec![self.capabilities()]),
+            (Some(SERVICE), "GetServerInformation", []) if public => Ok([
+                DESKTOP_SESSION_NAME,
+                "HexTk",
+                env!("CARGO_PKG_VERSION"),
+                "1.2",
+            ]
+            .map(|value| BusValue::String(value.into()))
+            .into()),
+            (Some(SERVICE), "CloseNotification", [BusValue::U32(id)]) if public => {
+                self.close(*id);
+                Ok(Vec::new())
+            }
+            (Some(SERVICE), "Notify", _) if public => {
+                self.notify(message).map(|(ticket, shown)| {
+                    ignored = (!shown).then_some(ticket);
+                    vec![BusValue::U32(ticket.0)]
+                })
+            }
+            (Some(INTROSPECTABLE), "Introspect", _) | (Some(PRIVATE), "Quit", _) => {
+                refuse(INVALID, "unexpected arguments")
+            }
+            (Some(PANEL), "LiveRows" | "Invoke", _) if !public => {
+                refuse(INVALID, "unexpected arguments")
+            }
+            (
+                Some(SERVICE),
+                "GetCapabilities" | "GetServerInformation" | "CloseNotification",
+                _,
+            ) if public => refuse(INVALID, "unexpected arguments"),
+            (Some(INTROSPECTABLE | PRIVATE), ..) => refuse(NO_METHOD, "unknown method"),
+            (Some(SERVICE), ..) if public => refuse(NO_METHOD, "unknown method"),
+            (Some(PANEL), ..) if !public => refuse(NO_METHOD, "unknown method"),
+            _ => refuse(NO_INTERFACE, "unsupported notification interface"),
+        };
+        if message.flags & BUS_NO_REPLY_EXPECTED == 0 {
+            match answer {
+                Ok(body) => self.bus.reply(message, body)?,
+                Err((name, reason)) => {
+                    let reason = vec![BusValue::String(reason)];
+                    self.bus.reply_error(message, name, reason)?
+                }
+            };
+        }
+        // The sender has to know the number before it hears that the notice is over.
+        if let Some(ticket) = ignored {
+            self.finish(ticket, REASON_UNDEFINED);
+        }
+        Ok(!quit)
     }
 }

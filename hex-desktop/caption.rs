@@ -9,12 +9,20 @@ use crate::{
     icon_set::IconSize,
     icon_theme::IconTheme,
     image::ImagePixels,
+    surface::RgbaPixel,
+    text_layout::TextEllipsizeMode,
+    widget::LabelWrapMode,
     widget_box::WidgetBox,
 };
 use std::{
     rc::Rc,
     sync::{Arc, OnceLock},
 };
+
+const SHORT_LINES: i32 = 2;
+const ALL_LINES: i32 = -1;
+/// Behind a name that covers the icon below.
+pub(super) const NAME_BACK: RgbaPixel = RgbaPixel::new(24, 44, 92, 208);
 
 fn label_style(white: bool, wrap: bool) -> Result<Arc<CssStylesheet>> {
     static SHEETS: [OnceLock<Arc<CssStylesheet>>; 4] = [
@@ -52,6 +60,23 @@ fn cell_style() -> Result<Arc<CssStylesheet>> {
     Ok(sheet)
 }
 
+/// Shows the whole name of an icon, or its first lines.
+pub(super) fn unfold(label: &Label, whole: bool) -> Result<()> {
+    let lines = if whole { ALL_LINES } else { SHORT_LINES };
+    if label.lines() == lines {
+        return Ok(());
+    }
+    let (cut, wrap) = if whole {
+        (TextEllipsizeMode::None, LabelWrapMode::WordCharacter)
+    } else {
+        (TextEllipsizeMode::End, LabelWrapMode::Word)
+    };
+    label.set_lines(lines);
+    label.set_line_wrap_mode(wrap)?;
+    label.set_ellipsize(cut)?;
+    Ok(())
+}
+
 // The system label painter parses text-shadow but does not paint it. Draw a
 // black copy around the glyphs in logical coordinates, before the white face.
 pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
@@ -59,9 +84,8 @@ pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
         let label = Label::new(text);
         if wrap {
             label.set_line_wrap(true)?;
-            label.set_max_width_chars(12)?;
-            label.set_lines(2)?;
-            label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
+            label.set_max_width_chars(12);
+            unfold(&label, false)?;
         }
         label
             .widget()
@@ -76,10 +100,13 @@ pub(crate) fn label(text: &str, wrap: bool) -> Result<Label> {
     face.connect_text_changed(move |change| {
         let _ = copy.set_text(&change.current);
     });
-    let weak = face.widget().downgrade();
+    let weak = face.downgrade();
     face.widget().connect_draw(move |draw| {
-        if let Some(widget) = weak.upgrade() {
-            let bounds = widget.allocation();
+        if let Some(face) = weak.upgrade() {
+            if wrap && unfold(&ink, face.lines() == ALL_LINES).is_err() {
+                return false;
+            }
+            let bounds = face.widget().allocation();
             if bounds.width <= 0 || bounds.height <= 0 {
                 return false;
             }
@@ -132,7 +159,7 @@ pub(super) fn icon_cell_widget(
     cell.widget()
         .get_style_context()?
         .add_provider(transparent.clone());
-    cell.widget().set_size_request(cell_size[0], cell_size[1])?;
+    cell.widget().set_size_request(cell_size[0], cell_size[1]);
     let chosen = icons
         .iter()
         .find(|n| !n.contains('/') && theme.has_icon(n))
@@ -145,11 +172,8 @@ pub(super) fn icon_cell_widget(
             PixelDimensions::new(icon_size as u32, icon_size as u32)?,
         )?
     } else {
-        let image = Image::new_from_icon_name(
-            Some(&chosen),
-            IconSize::DIALOG,
-            Rc::new(theme.clone()),
-        )?;
+        let image =
+            Image::new_from_icon_name(Some(&chosen), IconSize::DIALOG, Rc::new(theme.clone()))?;
         image.set_pixel_size(icon_size)?;
         image
     };
@@ -161,20 +185,17 @@ pub(super) fn icon_cell_widget(
     art.widget()
         .get_style_context()?
         .add_provider(transparent.clone());
-    art.widget().set_size_request(icon_size, icon_size)?;
+    art.widget().set_size_request(icon_size, icon_size);
     // Center the image over its label.
     art.widget().set_alignment(
         crate::WidgetLayoutAxis::Horizontal,
         crate::WidgetAlignment::Center,
-    )?;
+    );
     art.put(&OwnedWidget::new(image), 0, 0)?;
     for (index, emblem) in emblems.iter().take(4).enumerate() {
         let size = (icon_size / 2).clamp(12, 32);
-        let image = Image::new_from_icon_name(
-            Some(emblem),
-            IconSize::MENU,
-            Rc::new(theme.clone()),
-        )?;
+        let image =
+            Image::new_from_icon_name(Some(emblem), IconSize::MENU, Rc::new(theme.clone()))?;
         image.set_pixel_size(size)?;
         image
             .widget()
@@ -207,7 +228,7 @@ mod tests {
     fn desktop_captions_have_black_edges_and_transparent_margins() -> Result<()> {
         for (wrap, scale) in [(false, 120), (true, 150), (false, 240)] {
             let label = label("Computer", wrap)?;
-            label.widget().set_size_request(110, 46)?;
+            label.widget().set_size_request(110, 46);
             let layer = crate::OffscreenWindow::new()?;
             layer.set_child(Some(&crate::OwnedWidget::new(label.clone())))?;
             layer.widget().show_all()?;

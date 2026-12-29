@@ -1,8 +1,9 @@
 //! Module: hexface.wm.title_bar
-//! Purpose: The title bar of GTK 3's default theme, for every Hexface window on both displays.
+//! Purpose: Render unified HexTk native window title bars for every Hexface window on X11 and Wayland.
 //! Created: 2026-12-22
-//! Architecture: HexTk's header bar is the only drawing. Windows that own one use STYLE, and the
-//! X11 window manager renders the same widget offscreen for windows that own none.
+//! Architecture: HexTk's native HeaderBar and WindowChromeStyle (resolved from the live default
+//! theme manager) are the single source of truth; the WM renders the same widget offscreen for
+//! windows without client-side decorations.
 use hextk::{
     Label, OffscreenWindow, OwnedWidget, ScaleFactor,
     css::CssStylesheet,
@@ -10,34 +11,45 @@ use hextk::{
     image::ImagePixels,
     text_layout::TextEllipsizeMode,
     widget::WidgetStateFlags,
+    window_chrome::WindowChromeStyle,
 };
+use std::cell::RefCell;
 use std::sync::Arc;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Logical size of the bar with its border line, and of one button with the space after it.
-pub const HEIGHT: i64 = 37;
+pub const HEIGHT: i64 = hextk::window_chrome::CLASSIC_TITLEBAR_HEIGHT_PX as i64;
 pub const BUTTON: i64 = 34;
 /// Logical radius of the two top corners of a window.
 pub const RADIUS: i64 = 8;
-/// Before the style that an application gives its other widgets.
-const PRIORITY: u32 = 650;
+/// Priority matching HexTk's native theme stylesheet.
+const PRIORITY: u32 = hextk::theme::THEME_PROVIDER_PRIORITY;
 /// The order in the bar, from the left.
 const LAYOUT: &str = ":minimize,maximize,close";
 
-/// The rules of GTK 3's Adwaita theme for a header bar and its window buttons.
-pub const STYLE: &str = r#"
-headerbar { padding: 0 6px; min-height: 46px; border: 0px solid #bfb8b1; border-bottom-width: 1px; color: #2e3436; background-color: #dfdcd8; background-image: linear-gradient(to top, #dad6d2, #e1dedb); box-shadow: inset 0 1px rgba(255, 255, 255, 0.8); }
-headerbar:backdrop { border-bottom-color: #d5d0cc; color: #929595; background-color: #f6f5f4; background-image: none; }
-headerbar .title { padding: 0 12px; font-size: 15px; font-weight: bold; color: #2e3436; }
-headerbar .title:backdrop { color: #929595; }
-headerbar.default-decoration { min-height: 28px; padding: 4px; }
-headerbar button.titlebutton { border: 1px solid transparent; border-radius: 9999px; padding: 6px; margin: 0 2px; min-width: 0; min-height: 0; color: #2e3436; background-color: transparent; background-image: none; box-shadow: none; }
-headerbar button.titlebutton:backdrop { color: #929595; }
-headerbar button.titlebutton:hover { border-color: #cdc7c2; background-color: #f6f5f4; }
-headerbar button.titlebutton:active { border-color: #cdc7c2; background-color: #d6d1cd; }
-headerbar.default-decoration button.titlebutton { min-width: 26px; min-height: 26px; padding: 0; margin: 0; }
-"#;
+fn chrome_stylesheet(height: u32) -> Result<Arc<CssStylesheet>> {
+    let theme_gen = hextk::theme::theme_generation();
+    let fx_gen = hextk::effects::effect_generation();
+    thread_local! {
+        static SHEET: RefCell<Option<(u64, u64, u32, Arc<CssStylesheet>)>> = const { RefCell::new(None) };
+    }
+    SHEET.with(|slot| {
+        if let Some((tg, fg, h, cached)) = slot.borrow().as_ref()
+            && *tg == theme_gen
+            && *fg == fx_gen
+            && *h == height
+        {
+            return Ok(cached.clone());
+        }
+        let mut chrome = WindowChromeStyle::current();
+        chrome.metrics.titlebar_height = height.saturating_sub(chrome.metrics.divider_height);
+        let css = chrome.to_scoped_css(0);
+        let parsed = Arc::new(CssStylesheet::parse(&css, PRIORITY)?);
+        *slot.borrow_mut() = Some((theme_gen, fx_gen, height, parsed.clone()));
+        Ok(parsed)
+    })
+}
 
 /// What a window's bar shows besides its title.
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -50,13 +62,17 @@ pub struct Look {
 
 /// The bar in device pixels for a window of this logical width.
 pub fn render(title: &str, width: u32, scale: ScaleFactor, look: Look) -> Result<Arc<ImagePixels>> {
-    thread_local! {
-        static SHEET: std::result::Result<Arc<CssStylesheet>, String> =
-            CssStylesheet::parse(STYLE, PRIORITY)
-                .map(Arc::new)
-                .map_err(|error| error.to_string());
-    }
-    let sheet = SHEET.with(Clone::clone)?;
+    render_size(title, [width, HEIGHT as u32], scale, look)
+}
+
+/// The same for a bar whose height something else decides.
+pub fn render_size(
+    title: &str,
+    [width, height]: [u32; 2],
+    scale: ScaleFactor,
+    look: Look,
+) -> Result<Arc<ImagePixels>> {
+    let sheet = chrome_stylesheet(height)?;
     let layer = OffscreenWindow::new()?;
     let bar = HeaderBar::new()?;
     let label = Label::new(title);
@@ -69,7 +85,7 @@ pub fn render(title: &str, width: u32, scale: ScaleFactor, look: Look) -> Result
         .get_style_context()?
         .add_class("default-decoration")?;
     bar.widget()
-        .set_size_request(width.max(1) as i32, HEIGHT as i32)?;
+        .set_size_request(width.max(1) as i32, height as i32);
     layer.set_child(Some(&OwnedWidget::new(bar.clone())))?;
     bar.synchronize_window_controls(
         HeaderBarDecorationContext {

@@ -88,7 +88,10 @@ impl TaskSort {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TaskSettings {
+    /// Whether windows of one application share a button.
     pub grouping: bool,
+    /// Whether the list of such a button shows pictures of the windows.
+    pub thumbnails: bool,
     pub all_workspaces: bool,
     pub all_monitors: bool,
     pub include_urgent: bool,
@@ -105,7 +108,8 @@ pub struct TaskSettings {
 impl Default for TaskSettings {
     fn default() -> Self {
         Self {
-            grouping: false,
+            grouping: true,
+            thumbnails: true,
             all_workspaces: false,
             all_monitors: true,
             include_urgent: false,
@@ -135,12 +139,13 @@ impl TaskSettings {
     }
 
     pub fn value(&self) -> Value {
-        json!({"grouping":self.grouping,"all_workspaces":self.all_workspaces,"all_monitors":self.all_monitors,"include_urgent":self.include_urgent,"only_minimized":self.only_minimized,"sort":self.sort.key(),"wheel_cycle":self.wheel_cycle,"wrap_cycle":self.wrap_cycle,"drag_activate":self.drag_activate,"dwell_ms":self.dwell_ms,"button_length":self.button_length,"manual_order":self.manual_order})
+        json!({"grouping":self.grouping,"thumbnails":self.thumbnails,"all_workspaces":self.all_workspaces,"all_monitors":self.all_monitors,"include_urgent":self.include_urgent,"only_minimized":self.only_minimized,"sort":self.sort.key(),"wheel_cycle":self.wheel_cycle,"wrap_cycle":self.wrap_cycle,"drag_activate":self.drag_activate,"dwell_ms":self.dwell_ms,"button_length":self.button_length,"manual_order":self.manual_order})
     }
 
     pub fn parse(v: &Value) -> io::Result<Self> {
         const FIELDS: &[&str] = &[
             "grouping",
+            "thumbnails",
             "all_workspaces",
             "all_monitors",
             "include_urgent",
@@ -153,9 +158,15 @@ impl TaskSettings {
             "button_length",
             "manual_order",
         ];
+        let mut v = v.clone();
         let object = v
-            .as_object()
+            .as_object_mut()
             .ok_or_else(|| invalid("task settings object"))?;
+        // Settings from before the stacks have the old default, and get the new one.
+        if !object.contains_key("thumbnails") {
+            object.insert("thumbnails".into(), true.into());
+            object.insert("grouping".into(), true.into());
+        }
         if object.len() != FIELDS.len() || object.keys().any(|k| !FIELDS.contains(&k.as_str())) {
             return Err(invalid("task settings fields"));
         }
@@ -168,6 +179,7 @@ impl TaskSettings {
         };
         let settings = Self {
             grouping: flag("grouping")?,
+            thumbnails: flag("thumbnails")?,
             all_workspaces: flag("all_workspaces")?,
             all_monitors: flag("all_monitors")?,
             include_urgent: flag("include_urgent")?,
@@ -202,6 +214,8 @@ impl TaskSettings {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct TaskMetadata {
     pub application: Option<String>,
+    /// The name of its icon. Applications with the same one belong together.
+    pub icon: Option<String>,
     pub output: Option<String>,
     pub urgent: bool,
 }
@@ -271,7 +285,7 @@ impl TaskModel {
         let app_key = |id: u32| {
             metadata
                 .get(&id)
-                .and_then(|m| m.application.as_ref())
+                .and_then(|m| m.icon.as_ref().or(m.application.as_ref()))
                 .map(|s| s.to_lowercase())
                 .unwrap_or_else(|| format!("window:{id}"))
         };

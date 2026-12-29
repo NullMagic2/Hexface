@@ -6,7 +6,6 @@
 use super::{Action, Invocation, Options, Result, parse};
 use crate::desktop_bus::{
     BUS_NO_REPLY_EXPECTED, BusMessage, BusMessageKind as K, BusValue as V, DesktopBusConnection,
-    DesktopBusError,
 };
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -31,9 +30,13 @@ pub struct Service {
 fn owner(bus: &mut DesktopBusConnection) -> Result<Option<String>> {
     match bus.get_name_owner(SERVICE) {
         Ok(name) => Ok(Some(name)),
-        Err(DesktopBusError::RemoteError(message))
-            if message.error_name.as_deref()
-                == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+        Err(ref err)
+            if err
+                .dbus_remote_error()
+                .is_some_and(|message| {
+                    message.error_name.as_deref()
+                        == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                }) =>
         {
             Ok(None)
         }

@@ -40,7 +40,7 @@ struct Packs {
 
 pub fn open(studio: &Rc<Studio>) -> Result<()> {
     let window = studio.window(tr("OCR language packs"), "")?;
-    window.set_default_size(WIDTH, -1)?;
+    window.set_default_size(WIDTH, -1);
     let start = Instant::now();
     let packs = Rc::new(Packs {
         studio: studio.clone(),

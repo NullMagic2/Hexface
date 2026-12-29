@@ -17,7 +17,7 @@ use std::{
         fd::{AsFd, BorrowedFd},
         unix::net::UnixStream,
     },
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
@@ -86,7 +86,12 @@ impl Connection {
             PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is not set")?)
                 .join(name)
         };
-        let stream = UnixStream::connect(&path)
+        Self::open(&path)
+    }
+
+    /// Connects to the compositor that listens at `path`.
+    pub fn open(path: &Path) -> Result<Self> {
+        let stream = UnixStream::connect(path)
             .map_err(|e| format!("Cannot reach the Wayland display {}: {e}", path.display()))?;
         Ok(Self {
             stream,

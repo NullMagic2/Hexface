@@ -6,14 +6,13 @@ use super::{
     XfconfError as Error, service,
 };
 use hextk::desktop_bus::{
-    BusMessageKind as Kind, BusValue as B, DesktopBusConnection as Bus, DesktopBusError,
+    BusMessageKind as Kind, BusValue as B, DesktopBusConnection as Bus,
 };
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
 };
-const DBUS: &str = "org.freedesktop.DBus";
-const BUS_PATH: &str = "/org/freedesktop/DBus";
+use crate::dbus::{PATH as BUS_PATH, SERVICE as DBUS};
 type Result<T> = std::result::Result<T, Error>;
 
 pub(super) struct Connection {
@@ -41,8 +40,12 @@ impl Connection {
         let mut bus = Bus::connect_session()?;
         let owner = match bus.get_name_owner(SERVICE) {
             Ok(owner) => owner,
-            Err(DesktopBusError::RemoteError(e))
-                if e.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|e| {
+                        e.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                    }) =>
             {
                 bus.call(
                     DBUS,

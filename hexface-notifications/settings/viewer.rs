@@ -35,9 +35,9 @@ impl Ui {
             .collect::<BTreeMap<_, _>>();
         let scale = self.view.widget().get_scale_factor()?;
         let controls = [
-            (MUTED, "Muted", names(&v, MUTED)?),
-            (DENIED, "Allow critical", names(&v, DENIED)?),
-            (EXCLUDED, "Save history", names(&v, EXCLUDED)?),
+            (MUTED, "No sound", names(&v, MUTED)?),
+            (DENIED, "Let urgent ones through", names(&v, DENIED)?),
+            (EXCLUDED, "Show in the list", names(&v, EXCLUDED)?),
         ];
         for id in ids {
             let desktop = installed.get(id.strip_suffix(".desktop").unwrap_or(&id));
@@ -201,7 +201,7 @@ impl Ui {
                 if self.pending.get() {
                     "Loading history…"
                 } else {
-                    "No saved notifications. Choose Logging to change what is saved."
+                    "No notifications."
                 },
             );
         }

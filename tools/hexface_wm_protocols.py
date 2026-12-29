@@ -11,14 +11,14 @@ from pathlib import Path
 import re
 ROOT=Path(__file__).resolve().parent.parent
 UPSTREAM=ROOT/'work/xfce-native/upstream/xfwm4-4.20.0/src/hints.c'
-MANAGER=ROOT/'apps/hexface/src/desktop_wm/manager.rs'
-SDK=Path('/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0')
+MANAGER=ROOT/'hexface-wm/src/manager.rs'
+SDK=Path('/usr/share/hextk/rust-vendor/hex-toolkit-0.6.0')
 OUTPUT=ROOT/'reports/hexface-wm-protocol-inventory.json'
 
 def inventory():
     source=UPSTREAM.read_text();start=source.index('atoms[i++] = display_info->atoms[NET_ACTIVE_WINDOW]');end=source.index('g_assert (i < ATOM_COUNT)',start)
     names=list(dict.fromkeys(re.findall(r'atoms\[i\+\+\] = display_info->atoms\[(\w+)\]',source[start:end])))
-    paths=[MANAGER,ROOT/'apps/hexface/src/wm_session.rs',ROOT/'apps/hexface/src/wm_protocols.rs',ROOT/'apps/hexface/src/compositor.rs',ROOT/'apps/hexface/src/desktop_wm/manager/cycle.rs',ROOT/'apps/hexface/src/desktop_wm/manager/window_menu.rs',ROOT/'apps/hexface/src/workspaces.rs',ROOT/'src/desktop_panel/reservation.rs',ROOT/'apps/hexface/src/desktop_wm/manager/keyboard.rs',SDK/'src/desktop_snap.rs']
+    paths=[MANAGER,ROOT/'apps/hexface/src/wm_protocols.rs',ROOT/'apps/hexface/src/compositor.rs',ROOT/'apps/hexface/src/workspaces.rs',ROOT/'src/desktop_panel/reservation.rs',ROOT/'hexface-wm/src/desktop_snap.rs']
     constants={}
     for path in paths:
         for name,value in re.findall(r'const\s+(\w+):\s*&\[u8\]\s*=\s*b"([^"]+)"',path.read_text()):

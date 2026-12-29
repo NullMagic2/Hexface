@@ -4,24 +4,22 @@
 //! Architecture: One authenticated wire owner checks fresh device identity under a short server
 //! grab. Protocol layouts follow installed XI2proto.h/XIproto.h; no raw pointers or C linkage.
 use super::*;
-use crate::native_wire::{NativeWire, put16, put32, u16_at};
+use crate::native_wire::{
+    EXTENSION_OPCODE, EXTENSION_PRESENT, GET_FOCUS, HEADER, INTERN_ATOM, NativeWire,
+    QUERY_EXTENSION, WORD, put16, put32, u16_at,
+};
 const XI_NAME: &[u8] = b"XInputExtension";
 const QUERY_DEVICE: u8 = 48;
 const GET_PROPERTY: u8 = 59;
 const CHANGE_PROPERTY: u8 = 57;
 const MAX_ITEMS: usize = 256;
 
-const QUERY_EXTENSION: u8 = 98;
-const EXTENSION_PRESENT: usize = 8;
-const EXTENSION_OPCODE: usize = 9;
 const XI_VERSION: u8 = 47;
 const XI_MAJOR: u16 = 2;
 const XI_MINOR: u16 = 0;
 const XI_SELECT_EVENTS: u8 = 46;
 const XI_DELETE_PROPERTY: u8 = 58;
-const INTERN_ATOM: u8 = 16;
 const ATOM_RESULT: usize = 8;
-const GET_FOCUS: u8 = 43;
 const GET_MODIFIERS: u8 = 119;
 const MODIFIER_SLOTS: usize = 8;
 const MODIFIER_WIDTH: usize = 1;
@@ -33,8 +31,6 @@ const RAW_KEY_PRESS: u16 = 13;
 const RAW_KEY_RELEASE: u16 = 14;
 const ALL_MASTER_DEVICES: u16 = 1;
 const ONE_MASK_WORD: u16 = 1;
-const HEADER: usize = 32;
-const WORD: usize = 4;
 const PROPERTY_KIND: usize = 8;
 const PROPERTY_REMAINING: usize = 12;
 const PROPERTY_COUNT: usize = 16;

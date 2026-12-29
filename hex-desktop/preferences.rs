@@ -17,6 +17,10 @@ pub enum Section {
 }
 impl Section {
     pub const ALL: [Self; 4] = [Self::Background, Self::Icons, Self::Menus, Self::Shortcuts];
+    /// The Wayland desktop has no wallpaper settings of its own.
+    pub fn available(wayland: bool) -> &'static [Self] {
+        if wayland { &Self::ALL[1..] } else { &Self::ALL }
+    }
     pub fn label(self) -> &'static str {
         match self {
             Self::Background => "Background",

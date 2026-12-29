@@ -6,14 +6,14 @@
 use super::{Request, Result, cli::Options};
 use hex_toolkit::desktop_bus::{
     BUS_NO_REPLY_EXPECTED, BusMessage, BusMessageKind as K, BusValue as V,
-    DesktopBusConnection as Bus, DesktopBusError,
+    DesktopBusConnection as Bus,
 };
 use std::time::Duration;
 
+use hexface_core::dbus::DO_NOT_QUEUE;
 const NAME: &str = "org.xfce.Appfinder";
 const HEXFACE: &str = "org.hexface.Appfinder";
 const PATH: &str = "/org/xfce/Appfinder";
-const DO_NOT_QUEUE: u32 = 4;
 const INTERFACES: &str = r#"<node>
 <interface name="org.hexface.Appfinder"><method name="GetDisplay"><arg type="s" direction="out"/></method></interface>
 <interface name="org.xfce.Appfinder">
@@ -34,8 +34,12 @@ pub(super) struct Service(Bus);
 fn owner(bus: &mut Bus) -> Result<Option<String>> {
     match bus.get_name_owner(NAME) {
         Ok(unique) => Ok(Some(unique)),
-        Err(DesktopBusError::RemoteError(msg))
-            if msg.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+        Err(ref err)
+            if err
+                .dbus_remote_error()
+                .is_some_and(|msg| {
+                    msg.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                }) =>
         {
             Ok(None)
         }

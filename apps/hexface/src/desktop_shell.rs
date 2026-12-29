@@ -7,8 +7,7 @@
 
 use crate::gdk_desktop::GdkNativeDisplay;
 use crate::x11::{
-    X11Atom, X11AtomName, X11DesktopOperation as O, X11DesktopResult as R,
-    X11NativeDesktopOperation, X11PeerWindow, X11PropertyData,
+    X11Atom, X11AtomName, X11DesktopOperation as O, X11DesktopResult as R, X11PeerWindow,
 };
 use crate::x11_worker::{X11Operation, X11OperationResult};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +28,6 @@ const PAGER_SOURCE: u32 = 2;
 const CURRENT_TIME: u32 = 0;
 const ICONIC_STATE: u32 = 3;
 const STATE_TOGGLE: u32 = 2;
-const STRUT_WORDS: usize = 12;
 
 pub type DesktopShellResult<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -67,6 +65,8 @@ pub struct DesktopWindowMeta {
     pub fullscreen: bool,
     pub fullscreen_global: bool,
     pub visible: bool,
+    /// The X11 window of a program that is not native to the compositor.
+    pub x11: Option<u32>,
 }
 
 /// Window IDs are observations on this display, never portable native tokens. Each action
@@ -104,12 +104,11 @@ impl DesktopShell {
     // deadline and retry only work returned intact by the worker. An
     // accepted command (especially a state toggle) must never be replayed.
     async fn request(&self, mut operation: X11Operation) -> DesktopShellResult<X11OperationResult> {
-        use crate::x11_worker::X11WorkerError;
         let worker = self.display.worker();
         loop {
             match worker.submit(operation) {
                 Ok(pending) => return Ok(pending.await?),
-                Err(rejected) if matches!(rejected.error, X11WorkerError::Backpressure) => {
+                Err(rejected) if rejected.error.has_tag("x11 worker: backpressure") => {
                     operation = rejected.operation;
                     worker.wait_for_capacity()?.await?;
                 }
@@ -458,53 +457,6 @@ impl DesktopShell {
             [u32::from(show), 0, 0, 0, 0],
         )
         .await
-    }
-
-    /// Reserve a top-edge panel in physical root coordinates. The owning component releases
-    /// the reservation by destroying its window. Non-top outputs do not reserve unrelated rows.
-    pub async fn reserve_top_panel(
-        &self,
-        window: u32,
-        x: u32,
-        width: u32,
-        height: u32,
-        top: u32,
-    ) -> DesktopShellResult<()> {
-        let window = self.peer(window).await?;
-        let mut words = [0; STRUT_WORDS];
-        let native_reservation = [x, top, width, height];
-        if top == 0 && width > 0 {
-            words[2] = height;
-            words[8] = x;
-            words[9] = x
-                .checked_add(width - 1)
-                .ok_or("panel reservation overflow")?;
-        }
-        for (name, values) in [
-            (
-                crate::desktop_wm::PANEL_RESERVATION_PROPERTY,
-                native_reservation.as_slice(),
-            ),
-            (b"_NET_WM_STRUT_PARTIAL".as_slice(), words.as_slice()),
-            (b"_NET_WM_STRUT".as_slice(), &words[..4]),
-        ] {
-            let property = self.atom(name).await?;
-            let property_type = self.atom(b"CARDINAL").await?;
-            let data = X11PropertyData::from_words(values.to_vec())?;
-            match self
-                .execute(O::Native(X11NativeDesktopOperation::PeerPropertyChange {
-                    window,
-                    property,
-                    property_type,
-                    data,
-                }))
-                .await?
-            {
-                R::Native(_) => (),
-                _ => return Err("panel reservation was not sent".into()),
-            }
-        }
-        Ok(())
     }
 }
 

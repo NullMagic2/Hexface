@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Ocaso — Move to Trash</title>
+  <circle cx="24" cy="24" r="20.5" fill="#ffda64"/>
+  <circle cx="24" cy="24" r="20.5" stroke="#b84b4c" stroke-width="1.45"/>
+  <path d="M7.3 18A17.9 17.9 0 0 1 19 7" stroke="#fff" stroke-opacity=".82" stroke-width="1.55"/>
+  <path d="M21.15 15.5675C20.93 11.5875 27.07 11.5875 26.85 15.5675L26.12 25.6175C25.94 28.2675 22.06 28.2675 21.88 25.6175Z" fill="#56204a"/>
+  <circle cx="24" cy="32.6175" r="2.8" fill="#56204a"/>
+</svg>

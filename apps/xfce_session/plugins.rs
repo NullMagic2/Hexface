@@ -37,16 +37,6 @@ fn clock_modes(current: ClockMode) -> Result<ComboBoxText> {
 }
 use serde_json::{Value, json};
 
-const CALENDAR_EDGE: i64 = 300;
-const ESCAPE_KEY: u32 = 0xff1b;
-struct CalendarBinding {
-    id: u64,
-    window: hex_toolkit::window::WeakWindow,
-    calendar: hex_toolkit::Calendar,
-    label: Label,
-    date: hex_toolkit::local_time::CivilDate,
-    zone: String,
-}
 pub(super) struct ClockHost {
     observer: hex_toolkit::panel_clock::ClockObserver,
     sleep: Option<hex_toolkit::panel_clock::SleepMonitor>,
@@ -55,7 +45,7 @@ pub(super) struct ClockHost {
     wall: i64,
     change: hex_toolkit::panel_clock::ClockChange,
     changes: u64,
-    calendars: Vec<CalendarBinding>,
+    pub calendars: Vec<Rc<shell::calendar::Calendar>>,
 }
 impl Default for ClockHost {
     fn default() -> Self {
@@ -82,6 +72,18 @@ impl ClockHost {
             ..Default::default()
         }
     }
+    /// The open calendar of a clock.
+    pub(super) fn calendar(&self, id: u64) -> Option<Rc<shell::calendar::Calendar>> {
+        self.calendars
+            .iter()
+            .find(|calendar| calendar.id == id)
+            .cloned()
+    }
+
+    pub(super) fn forget_calendar(&mut self, id: u64) {
+        self.calendars.retain(|calendar| calendar.id != id);
+    }
+
     pub(super) fn status(&self) -> Value {
         json!({"wall":self.wall,"change":format!("{:?}",self.change),"discontinuities":self.changes,"resume_generation":self.resume_generation,"resume_monitor_available":self.sleep.as_ref().is_some_and(|s|s.available()),"calendars":self.calendars.len()})
     }
@@ -290,7 +292,11 @@ impl App {
             .selected_panel
             .clone()
             .ok_or("no selected panel")?;
-        if !self.surfaces.borrow().contains_key(&output) {
+        if !self
+            .surfaces
+            .try_borrow()
+            .is_ok_and(|surfaces| surfaces.contains_key(&output))
+        {
             return Err(hex_toolkit::desktop_panel::PanelError::invalid(
                 "selected panel is disconnected",
             )
@@ -821,7 +827,9 @@ impl App {
                 })?;
                 add(&root, OwnedWidget::new(button), false)?;
             }
-            PluginSettings::Notifications | PluginSettings::Unavailable(_) => {
+            PluginSettings::Notifications
+            | PluginSettings::Mixer
+            | PluginSettings::Unavailable(_) => {
                 return Err("this plugin is unavailable".into());
             }
         }
@@ -857,25 +865,49 @@ impl App {
         clock: &hex_toolkit::panel_plugins::ClockSettings,
     ) -> Result<()> {
         let now = hex_toolkit::local_time::unix_now();
-        if clock.mode.graphical() {
-            let edge = self
-                .panel_height()
-                .saturating_sub(i32::from(SPACING) * 2)
-                .clamp(8, 128) as u32;
-            let surface = hex_toolkit::panel_clock::face(
-                clock.mode,
-                clock.time_at(now)?,
-                edge,
-                clock.show_seconds,
-            )?;
-            let existing = button
+        let locale = hex_toolkit::local_time::LocaleTime::from_environment();
+        let label = clock.label_at(now, &locale)?;
+        let date = locale.format_date("%A, %x", clock.date_at(now)?);
+        let accessible = format!("{date} · {label}");
+        let tooltip = format!("{} · {}", clock.timezone, clock.format_at(now)?);
+        let widget = button.widget();
+        let a11y_changed = widget
+            .peek_accessible()
+            .and_then(|a| a.explicit_name())
+            .as_deref()
+            != Some(accessible.as_str());
+        let tooltip_changed = widget.get_tooltip_text().as_deref() != Some(tooltip.as_str());
+        if sunset::shown(button) {
+            let face = button
                 .get_child()
-                .and_then(|c| c.downcast_ref::<hex_toolkit::Image>().cloned());
-            let image = existing.clone().unwrap_or_else(hex_toolkit::Image::new);
-            image.set_from_surface(surface, hex_toolkit::color::RgbProfile::Srgb)?;
-            image.widget().show()?;
-            if existing.is_none() {
-                button.set_child(Some(&OwnedWidget::new(image)))?;
+                .ok_or("Clock face missing")?
+                .widget_state();
+            window_kit::set_shown(&face, true)?;
+            // The face draws the time itself; queue a draw only when the minute or date changed.
+            if a11y_changed || tooltip_changed {
+                face.queue_draw()?;
+            }
+        } else if clock.mode.graphical() {
+            if a11y_changed || tooltip_changed || button.get_child().is_none() {
+                let edge = self
+                    .panel_height()
+                    .saturating_sub(i32::from(SPACING) * 2)
+                    .clamp(8, 128) as u32;
+                let surface = hex_toolkit::panel_clock::face(
+                    clock.mode,
+                    clock.time_at(now)?,
+                    edge,
+                    clock.show_seconds,
+                )?;
+                let existing = button
+                    .get_child()
+                    .and_then(|c| c.downcast_ref::<hex_toolkit::Image>().cloned());
+                let image = existing.clone().unwrap_or_else(hex_toolkit::Image::new);
+                image.set_from_surface(surface, hex_toolkit::color::RgbProfile::Srgb)?;
+                window_kit::set_shown(&image.widget(), true)?;
+                if existing.is_none() {
+                    button.set_child(Some(&OwnedWidget::new(image)))?;
+                }
             }
         } else {
             if button
@@ -884,239 +916,38 @@ impl App {
             {
                 button.set_child(None)?;
             }
-            button.set_label(&clock.label_at(
-                now,
-                &hex_toolkit::local_time::LocaleTime::from_environment(),
-            )?)?;
+            if button.label() != label {
+                button.set_label(&label)?;
+            }
         }
-        button.widget().show_all()?;
-        button.widget().set_tooltip_text(Some(&format!(
-            "{} · {}",
-            clock.timezone,
-            clock.format_at(now)?
-        )))?;
+        window_kit::set_shown(widget, true)?;
+        settings_access::name(widget, &accessible)?;
+        window_kit::set_tooltip(widget, Some(&tooltip))?;
         Ok(())
     }
 
-    pub(super) fn refresh_clock_calendars(&self) -> Result<()> {
+    pub(super) fn observe_clock(&self) {
         let now = hex_toolkit::local_time::unix_now();
-        let mut calendars = {
-            let mut host = self.clock.borrow_mut();
-            let elapsed = host.started.elapsed();
-            let generation = host.sleep.as_ref().map(|s| s.generation()).unwrap_or(0);
-            host.change = if generation != host.resume_generation {
-                host.resume_generation = generation;
-                host.observer.resumed(now, elapsed)
-            } else {
-                host.observer.observe(now, elapsed)
-            };
-            host.wall = now;
-            if host.change != hex_toolkit::panel_clock::ClockChange::Tick {
-                host.changes += 1;
-            }
-            std::mem::take(&mut host.calendars)
+        let mut host = self.clock.borrow_mut();
+        let elapsed = host.started.elapsed();
+        let generation = host.sleep.as_ref().map(|s| s.generation()).unwrap_or(0);
+        host.change = if generation != host.resume_generation {
+            host.resume_generation = generation;
+            host.observer.resumed(now, elapsed)
+        } else {
+            host.observer.observe(now, elapsed)
         };
-        calendars.retain_mut(|binding| {
-            let Some(window) = binding.window.upgrade().filter(|w| !closed_window(w)) else {
-                return false;
-            };
-            let settings = self
-                .extensions
-                .borrow()
-                .registry
-                .instances
-                .iter()
-                .find(|i| i.id == binding.id)
-                .and_then(|i| {
-                    if let PluginSettings::Clock(s) = &i.settings {
-                        Some(s.clone())
-                    } else {
-                        None
-                    }
-                });
-            let Some(settings) = settings else {
-                window.widget().destroy();
-                return false;
-            };
-            let result = (|| -> Result<()> {
-                let date = settings.date_at(now)?;
-                if date != binding.date || settings.timezone != binding.zone {
-                    let viewed = binding.calendar.date();
-                    let following = viewed.year as i64 == binding.date.year
-                        && viewed.month + 1 == binding.date.month;
-                    if following || settings.timezone != binding.zone {
-                        binding
-                            .calendar
-                            .select_month(date.month - 1, u32::try_from(date.year)?)?;
-                        binding.calendar.select_day(date.day)?;
-                    }
-                    binding.calendar.clear_marks()?;
-                    let viewed = binding.calendar.date();
-                    if viewed.year as i64 == date.year && viewed.month + 1 == date.month {
-                        binding.calendar.mark_day(date.day)?;
-                    }
-                    binding.date = date;
-                    binding.zone = settings.timezone.clone();
-                }
-                binding.label.set_text(format!(
-                    "{} · {}",
-                    settings.timezone,
-                    settings.format_at(now)?
-                ))?;
-                Ok(())
-            })();
-            if let Err(error) = result {
-                eprintln!("Clock calendar: {error}");
-            }
-            true
-        });
-        self.clock.borrow_mut().calendars = calendars;
-        Ok(())
+        host.wall = now;
+        if host.change != hex_toolkit::panel_clock::ClockChange::Tick {
+            host.changes += 1;
+        }
     }
 
     pub(super) fn close_calendars(&self, keep: impl Fn(u64) -> bool) {
-        let calendars = std::mem::take(&mut self.clock.borrow_mut().calendars);
-        let (kept, closed): (Vec<_>, Vec<_>) = calendars.into_iter().partition(|c| keep(c.id));
-        self.clock.borrow_mut().calendars.extend(kept);
-        for window in closed.iter().filter_map(|c| c.window.upgrade()) {
-            if !closed_window(&window) {
-                window.widget().destroy();
-            }
+        let calendars = self.clock.borrow().calendars.clone();
+        for calendar in calendars.iter().filter(|calendar| !keep(calendar.id)) {
+            calendar.close();
         }
-    }
-
-    pub(super) fn plugin_calendar(self: &Rc<Self>, id: u64) -> Result<()> {
-        let existing = {
-            let mut host = self.clock.borrow_mut();
-            let at = host.calendars.iter().position(|c| c.id == id);
-            at.map(|at| host.calendars.remove(at))
-        };
-        if let Some(existing) = existing {
-            if let Some(window) = existing.window.upgrade().filter(|w| !closed_window(w)) {
-                window.widget().destroy();
-                return Ok(());
-            }
-        }
-        let item = self
-            .extensions
-            .borrow()
-            .registry
-            .instances
-            .iter()
-            .find(|i| i.id == id)
-            .cloned()
-            .ok_or("Clock instance disappeared")?;
-        let PluginSettings::Clock(settings) = item.settings else {
-            return Err("This plugin has no calendar".into());
-        };
-        let now = hex_toolkit::local_time::unix_now();
-        let date = settings.date_at(now)?;
-        let root = column();
-        let calendar = hex_toolkit::Calendar::new()?;
-        calendar.widget().set_name(Some("clock-calendar"))?;
-        calendar.set_display_options(hex_toolkit::calendar::CalendarDisplayOptions::from_bits(
-            hex_toolkit::calendar::CalendarDisplayOptions::default().bits()
-                | hex_toolkit::calendar::CalendarDisplayOptions::SHOW_WEEK_NUMBERS.bits(),
-        )?)?;
-        calendar.select_month(date.month - 1, u32::try_from(date.year)?)?;
-        calendar.select_day(date.day)?;
-        calendar.mark_day(date.day)?;
-        let label = Label::new(format!(
-            "{} · {}",
-            settings.timezone,
-            settings.format_at(now)?
-        ));
-        label.widget().set_name(Some("clock-calendar-time"))?;
-        add(&root, OwnedWidget::new(label.clone()), false)?;
-        add(&root, OwnedWidget::new(calendar.clone()), true)?;
-        let anchor = self
-            .surfaces
-            .borrow()
-            .values()
-            .find_map(|s| s.clock_anchor(id));
-        let window = Window::with_environment(&self.runtime.window_environment())?;
-        window.set_title(Some(&format!("Calendar — {DESKTOP_SESSION_NAME}")))?;
-        window.request_decorated(false)?;
-        window.set_default_size(CALENDAR_EDGE as i32, CALENDAR_EDGE as i32)?;
-        window.set_child(Some(&OwnedWidget::new(root.clone())))?;
-        let weak = window.downgrade();
-        window.widget().connect_specific_event(
-            hex_toolkit::widget::WidgetEventKind::KeyPress,
-            move |e| {
-                if e.event.get_keyval() == Some(ESCAPE_KEY) {
-                    if let Some(window) = weak.upgrade() {
-                        window.widget().destroy();
-                    }
-                    true
-                } else {
-                    false
-                }
-            },
-        )?;
-        let popup = self.display.is_wayland() && anchor.is_some();
-        if popup {
-            root.widget().show_all()?;
-        } else {
-            window.widget().show_all()?;
-        }
-        if let Some((anchor, monitor)) = anchor {
-            let width = monitor
-                .scale
-                .snap_edge(CALENDAR_EDGE)?
-                .max(1)
-                .min(i64::from(monitor.native_bounds.width()));
-            let height = monitor
-                .scale
-                .snap_edge(CALENDAR_EDGE)?
-                .max(1)
-                .min(i64::from(monitor.native_bounds.height()));
-            let x = anchor.x().clamp(
-                monitor.native_bounds.x(),
-                monitor.native_bounds.right() - width,
-            );
-            let y = if anchor.bottom() + height <= monitor.native_bounds.bottom() {
-                anchor.bottom()
-            } else {
-                (anchor.y() - height).max(monitor.native_bounds.y())
-            };
-            let bounds = hex_toolkit::geometry::PixelRect::new(x, y, width as u32, height as u32)?;
-            if popup {
-                let placement = hex_toolkit::desktop_panel::layout::PanelPlacement {
-                    bounds: monitor.native_bounds,
-                    region: monitor.native_bounds,
-                    output: monitor.plug_name.clone(),
-                    scale: monitor.scale,
-                };
-                self.show_panel_popup(&window, &placement, bounds)?;
-            } else {
-                let native = window
-                    .widget()
-                    .get_window()
-                    .ok_or("Calendar native window missing")?;
-                native.set_scale_factor(monitor.scale)?;
-                self.runtime.context().wait_future(
-                    native.set_type_hint(hex_toolkit::gdk_window::GdkWindowTypeHint::PopupMenu),
-                    NATIVE_TIMEOUT,
-                )??;
-                self.runtime.context().wait_future(
-                    window
-                        .native_adapter()
-                        .ok_or("Calendar native adapter missing")?
-                        .set_physical_bounds(Some(bounds)),
-                    NATIVE_TIMEOUT,
-                )??;
-            }
-        }
-        self.clock.borrow_mut().calendars.push(CalendarBinding {
-            id,
-            window: window.downgrade(),
-            calendar,
-            label,
-            date,
-            zone: settings.timezone,
-        });
-        self.dialogs.borrow_mut().push(window);
-        Ok(())
     }
 }
 
@@ -1144,13 +975,13 @@ pub(super) fn separator_widget(
             let widget = line.widget();
             let inset = (cross.max(0) * 15 / 100).min(i16::MAX as i32) as i16;
             if horizontal {
-                widget.set_size_request(1, -1)?;
-                widget.set_margin_top(inset)?;
-                widget.set_margin_bottom(inset)?;
+                widget.set_size_request(1, -1);
+                widget.set_margin_top(inset);
+                widget.set_margin_bottom(inset);
             } else {
-                widget.set_size_request(-1, 1)?;
-                widget.set_margin_start(inset)?;
-                widget.set_margin_end(inset)?;
+                widget.set_size_request(-1, 1);
+                widget.set_margin_start(inset);
+                widget.set_margin_end(inset);
             }
             let css = hex_toolkit::css::CssProvider::new();
             css.load_from_data(
@@ -1266,7 +1097,7 @@ mod native_controls {
                 let slot = separator_widget(SeparatorStyle::Line, horizontal, 40)?;
                 let win = hex_toolkit::OffscreenWindow::new()?;
                 let (w, h) = if horizontal { (major, 40) } else { (40, major) };
-                slot.widget_state().set_size_request(w, h)?;
+                slot.widget_state().set_size_request(w, h);
                 win.set_child(Some(&slot))?;
                 win.widget().show_all()?;
                 win.render_at_scale(hex_toolkit::ScaleFactor::default())?;

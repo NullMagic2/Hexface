@@ -271,6 +271,7 @@ pub(super) fn snapshot(
                     fullscreen: fs_mode != 0 || borderless_fullscreen,
                     fullscreen_global: fs_mode == 2,
                     visible,
+                    x11: node["window"].as_u64().and_then(|id| u32::try_from(id).ok()),
                 },
             ))
         })
@@ -363,7 +364,9 @@ pub(super) fn task_action(
             }
             command(socket, &format!("{target} focus"))
         }
-        DesktopTaskAction::Minimize => command(socket, &format!("{target} move scratchpad")),
+        // The session first takes a picture for the window switcher.
+        DesktopTaskAction::Minimize => crate::window_requests::minimize(window)
+            .or_else(|_| command(socket, &format!("{target} move scratchpad"))),
         DesktopTaskAction::Close => command(socket, &format!("{target} kill")),
         DesktopTaskAction::ToggleMaximized => {
             crate::window_requests::toggle_maximized(window).map_err(Into::into)

@@ -695,7 +695,7 @@ fn native_mixed_appearance_and_cursor_density_follow_exact_output_scales() {
         events: hex_toolkit::EventRuntime::new(native.context.clone()),
     }));
     let owner_window = hex_toolkit::Window::with_environment(&environment).unwrap();
-    owner_window.set_default_size(100, 100).unwrap();
+    owner_window.set_default_size(100, 100);
     owner_window.widget().show().unwrap();
     assert!(owner_window.take_native_error().is_none());
     let window = owner_window.widget().get_window().unwrap();

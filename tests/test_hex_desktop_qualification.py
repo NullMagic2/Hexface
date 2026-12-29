@@ -40,7 +40,7 @@ class QualificationTests(unittest.TestCase):
              "headless_information": [{"success": True}],
              "assertions": sorted(qualification.ASSERTIONS),
              "isolation": "private Xvfb, session bus, Xfconf and temporary XDG roots"}
-            for engine, version in [("installed-upstream", "This is xfdesktop version 4.20.1"), ("rust", "Hex-desktop 0.5.0")]]}
+            for engine, version in [("installed-upstream", "This is xfdesktop version 4.20.1"), ("rust", "Hex-desktop 0.6.0")]]}
         self.flush()
 
     def write(self, path, value):

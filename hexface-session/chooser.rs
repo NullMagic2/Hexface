@@ -99,7 +99,7 @@ impl SessionChooser {
         });
         let window = Window::with_environment(&runtime.window_environment())?;
         window.set_title(Some("Hexface · Choose a session"))?;
-        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)?;
+        window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT);
         window.widget().set_name(Some("hexface-session-chooser"))?;
         let root = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         root.widget()
@@ -108,7 +108,7 @@ impl SessionChooser {
                 right: 12,
                 top: 12,
                 bottom: 12,
-            })?;
+            });
         let heading = Label::new("Choose a saved session to restore, or start fresh.");
         heading.set_line_wrap(true)?;
         root.pack_start(OwnedWidget::new(heading), false, true, 0)?;
@@ -132,7 +132,7 @@ impl SessionChooser {
                 session.last_access,
                 session.clients.len() + session.legacy.len()
             ));
-            title.set_xalign(0.0)?;
+            title.set_xalign(0.0);
             row.pack_start(OwnedWidget::new(title), true, true, 0)?;
             list.insert(OwnedWidget::new(row), -1)?;
         }

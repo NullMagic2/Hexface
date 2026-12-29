@@ -17,7 +17,16 @@ fn window_hook() {
     let root = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let source = root.join("../../hex-desktop/window_hook.rs");
     println!("cargo:rerun-if-changed={}", source.display());
-    for part in ["x11_scale.rs", "x11_windows.rs"] {
+    for part in [
+        "desktop_keys.rs",
+        "x11_edges.rs",
+        "frames.rs",
+        "monitor_places.rs",
+        "set_aside.rs",
+        "x11_fullscreen.rs",
+        "x11_scale.rs",
+        "x11_windows.rs",
+    ] {
         println!("cargo:rerun-if-changed={}", source.with_file_name(part).display());
     }
     let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());

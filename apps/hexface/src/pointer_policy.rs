@@ -39,10 +39,8 @@ const MAX_ACCELERATION: f64 = 100.0;
 const LIBINPUT_ACCELERATION_SCALE: f64 = 5.0;
 const DEFAULT_LIBINPUT_ACCEL_SPEED: f64 = 0.35;
 const FEEDBACK_DENOMINATOR: u16 = 100;
+use crate::native_wire::{GET_FOCUS, GRAB_SERVER, UNGRAB_SERVER};
 const BATCH_TIMEOUT: Duration = Duration::from_secs(5);
-const GRAB_SERVER: u8 = 36;
-const UNGRAB_SERVER: u8 = 37;
-const GET_FOCUS: u8 = 43;
 fn invalid(s: &str) -> io::Error {
     io::Error::other(s)
 }

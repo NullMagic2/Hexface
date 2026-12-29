@@ -137,6 +137,8 @@ struct SeatState {
     implicit: Option<(u32, u32)>,
     info: Seat,
     pointer: Option<u32>,
+    /// The pointer's wp_cursor_shape_device_v1.
+    shape: Option<u32>,
     keyboard: Option<u32>,
     position: [i32; 2],
     modifiers: u32,
@@ -165,6 +167,8 @@ pub(super) struct State {
     seats: BTreeMap<u32, SeatState>,
     shell: Option<u32>,
     shell_global: Option<u32>,
+    /// wp_cursor_shape_manager_v1, when the compositor offers it.
+    shapes: Option<u32>,
     apps: BTreeMap<u32, Application>,
     token: Option<(u32, Option<String>)>,
     activation: Option<u32>,
@@ -178,6 +182,7 @@ impl Default for State {
             seats: BTreeMap::new(),
             shell: None,
             shell_global: None,
+            shapes: None,
             apps: BTreeMap::new(),
             activation: None,
             token: None,
@@ -461,6 +466,9 @@ impl Client {
                 self.input.shell = Some(id);
                 self.input.shell_global = Some(g.name);
             }
+            "wp_cursor_shape_manager_v1" if self.input.shapes.is_none() => {
+                self.input.shapes = Some(self.bind(g, 1, BaseObject::Other)?);
+            }
             "wl_seat" if !self.input.seats.contains_key(&g.name) => {
                 if g.version < 5 {
                     return Ok(());
@@ -485,6 +493,7 @@ impl Client {
                             pointer_focus: None,
                         },
                         pointer: None,
+                        shape: None,
                         keyboard: None,
                         position: [0, 0],
                         modifiers: 0,
@@ -606,12 +615,25 @@ impl Client {
                         if caps & POINTER != 0 && pointer.is_none() {
                             let p = self.id(BaseObject::Input(Object::Pointer(seat)))?;
                             self.send(id, 0, &[p])?;
-                            self.input
+                            let shape = match self.input.shapes {
+                                Some(manager) => {
+                                    let device = self.id(BaseObject::Other)?;
+                                    self.send(manager, 1, &[device, p])?;
+                                    Some(device)
+                                }
+                                None => None,
+                            };
+                            let s = self
+                                .input
                                 .seats
                                 .get_mut(&seat)
-                                .ok_or_else(|| bad("Seat lost"))?
-                                .pointer = Some(p);
+                                .ok_or_else(|| bad("Seat lost"))?;
+                            s.pointer = Some(p);
+                            s.shape = shape;
                         } else if caps & POINTER == 0 {
+                            if let Some(device) = self.input.seats[&seat].shape {
+                                self.send(device, 0, &[])?;
+                            }
                             if let Some(p) = pointer {
                                 self.send(p, 1, &[])?;
                             }
@@ -621,6 +643,7 @@ impl Client {
                                 .get_mut(&seat)
                                 .ok_or_else(|| bad("Seat lost"))?;
                             s.pointer = None;
+                            s.shape = None;
                             s.buttons.clear();
                             s.implicit = None;
                             s.info.pointer_focus = None;
@@ -683,9 +706,14 @@ impl Client {
                 }
                 match opcode {
                     0 => {
-                        c.word()?;
+                        let serial = c.word()?;
                         let surface = c.word()?;
                         let position = [c.word()? as i32, c.word()? as i32];
+                        // Without a cursor of its own the surface keeps the last one shown,
+                        // such as a window border's resize arrow. Shape 1 is the default arrow.
+                        if let Some(device) = self.input.seats.get(&seat).and_then(|s| s.shape) {
+                            self.send(device, 1, &[serial, 1])?;
+                        }
                         let s = self
                             .input
                             .seats

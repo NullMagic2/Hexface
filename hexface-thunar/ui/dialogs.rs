@@ -280,7 +280,7 @@ impl View {
         row(
             &mut out,
             [x, y + rh * 3, width, rh],
-            vec![button("cancel", "Cancel", Cmd::Cancel, false), submit],
+            vec![submit, button("cancel", "Cancel", Cmd::Cancel, false)],
         );
         Some(out)
     }

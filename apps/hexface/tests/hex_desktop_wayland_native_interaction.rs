@@ -750,17 +750,15 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
             .as_array()
             .is_some_and(Vec::is_empty)
     });
-    app.click_blank(&mut peer, 273);
-    select_menu(&mut app, &mut peer, 0, "Windows");
-    peer.key(106, 0);
+    app.click_blank(&mut peer, 274);
     let windows = app.until(|s| {
         s["interaction"]["menus"]
             .as_array()
-            .is_some_and(|a| a.len() == 2)
+            .is_some_and(|a| a.len() == 1)
     });
     if windows["native_workspaces"]["available"] == false {
         assert!(
-            menu(&windows, 1)["rows"]
+            menu(&windows, 0)["rows"]
                 .as_array()
                 .unwrap()
                 .iter()

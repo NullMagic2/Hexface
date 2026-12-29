@@ -88,8 +88,12 @@ pub(super) fn bus_free() -> Result<()> {
                         .into(),
                 );
             }
-            Err(crate::desktop_bus::DesktopBusError::RemoteError(m))
-                if m.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") =>
+            Err(ref err)
+                if err
+                    .dbus_remote_error()
+                    .is_some_and(|m| {
+                        m.error_name.as_deref() == Some("org.freedesktop.DBus.Error.NameHasNoOwner")
+                    }) =>
             {
                 ()
             }
@@ -556,14 +560,6 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
             } else {
                 None
             };
-            if resolve(
-                selected.selected_platform()?,
-                None,
-                std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
-            )? == super::Backend::Wayland
-            {
-                return Err("Standalone desktop preferences require X11. Use the native Desktop icons menu on Wayland.".into());
-            }
             let mut cmd = selected.settings_command()?;
             let mut skip = false;
             for arg in args {

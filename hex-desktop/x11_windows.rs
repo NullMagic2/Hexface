@@ -4,12 +4,16 @@
 //! Architecture: The X11 half of x11_scale.rs, between libxcb and the window manager part of
 //! wlroots. A program that cannot draw larger keeps its own size in pixels, which Sway enlarges.
 //! Such a program is known by its windows: the toolkits that follow the desktop's scale all give
-//! theirs a counter for smooth resizing, others do not. Its menus are placed by their distance
-//! from its window, which is enlarged too. A game that fills the screen keeps every pixel.
-use super::{ATOMS, ATOMS_OF, NEXT, atoms, dlsym, report, x11_scale};
+//! theirs a counter for smooth resizing, others do not. A program with a built-in browser engine
+//! follows the scale too, but may show it in plain windows. Menus of a program that is enlarged
+//! are placed by their distance from its window. A window that fills the screen, or asks to, keeps
+//! every pixel: a game counts the real ones, and takes another size for a refusal.
+use super::{
+    ATOMS, ATOMS_OF, NEXT, atoms, dlsym, monitor_places, report, x11_fullscreen, x11_scale,
+};
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     ffi::{c_char, c_uint, c_void},
 };
 
@@ -27,10 +31,11 @@ const MESSAGE_WINDOW: usize = 4;
 const CREATED_PLACE: usize = 12;
 const CREATED_MENU: usize = 22;
 const PLACE: usize = 16;
+/// Where a request tells which parts of the place it has, and the bits of a width and a height.
+pub const PARTS: usize = 26;
+pub const SIZES: u16 = 0b1100;
 const MAPPED_MENU: usize = 12;
 const CONFIGURED_MENU: usize = 26;
-/// The byte where the answer about a window's geometry tells its place.
-const GEOMETRY_PLACE: usize = 12;
 /// Bytes of a client message.
 const MESSAGE_NAME: usize = 8;
 const MESSAGE_DATA: usize = 12;
@@ -50,6 +55,13 @@ const RESOURCE_MANAGER: u32 = 23;
 const STRING: u32 = 31;
 const NORMAL_HINTS: u32 = 40;
 const NORMAL_DPI: i32 = 96;
+/// Where the answer about a property tells its type, and where its value starts.
+const PROPERTY_TYPE: usize = 8;
+const PROPERTY_VALUE: usize = 32;
+/// Programs give a window fewer states than this.
+const MOST_NUMBERS: u32 = 64;
+/// The Chromium engine as a library, which reads the density of the desktop by itself.
+const ENGINE: &str = "/libcef.so";
 
 /// Left, top, width and height.
 type Place = [i32; 4];
@@ -78,10 +90,11 @@ struct Window {
 thread_local! {
     /// The X11 connection of Sway's window manager part.
     static MANAGER: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
-    static ROOT: Cell<u32> = const { Cell::new(0) };
     static WINDOWS: RefCell<HashMap<u32, Window>> = RefCell::default();
     /// Programs that cannot draw larger, with the window their menus belong to.
     static SMALL: RefCell<HashMap<u32, u32>> = RefCell::default();
+    /// The windows of such programs that asked for the whole screen.
+    static LARGE: RefCell<HashSet<u32>> = RefCell::default();
     /// The windows whose size hints are on their way, by the number of the request.
     static HINTS: RefCell<HashMap<u16, u32>> = RefCell::default();
     /// An event that waits behind one made here.
@@ -102,9 +115,69 @@ fn program(window: u32) -> u32 {
 }
 
 /// Pixels of this window for each logical one.
-fn factor(window: u32) -> i32 {
-    let small = SMALL.with_borrow(|small| small.contains_key(&program(window)));
+pub fn factor(window: u32) -> i32 {
+    let owner = SMALL.with_borrow(|small| small.get(&program(window)).copied());
+    let menu = || WINDOWS.with_borrow(|all| all.get(&window).is_some_and(|window| window.menu));
+    let whole =
+        |window| x11_fullscreen::is(window) || LARGE.with_borrow(|all| all.contains(&window));
+    let small = owner.is_some_and(|owner| !whole(window) && !(whole(owner) && menu()));
     if small { 1 } else { x11_scale::factor() }
+}
+
+/// The logical size that these pixels have while the window is not fullscreen.
+pub fn usual(window: u32, size: [i32; 2]) -> [i32; 2] {
+    let small = SMALL.with_borrow(|small| small.contains_key(&program(window)));
+    let factor = if small { 1 } else { x11_scale::factor() };
+    size.map(|length| (length / factor).max(1))
+}
+
+/// Whether the program draws a title bar itself, which GTK and browsers mark. It may ask for the
+/// whole screen just to be maximized.
+pub unsafe fn draws_title(connection: *mut c_void, window: u32) -> bool {
+    let Some([_, _, _, _, _, hidden, extents, ..]) = (unsafe { atoms(connection) }) else {
+        return false;
+    };
+    let own_title = |name| unsafe { numbers(connection, window, name) }.is_some();
+    [hidden, extents].into_iter().any(own_title)
+}
+
+/// The place that a window has, in pixels.
+pub fn last(window: u32) -> Option<Place> {
+    WINDOWS.with_borrow(|all| all.get(&window).map(|window| window.place))
+}
+
+/// The logical place of a window that already covers the screen, while that has another size.
+pub fn covering(window: u32) -> Option<Place> {
+    let known = WINDOWS.with_borrow(|all| all.get(&window).copied())?;
+    let place = logical(window, known.place, false);
+    monitor_places::covered(place).then_some(place)
+}
+
+/// The window became fullscreen, or is no longer. Returns how many pixels it has now for each
+/// logical one, which its next picture shows.
+pub fn rescaled(window: u32) -> i32 {
+    let factor = factor(window);
+    x11_scale::enlarge(window, factor == 1);
+    factor
+}
+
+/// The program wants its window smaller than the screen again.
+pub fn shrinks(window: u32) {
+    LARGE.with_borrow_mut(|all| all.remove(&window));
+}
+
+/// A program that cannot draw larger asks for this place in pixels.
+fn resizes(window: u32, place: Place) {
+    if !SMALL.with_borrow(|small| small.contains_key(&program(window))) {
+        return;
+    }
+    let changed = LARGE.with_borrow_mut(|all| match fills(place) {
+        true => all.insert(window),
+        false => all.remove(&window),
+    });
+    if changed {
+        rescaled(window);
+    }
 }
 
 fn logical(window: u32, place: Place, menu: bool) -> Place {
@@ -143,56 +216,57 @@ unsafe fn write(event: *mut u8, start: usize, [left, top, width, height]: Place)
     }
 }
 
-/// Whether a window has this property.
-unsafe fn has(connection: *mut c_void, window: u32, property: u32) -> bool {
-    type Reply = unsafe extern "C" fn(*mut c_void, c_uint, *mut *mut c_void) -> *mut u32;
-    let get = next!(c"xcb_get_property" as GetProperty);
-    let reply = next!(c"xcb_get_property_reply" as Reply);
-    let (Some(get), Some(reply)) = (get, reply) else {
-        return true;
-    };
-    let answer = unsafe {
-        let cookie = get(connection, 0, window, property, 0, 0, 0);
-        reply(connection, cookie, std::ptr::null_mut())
-    };
-    if answer.is_null() {
-        return true;
-    }
-    // The property's type follows after eight bytes and is zero without the property.
-    let found = unsafe { *answer.add(2) } != 0;
-    unsafe { free(answer.cast()) };
-    found
+/// The number that a window has in this property, or zero when it is not one.
+unsafe fn property(connection: *mut c_void, window: u32, name: u32) -> Option<u32> {
+    let numbers = unsafe { numbers(connection, window, name) }?;
+    Some(<[u32; 1]>::try_from(numbers).map_or(0, |[number]| number))
 }
 
-/// Whether a window is as large as the X server's screen.
-unsafe fn fills_screen(connection: *mut c_void, window: u32) -> bool {
-    type Get = unsafe extern "C" fn(*mut c_void, u32) -> c_uint;
+/// The numbers that a window has in this property.
+pub unsafe fn numbers(connection: *mut c_void, window: u32, name: u32) -> Option<Vec<u32>> {
     type Reply = unsafe extern "C" fn(*mut c_void, c_uint, *mut *mut c_void) -> *mut u8;
-    let get = next!(c"xcb_get_geometry" as Get);
-    let reply = next!(c"xcb_get_geometry_reply" as Reply);
-    let known = WINDOWS.with_borrow(|all| all.get(&window).copied());
-    let (Some(get), Some(reply), Some(known)) = (get, reply, known) else {
-        return false;
-    };
+    let get = next!(c"xcb_get_property" as GetProperty);
+    let reply = next!(c"xcb_get_property_reply" as Reply);
     let answer = unsafe {
-        let cookie = get(connection, ROOT.get());
-        reply(connection, cookie, std::ptr::null_mut())
+        let cookie = get?(connection, 0, window, name, 0, 0, MOST_NUMBERS);
+        reply?(connection, cookie, std::ptr::null_mut())
     };
     if answer.is_null() {
-        return false;
+        return None;
     }
-    let [.., width, height] = unsafe { read(answer, GEOMETRY_PLACE) };
+    // The type is zero without the property. The length of the value follows after the type.
+    let numbers = unsafe {
+        let [kind, _, length] = *answer.add(PROPERTY_TYPE).cast::<[u32; 3]>();
+        let whole = length > 0 && *answer.add(1) == u32::BITS as u8;
+        let values = answer.add(PROPERTY_VALUE).cast::<u32>();
+        let values = whole.then(|| std::slice::from_raw_parts(values, length as usize).to_vec());
+        (kind != 0).then_some(values.unwrap_or_default())
+    };
     unsafe { free(answer.cast()) };
-    known.place[2] >= width && known.place[3] >= height
+    numbers
+}
+
+/// Whether a program contains the browser engine.
+fn has_engine(process: u32) -> bool {
+    let files = std::fs::read_to_string(format!("/proc/{process}/maps"));
+    files.is_ok_and(|files| files.lines().any(|file| file.contains(ENGINE)))
+}
+
+/// Whether a window with this place in pixels takes a whole monitor.
+pub fn fills(place: Place) -> bool {
+    monitor_places::covered(place.map(|length| length.div_euclid(x11_scale::factor())))
 }
 
 /// A window is about to be shown, so its marks are set now.
 unsafe fn judge(connection: *mut c_void, window: u32) {
-    let Some([.., counter, _]) = (unsafe { atoms(connection) }) else {
+    let Some([.., process, _, counter, _]) = (unsafe { atoms(connection) }) else {
         return;
     };
-    let whole = unsafe { fills_screen(connection, window) };
-    let sharp = whole || unsafe { has(connection, window, counter) };
+    let known = WINDOWS.with_borrow(|all| all.get(&window).copied());
+    let whole = known.is_some_and(|window| fills(window.place));
+    let sharp = whole
+        || unsafe { property(connection, window, counter) }.is_some()
+        || unsafe { property(connection, window, process) }.is_some_and(has_engine);
     SMALL.with_borrow_mut(|small| match sharp {
         true => drop(small.remove(&program(window))),
         false => drop(small.insert(program(window), window)),
@@ -239,6 +313,9 @@ pub unsafe fn received(connection: *mut c_void, event: *mut u8) -> *mut u8 {
                 _ => (PLACE, false),
             };
             let place = unsafe { read(event, start) };
+            if kind == CONFIGURE && unsafe { *event.add(PARTS).cast::<u16>() } & SIZES != 0 {
+                resizes(window, place);
+            }
             if kind != CONFIGURE {
                 WINDOWS.with_borrow_mut(|all| all.insert(window, Window { place, menu }));
             }
@@ -247,6 +324,7 @@ pub unsafe fn received(connection: *mut c_void, event: *mut u8) -> *mut u8 {
         DESTROYED => {
             WINDOWS.with_borrow_mut(|all| all.remove(&window));
             SMALL.with_borrow_mut(|small| small.retain(|_, owner| *owner != window));
+            shrinks(window);
         }
         MAP | MAPPED => {
             let menu = kind == MAPPED && unsafe { *event.add(MAPPED_MENU) } != 0;
@@ -266,7 +344,7 @@ pub unsafe fn received(connection: *mut c_void, event: *mut u8) -> *mut u8 {
             if surface == Some(unsafe { word(event, MESSAGE_NAME) }) {
                 let serial = [0, 4].map(|half| unsafe { word(event, MESSAGE_DATA + half) });
                 let window = unsafe { word(event, MESSAGE_WINDOW) };
-                x11_scale::window(serial, factor(window) == 1);
+                x11_scale::window(serial, window, factor(window) == 1);
             }
         }
         _ => (),
@@ -286,10 +364,10 @@ pub unsafe extern "C" fn xcb_composite_redirect_subwindows(
     ATOMS_OF.with_borrow_mut(|known| known.remove(&(connection as usize)));
     if x11_scale::factor() > 1 {
         MANAGER.set(connection);
-        ROOT.set(root);
         x11_scale::restarted();
         WINDOWS.with_borrow_mut(HashMap::clear);
         SMALL.with_borrow_mut(HashMap::clear);
+        LARGE.with_borrow_mut(HashSet::clear);
         unsafe { announce(connection, root) };
     }
     next!(c"xcb_composite_redirect_subwindows" as Redirect)

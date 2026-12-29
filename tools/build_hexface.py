@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 WAYLAND = ROOT / "hexface-wayland"
-WAYLAND_SDK = VENDOR / "hextk-wayland-0.6.0"
+WAYLAND_SDK = ROOT / "hextk-wayland"
 SDK_MANIFEST = Path("/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml")
 SDK_PACKAGE = "libhextk-dev"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
@@ -25,32 +25,24 @@ BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-l
 
 
 def wayland_inputs():
-    package = "libhextk-wayland-dev"
-    query = subprocess.run(["dpkg-query", "-W", "-f=${Status} ${Version}", package],
-                           capture_output=True, text=True)
-    if query.returncode or not query.stdout.startswith("install ok installed "):
-        raise SystemExit(
-            "Wayland requested but libhextk-wayland-dev is not installed. "
-            "Install libhextk-wayland-dev 0.6.0 alongside libhextk-dev "
-            "or run ./build.sh --x11-only for an X11-only bundle."
-        )
-    files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
     manifest = WAYLAND_SDK / "Cargo.toml"
-    if str(manifest) not in files or manifest.resolve() != manifest:
-        raise SystemExit("Wayland manifest must belong to the installed development package")
-    checksum = WAYLAND_SDK / ".cargo-checksum.json"
-    recorded = json.loads(checksum.read_text())["files"]
-    expected = {"Cargo.toml"} | {p.relative_to(WAYLAND_SDK).as_posix()
-                              for p in (WAYLAND_SDK / "src").rglob("*") if p.is_file()}
-    if not expected <= set(recorded) or "src/lib.rs" not in recorded:
-        raise SystemExit("Incomplete Wayland package manifest")
-    for name, digest in recorded.items():
-        path = WAYLAND_SDK / name
-        if (str(path) not in files or not path.is_relative_to(WAYLAND_SDK) or
-                path.resolve() != path or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
-            raise SystemExit(f"Wayland package verification failed for {name}")
-    return {"package": package, "version": query.stdout.split()[-1], "manifest": str(manifest),
-            "source": hashlib.sha256(checksum.read_bytes()).hexdigest()}
+    if not manifest.is_file() or not (WAYLAND_SDK / "src/lib.rs").is_file():
+        raise SystemExit(
+            "Wayland requested but in-repo hextk-wayland crate is missing. "
+            "Restore hextk-wayland/ or run ./build.sh --x11-only for an X11-only bundle."
+        )
+    digest = hashlib.sha256()
+    paths = [manifest, *sorted(p for p in (WAYLAND_SDK / "src").rglob("*") if p.is_file())]
+    for path in paths:
+        digest.update(path.relative_to(WAYLAND_SDK).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    version = re.search(r'(?m)^version\s*=\s*"([^"]+)"', manifest.read_text())
+    return {
+        "package": "hextk-wayland",
+        "version": version.group(1) if version else "0.8.5",
+        "manifest": str(manifest),
+        "source": digest.hexdigest(),
+    }
 
 
 def metadata(wayland=False):
@@ -77,8 +69,8 @@ def metadata(wayland=False):
     pending = [sdk[0]["id"]]
     addon = [p for p in data["packages"] if p["name"] == "hextk-wayland"]
     if wayland:
-        if len(addon) != 1 or Path(addon[0]["manifest_path"]).resolve() != WAYLAND_SDK / "Cargo.toml":
-            raise SystemExit("Expected the installed Wayland add-on")
+        if len(addon) != 1 or Path(addon[0]["manifest_path"]).resolve() != (WAYLAND_SDK / "Cargo.toml").resolve():
+            raise SystemExit("Expected the workspace Wayland add-on")
         pending.append(addon[0]["id"])
     elif addon:
         raise SystemExit("The base workspace cannot depend on the Wayland add-on")
@@ -95,7 +87,11 @@ def metadata(wayland=False):
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()
         if package["id"] in system or package["name"].startswith("hextk-"):
-            if path != SDK_MANIFEST and not path.is_relative_to(VENDOR):
+            if (
+                path != SDK_MANIFEST
+                and path != (WAYLAND_SDK / "Cargo.toml").resolve()
+                and not path.is_relative_to(VENDOR)
+            ):
                 raise SystemExit(f"Expected system toolkit dependency: {path}")
         elif local.get(package["name"]) != path and package["source"] != "registry+https://github.com/rust-lang/crates.io-index":
             raise SystemExit(f"Unexpected application dependency: {path}")

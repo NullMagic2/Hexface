@@ -62,7 +62,7 @@ impl Pill {
         window.request_decorated(false)?;
         window.set_accept_focus(false);
         let line = WidgetBox::new(BoxOrientation::Horizontal, 8);
-        line.widget().set_margins(margins(BORDER))?;
+        line.widget().set_margins(margins(BORDER));
         let dot = Label::new("●");
         class(&dot.widget(), "snappy-dot")?;
         let time = Label::new("00:00");

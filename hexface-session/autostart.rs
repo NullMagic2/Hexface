@@ -345,6 +345,7 @@ impl AutostartEntry {
             directory: self.directory.clone(),
             dbus: false,
             startup_notify: self.startup_notify,
+            window_class: None,
             prefers_non_default_gpu: false,
             actions: vec![],
         };

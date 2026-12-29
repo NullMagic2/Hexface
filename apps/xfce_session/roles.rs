@@ -8,9 +8,8 @@ use super::*;
 use hex_toolkit::desktop_bus::DesktopBusConnection;
 use std::process::{Child, Command};
 
+use hexface_core::dbus::{DO_NOT_QUEUE, PRIMARY_OWNER};
 const DESKTOP_HOST: &str = "org.hextk.DesktopComponents";
-const DO_NOT_QUEUE: u32 = 4;
-const PRIMARY_OWNER: u32 = 1;
 
 pub(super) struct DesktopOwner(DesktopBusConnection);
 

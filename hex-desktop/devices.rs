@@ -4,7 +4,7 @@
 //! Architecture: Bounded typed UDisks2 ObjectManager snapshots and the kernel mount table
 //! supply inventory. A joined worker delegates authorization/I/O to unique system owners.
 use super::{
-    file_actions::Target,
+    file_actions::{self, Target},
     icon_metadata::{self},
 };
 use crate::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
@@ -1066,6 +1066,52 @@ pub fn execute(
         retired: !current(),
     }
 }
+/// Asks the owner of the device, then opens it with the file manager when requested.
+pub fn request(
+    device: Device,
+    operation: Operation,
+    manager: Option<String>,
+    display: String,
+    time: u32,
+    current: &dyn Fn() -> bool,
+) -> Outcome {
+    let open = |target| -> io::Result<()> {
+        if !current() {
+            return Err(bad("Open-after-mount retired"));
+        }
+        let mut bus = DesktopBusConnection::connect_session().map_err(bad)?;
+        let request = file_actions::Request {
+            serial: 0,
+            epoch: 0,
+            expected_owner: manager.clone(),
+            targets: vec![target],
+            display: display.clone(),
+            time,
+        };
+        let opening = file_actions::Operation::Open;
+        file_actions::execute_operation(&mut bus, &request, &opening, None, current)
+            .error
+            .map_or(Ok(()), |e| Err(bad(e)))
+    };
+    if device.fstab.is_some() {
+        return execute_fstab(&device, operation, current, run_helper, open);
+    }
+    if device.owner.is_empty() {
+        return open_mount(&device, operation, current, open);
+    }
+    match DesktopBusConnection::connect_system() {
+        Ok(mut bus) => execute(&mut bus, &device, operation, current, open),
+        Err(e) => Outcome {
+            id: device.id,
+            operation,
+            state: "rejected",
+            error: Some(e.to_string()),
+            open_attempted: false,
+            retired: !current(),
+        },
+    }
+}
+
 #[derive(Default)]
 pub struct Worker {
     thread: Option<JoinHandle<Outcome>>,

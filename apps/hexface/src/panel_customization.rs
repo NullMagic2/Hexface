@@ -19,7 +19,9 @@ pub const MAX_RECORD_BYTES: u64 = crate::display_scaling::MAX_SCALE_CONFIG_BYTES
 pub const MAX_IMAGE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_IMAGE_PIXELS_BYTES: usize = crate::png::MAX_PNG_BYTES;
 pub const MAX_ITEM_SIZE: u32 = 4096;
-const VERSION: u64 = 4;
+const VERSION: u64 = 5;
+/// While the power indicator stood after the modules.
+const APPLICATIONS_VERSION: u64 = 4;
 const NAVIGATION_VERSION: u64 = 3;
 const TASKS_VERSION: u64 = 2;
 const LEGACY_VERSION: u64 = 1;
@@ -183,7 +185,10 @@ impl PanelAppearance {
             return String::new();
         }
         let image = if self.style == BackgroundStyle::Image && image_available {
-            format!("url(\"{}\")", file_uri(self.image.as_ref().unwrap()))
+            format!(
+                "url(\"{}\")",
+                hexface_core::utils::files::file_uri(self.image.as_ref().unwrap())
+            )
         } else {
             "none".into()
         };
@@ -326,6 +331,32 @@ pub struct PanelCustomization {
     pub launchers: Vec<LauncherBinding>,
 }
 
+impl PanelCustomization {
+    /// Whether every module still follows the window buttons, where it stood at first.
+    pub fn modules_in_place(&self) -> bool {
+        let module = |item: &&PanelItem| matches!(item.id, PanelItemId::Plugin(_));
+        let mut end = self
+            .items
+            .iter()
+            .filter(|item| item.id != PanelItemId::Builtin(BuiltinItem::PowerIndicator))
+            .skip_while(|item| item.id != PanelItemId::Builtin(BuiltinItem::Tasks))
+            .skip(1);
+        end.clone().count() == self.items.iter().filter(module).count()
+            && end.all(|item| module(&item))
+    }
+
+    /// Up to version 4 the power indicator was the last item, where the clock is now.
+    fn put_power_before_modules(&mut self) {
+        let power = PanelItemId::Builtin(BuiltinItem::PowerIndicator);
+        if self.items.last().is_some_and(|item| item.id == power) && self.modules_in_place() {
+            let module = |item: &PanelItem| matches!(item.id, PanelItemId::Plugin(_));
+            if let Some(first) = self.items.iter().position(module) {
+                self.items[first..].rotate_right(1);
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PanelCustomizationStore {
     pub panels: BTreeMap<String, PanelCustomization>,
@@ -423,7 +454,7 @@ impl PanelCustomizationStore {
         let v: Value = serde_json::from_slice(&bytes)?;
         fields(&v, &["version", "next_launcher", "panels"])?;
         let version = number(&v, "version")?;
-        if ![LEGACY_VERSION, TASKS_VERSION, NAVIGATION_VERSION, VERSION].contains(&version) {
+        if !(LEGACY_VERSION..=VERSION).contains(&version) {
             return Err(invalid("unsupported customization version"));
         }
         let mut store = Self {
@@ -474,7 +505,7 @@ impl PanelCustomizationStore {
                 } else {
                     crate::panel_navigation::NavigationSettings::parse(&v["navigation"])?
                 },
-                applications: if version < VERSION {
+                applications: if version < APPLICATIONS_VERSION {
                     Default::default()
                 } else {
                     crate::panel_applications::ApplicationsSettings::parse(&v["applications"])?
@@ -511,7 +542,7 @@ impl PanelCustomizationStore {
                     desktop_id: string(v, "desktop_id")?,
                 });
             }
-            if version == VERSION {
+            if version >= APPLICATIONS_VERSION {
                 for (id, settings) in v["launcher_settings"]
                     .as_object()
                     .ok_or_else(|| invalid("launcher preferences"))?
@@ -528,6 +559,9 @@ impl PanelCustomizationStore {
                     );
                 }
             }
+            if version < VERSION {
+                panel.put_power_before_modules();
+            }
             store.panels.insert(name.clone(), panel);
         }
         store.validate()?;
@@ -538,7 +572,12 @@ impl PanelCustomizationStore {
         crate::desktop_panel::backup_legacy_record(
             path,
             VERSION,
-            &[LEGACY_VERSION, TASKS_VERSION, NAVIGATION_VERSION],
+            &[
+                LEGACY_VERSION,
+                TASKS_VERSION,
+                NAVIGATION_VERSION,
+                APPLICATIONS_VERSION,
+            ],
         )
     }
 
@@ -593,6 +632,7 @@ impl PanelCustomizationStore {
             desired.push(PanelItemId::Builtin(BuiltinItem::ShowDesktop));
             desired.extend(panel.launchers.iter().map(|l| PanelItemId::Launcher(l.id)));
             desired.push(PanelItemId::Builtin(BuiltinItem::Tasks));
+            desired.push(PanelItemId::Builtin(BuiltinItem::PowerIndicator));
             desired.extend(
                 plugins
                     .instances
@@ -600,7 +640,6 @@ impl PanelCustomizationStore {
                     .filter(|p| p.output == *home)
                     .map(|p| PanelItemId::Plugin(p.id)),
             );
-            desired.push(PanelItemId::Builtin(BuiltinItem::PowerIndicator));
             panel.items.retain(|i| desired.contains(&i.id));
             for (index, id) in desired.iter().enumerate() {
                 if !panel.items.iter().any(|i| i.id == *id) {
@@ -1222,16 +1261,4 @@ fn boolean(v: &Value, key: &str) -> io::Result<bool> {
 
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
-}
-
-fn file_uri(path: &Path) -> String {
-    let mut uri = String::from("file://");
-    for byte in path.to_string_lossy().as_bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
-            uri.push(*byte as char);
-        } else {
-            uri.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    uri
 }

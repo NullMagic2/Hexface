@@ -247,10 +247,6 @@ pub fn install(main: &hextk::MainLoop, window: &Window) -> super::Result<()> {
                                 body.downcast_ref::<hextk::tool_item::ToolButton>()
                             {
                                 let _ = tool.clicked();
-                            } else if let Some(proxy) =
-                                body.downcast_ref::<hextk::action::ActionProxy>()
-                            {
-                                let _ = proxy.activate();
                             } else if let Some(label) = body.downcast_ref::<hextk::Label>() {
                                 let _ = label.activate_current_link();
                             } else {

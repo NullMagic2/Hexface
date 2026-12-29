@@ -39,7 +39,15 @@ border and shadow on X11. On Wayland HexTk draws the title bar, border and shado
 On Wayland, Sway keeps every window floating. `hex-desktop/window_hook.rs` runs
 inside Sway and forwards minimize, maximize, drag and double-click requests to
 `hex-desktop/wayland_windows.rs`, which places the windows. The hook also hides
-Sway's offer to draw title bars, because its own have no buttons.
+Sway's own title bars, which have no buttons. Programs that leave the bar to the
+desktop, such as VLC and windows of Chromium without tabs, get the bar of the X11
+manager there: `hex-desktop/title_bars.rs` renders it and `hex-desktop/frames.rs`
+shows it in Sway with a shadow around the window. Games may cover the monitor
+whichever way they ask for it: `hex-desktop/x11_fullscreen.rs` recognizes them,
+`hex-desktop/set_aside.rs` keeps them fullscreen while another window has the
+keyboard, and `hex-desktop/monitor_places.rs` knows where the monitors are.
+Programs that draw a title bar of their own stay above the panel. `hexface-wm` follows the same rules on X11.
+`hex-desktop/desktop_keys.rs` gives the desktop the keyboard while no window has it.
 The existing session launcher retains its managed-session and checkpoint
 paths until the remaining desktop integration is complete.
 
@@ -55,12 +63,29 @@ composes native desktop and settings interfaces; `apps/display_scaling/` hosts
 the scaling controller. Shared installation, panel, settings and Xfconf
 integration lives under `src/`.
 
+`hexface-mixer/` is the speaker in the panel and its volumes. It speaks the native
+protocol of PulseAudio and PipeWire through HexTk, on a thread of its own.
+
+The icons of background programs are behind an arrow in the panel, which shows
+only while there are some. `apps/hexface/src/panel_tray.rs` talks to the programs
+over D-Bus and `apps/xfce_session/tray_arrow.rs` is the arrow with its popup.
+
+A plain digital clock stands in a sunset. `apps/hexface/src/sunset_clock.rs`
+draws it, and `apps/xfce_session/sunset.rs` puts it below its neighbours.
+A click on a clock opens its month. `apps/hexface/src/month_view.rs` has the weeks
+and the words, and `apps/xfce_session/calendar.rs` is the popup.
+
 `hexface-capture/` reads the screen: pictures and live PipeWire streams from
 X11 or the compositor's screencopy protocol. `hexface-portal/` is the desktop
 portal backend over it and asks in a child process, so a dialog cannot stop the
 service. `hexface-snappy/` is the screenshot and recording program. It runs as
 its own process, and `launch.rs` is the one place that decides which commands
 open it instead of another program.
+
+Programs of the desktop end with their display. `apps/hexface/src/display_end.rs`
+notices the end, also while the program waits for something else, and lets work
+such as a recording finish first. The user's bus outlives the login, so a name on
+it that belongs to one login carries its display.
 
 HexTk supplies basic widgets, text, rendering, display/input primitives,
 D-Bus and X11 transport APIs. Application policy uses those installed APIs.

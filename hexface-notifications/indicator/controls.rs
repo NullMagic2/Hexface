@@ -6,62 +6,6 @@ use hex_toolkit::{
 };
 
 impl Indicator {
-    pub(super) fn clear(self: &Rc<Self>, app: &Rc<App>, owner: String) -> Result<()> {
-        if self.state.borrow().options.skip_prompt {
-            return self.send(app, Command::Clear(owner));
-        }
-        let root = column();
-        add(
-            &root,
-            OwnedWidget::new(Label::new(
-                "Delete all saved notifications? This cannot be undone.",
-            )),
-            false,
-        )?;
-        let cancel = Button::new("Cancel");
-        let clear = Button::new("Clear history");
-        clear
-            .widget()
-            .set_name(Some("notification-confirm-clear"))?;
-        add(&root, OwnedWidget::new(cancel.clone()), false)?;
-        add(&root, OwnedWidget::new(clear.clone()), false)?;
-        let window = app.dialog("Clear notification history", &root)?;
-        let w = window.downgrade();
-        cancel.connect_clicked(move |_| {
-            if let Some(w) = w.upgrade() {
-                w.widget().destroy();
-            }
-        })?;
-        let (weak, host, w) = (Rc::downgrade(self), Rc::downgrade(app), window.downgrade());
-        clear.connect_clicked(move |_| {
-            if let (Some(i), Some(app), Some(w)) = (weak.upgrade(), host.upgrade(), w.upgrade()) {
-                app.report(i.send(&app, Command::Clear(owner.clone())));
-                w.widget().destroy();
-            }
-        })?;
-        self.dialogs.borrow_mut().push(window);
-        Ok(())
-    }
-    pub(super) fn about(&self, app: &Rc<App>) -> Result<()> {
-        let root = column();
-        let text = Label::new(&format!(
-            "Hexface Notifications {}\nRecent alerts and Do Not Disturb\nMiddle-click the bell to switch quiet mode.",
-            env!("CARGO_PKG_VERSION")
-        ));
-        text.set_line_wrap(true)?;
-        add(&root, OwnedWidget::new(text), false)?;
-        let close = Button::new("Close");
-        add(&root, OwnedWidget::new(close.clone()), false)?;
-        let window = app.dialog("About Notifications", &root)?;
-        let w = window.downgrade();
-        close.connect_clicked(move |_| {
-            if let Some(w) = w.upgrade() {
-                w.widget().destroy();
-            }
-        })?;
-        self.dialogs.borrow_mut().push(window);
-        Ok(())
-    }
     pub(super) fn preferences(app: &Rc<App>, id: u64) -> Result<Window> {
         let root = column();
         let mut channel = XfconfChannel::connect_session("xfce4-notifyd")?;
@@ -111,7 +55,7 @@ impl Indicator {
         read.set_active_id(Some(&initial.read))?;
         add(
             &root,
-            OwnedWidget::new(Label::new("When opening the menu")),
+            OwnedWidget::new(Label::new("When closing the popup")),
             false,
         )?;
         add(&root, OwnedWidget::new(read.clone()), false)?;
@@ -141,7 +85,7 @@ impl Indicator {
                 let mut c = XfconfChannel::connect_session("xfce4-notifyd")?;
                 c.refresh()?;
                 let mut current = Options::read(Some(&c));
-                current.quiet = initial.quiet;
+                current.rules.clone_from(&initial.rules);
                 current.format.clone_from(&initial.format);
                 current.custom.clone_from(&initial.custom);
                 if current != initial {

@@ -5,7 +5,7 @@
 //! carry logical and native geometry; pictures are always upright. The stream module publishes
 //! live frames to PipeWire. No widgets, permission prompts or files belong here.
 pub mod stream;
-mod wayland;
+pub(crate) mod wayland;
 mod wire;
 mod x11;
 

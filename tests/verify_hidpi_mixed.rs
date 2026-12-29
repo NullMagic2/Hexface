@@ -87,8 +87,7 @@ fn host_with_events(session: &FakeSession, events: EventRuntime) -> Window {
     }));
     let window = Window::with_environment(&environment).unwrap();
     window
-        .set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)
-        .unwrap();
+        .set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT);
     window.widget().show().unwrap();
     assert!(window.take_native_error().is_none());
     window
@@ -552,8 +551,7 @@ fn menu_for(
         .map(|_| {
             let item = MenuItem::new_with_label("Item").unwrap();
             item.widget()
-                .set_size_request(MENU_ROW_WIDTH, MENU_ROW_HEIGHT)
-                .unwrap();
+                .set_size_request(MENU_ROW_WIDTH, MENU_ROW_HEIGHT);
             item.widget().show().unwrap();
             menu.shell().append(&item).unwrap();
             item
@@ -1013,7 +1011,7 @@ fn visible_keyboard_tooltips_follow_the_anchor_between_outputs() {
         let (_server, session, _) = mixed();
         let owner = host(&session);
         let anchor = Button::new("tooltip anchor");
-        anchor.widget().set_size_request(120, 32).unwrap();
+        anchor.widget().set_size_request(120, 32);
         anchor
             .widget()
             .set_tooltip_text(Some("Mixed DPI tooltip"))
@@ -1036,8 +1034,7 @@ fn visible_keyboard_tooltips_follow_the_anchor_between_outputs() {
         tooltip
             .tooltip_window()
             .widget()
-            .set_size_request(120, 24)
-            .unwrap();
+            .set_size_request(120, 24);
         tooltip.toggle(&anchor.widget()).unwrap();
         pump_until(&session, || tooltip.tooltip_window().widget().get_mapped());
         let popup = tooltip.tooltip_window().widget().get_window().unwrap();
@@ -1065,7 +1062,7 @@ fn visible_popovers_preserve_shape_and_scaled_input_between_outputs() {
         use std::rc::Rc;
         let (server, session, _) = mixed();
         let owner = host(&session);
-        owner.set_default_size(240, 180).unwrap();
+        owner.set_default_size(240, 180);
         let anchor = Button::new("popover anchor");
         anchor.widget().show().unwrap();
         owner
@@ -1094,7 +1091,7 @@ fn visible_popovers_preserve_shape_and_scaled_input_between_outputs() {
             }))
             .unwrap();
         let inside = Button::new("inside");
-        inside.widget().set_size_request(80, 32).unwrap();
+        inside.widget().set_size_request(80, 32);
         inside.widget().show().unwrap();
         popover
             .set_child(Some(&OwnedWidget::new(inside.clone())))
@@ -1166,7 +1163,7 @@ fn custom_tooltips_refresh_fractional_scale_and_stay_hidden_after_pending_placem
         let custom =
             Window::with_type_environment(WindowType::Popup, &owner.environment()).unwrap();
         let content = Button::new("custom content");
-        content.widget().set_size_request(120, 24).unwrap();
+        content.widget().set_size_request(120, 24);
         content.widget().show().unwrap();
         custom.set_child(Some(&OwnedWidget::new(content))).unwrap();
         anchor.widget().set_tooltip_window(Some(&custom)).unwrap();
@@ -1450,7 +1447,7 @@ fn new_tooltip_window(owner: &Window) -> Window {
         Window::with_type_environment(hex_toolkit::window::WindowType::Popup, &owner.environment())
             .unwrap();
     let child = Button::new("custom tooltip content");
-    child.widget().set_size_request(120, 24).unwrap();
+    child.widget().set_size_request(120, 24);
     child.widget().show().unwrap();
     custom.set_child(Some(&OwnedWidget::new(child))).unwrap();
     custom
@@ -1786,7 +1783,7 @@ fn popovers_track_scroll_clip_edges_at_fractional_scales() {
         let layout = LayoutCanvas::new(None, None).unwrap();
         layout.set_size(320, 400).unwrap();
         let anchor = Button::new("scroll clip anchor");
-        anchor.widget().set_size_request(120, 32).unwrap();
+        anchor.widget().set_size_request(120, 32);
         anchor.widget().show().unwrap();
         layout
             .put(&OwnedWidget::new(anchor.clone()), 0, ANCHOR_TOP)
@@ -1800,7 +1797,7 @@ fn popovers_track_scroll_clip_edges_at_fractional_scales() {
         popover.set_transitions_enabled(false).unwrap();
         popover.set_modal(false).unwrap();
         let child = Button::new("clipped popup");
-        child.widget().set_size_request(80, 24).unwrap();
+        child.widget().set_size_request(80, 24);
         child.widget().show().unwrap();
         popover.set_child(Some(&OwnedWidget::new(child))).unwrap();
         let native = owner.widget().get_window().unwrap();

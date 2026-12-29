@@ -1,27 +1,14 @@
 //! Shared, idempotent upgrade of the xfce4-notifyd channel. Only migrate
 //! recognized values. Never use a recursive reset to change a property's type.
 use super::*;
-pub(super) const KNOWN: &str = "/applications/known_applications";
-pub(super) const MUTED: &str = "/applications/muted_applications";
-pub(super) const DENIED: &str = "/applications/denied-critical-notifications";
-pub(super) const EXCLUDED: &str = "/applications/excluded-from-log";
+pub(in crate::session_host) const KNOWN: &str = "/applications/known_applications";
+pub(in crate::session_host) const MUTED: &str = "/applications/muted_applications";
+pub(in crate::session_host) const DENIED: &str = "/applications/denied-critical-notifications";
+pub(in crate::session_host) const EXCLUDED: &str = "/applications/excluded-from-log";
 pub(super) const TIMES: &[&str] = &["locale-default", "relative-times", "iso8601", "custom"];
-pub(super) const LEVEL: &[&str] = &["not-fully-shown", "always"];
-pub(super) const APPS: &[&str] = &["all", "except-blocked", "only-blocked"];
-pub(super) const POSITION: &[&str] = &[
-    "top-left",
-    "bottom-left",
-    "top-right",
-    "bottom-right",
-    "top-center",
-    "bottom-center",
-];
-pub(super) const OUTPUT: &[&str] = &["active-monitor", "primary-monitor", "all-monitors"];
-pub(super) const FIELDS: &[&str] = &["full", "icon-summary", "icon-appname"];
-const LEGACY: &str = "/primary-monitor";
-const MONITOR: &str = "/show-notifications-on";
 const LIMIT: &str = "/log-max-size";
 const ENABLED: &str = "/log-max-size-enabled";
+const TIME: &str = "/date-time-format";
 
 pub(super) fn number(value: Option<&V>) -> Option<u32> {
     match value? {
@@ -37,26 +24,11 @@ pub(super) fn numeric(old: Option<&V>, n: u32) -> V {
         V::U32(n)
     }
 }
-fn legacy_enum(key: &str, v: &V) -> Option<V> {
-    let names = match key {
-        "/date-time-format" => TIMES,
-        "/log-level" => LEVEL,
-        "/log-level-apps" => APPS,
-        "/notify-location" => POSITION,
-        MONITOR => OUTPUT,
-        "/notification-display-fields" => FIELDS,
-        _ => return None,
-    };
-    Some(V::String(names.get(number(Some(v))? as usize)?.to_string()))
+fn time_name(value: &V) -> Option<V> {
+    let index = number(Some(value))? as usize;
+    Some(V::String(TIMES.get(index)?.to_string()))
 }
 pub(in crate::session_host) fn migrate(c: &mut Channel) {
-    if c.cached(MONITOR).is_none()
-        && let Some(n @ 0..=1) = number(c.cached(LEGACY))
-        && c.set(MONITOR, V::String(OUTPUT[n as usize].into())).is_ok()
-        && matches!(c.cached(MONITOR),Some(V::String(v)) if v==OUTPUT[n as usize])
-    {
-        let _ = c.reset(LEGACY, false);
-    }
     if c.cached(ENABLED).is_none()
         && let Some(n) = number(c.cached(LIMIT))
         && c.set(ENABLED, V::Bool(n != 0)).is_ok()
@@ -64,25 +36,16 @@ pub(in crate::session_host) fn migrate(c: &mut Channel) {
     {
         let _ = c.set(LIMIT, numeric(c.cached(LIMIT), 1000));
     }
-    for key in [
-        "/date-time-format",
-        "/log-level",
-        "/log-level-apps",
-        "/notify-location",
-        MONITOR,
-        "/notification-display-fields",
-    ] {
-        if let Some(old) = c.cached(key).cloned()
-            && let Some(v) = legacy_enum(key, &old)
-            && matches!(c.get(key),Ok(Some(ref current)) if *current==old)
-        {
-            // SetProperty replaces an unbound value directly. A denied write leaves the old number intact.
-            let _ = c.set(key, v);
-        }
+    if let Some(old) = c.cached(TIME).cloned()
+        && let Some(name) = time_name(&old)
+        && matches!(c.get(TIME), Ok(Some(ref current)) if *current == old)
+    {
+        // SetProperty replaces an unbound value directly. A denied write leaves the old number intact.
+        let _ = c.set(TIME, name);
     }
 }
 
-pub(super) fn names(values: &Values, key: &str) -> Result<Vec<String>> {
+pub(in crate::session_host) fn names(values: &Values, key: &str) -> Result<Vec<String>> {
     match values.get(key) {
         None => Ok(Vec::new()),
         Some(V::Array(entries)) => entries
@@ -95,7 +58,7 @@ pub(super) fn names(values: &Values, key: &str) -> Result<Vec<String>> {
         _ => Err("Invalid application list".into()),
     }
 }
-pub(super) fn membership(
+pub(in crate::session_host) fn membership(
     snapshot: &Values,
     key: &str,
     id: &str,
@@ -112,7 +75,7 @@ pub(super) fn membership(
     }
     Ok(Some(V::Array(old.into_iter().map(V::String).collect())))
 }
-pub(super) fn write(before: &Values, changes: Vec<(&str, Option<V>)>) -> Result<()> {
+pub(in crate::session_host) fn write(before: &Values, changes: Vec<(&str, Option<V>)>) -> Result<()> {
     let mut c = Channel::connect_session("xfce4-notifyd")?;
     c.refresh()?;
     for (k, _) in &changes {
@@ -137,17 +100,10 @@ mod tests {
     use super::*;
     #[test]
     fn typed_migrations() {
-        for (key, i, name) in [
-            ("/notify-location", 5, "bottom-center"),
-            ("/log-level", 1, "always"),
-            ("/date-time-format", 3, "custom"),
-            ("/log-level-apps", 2, "only-blocked"),
-        ] {
-            let new = legacy_enum(key, &V::U32(i)).unwrap();
-            assert_eq!(new, V::String(name.into()));
-            assert!(legacy_enum(key, &new).is_none());
-            assert!(legacy_enum(key, &V::I32(-1)).is_none());
-            assert!(legacy_enum(key, &V::U32(100)).is_none());
+        let new = time_name(&V::U32(3)).unwrap();
+        assert_eq!(new, V::String("custom".into()));
+        for unknown in [new, V::I32(-1), V::U32(100)] {
+            assert!(time_name(&unknown).is_none());
         }
     }
     #[test]

@@ -23,7 +23,7 @@ const TRANSFER_HISTORY_LIMIT: usize = 32;
 const CUT_OPACITY: f64 = 0.5;
 const MENU_ICON_EDGE: u32 = 16;
 const OPACITY_QUANTUM: f64 = 1.0 / 255.0;
-pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; } #hex-desktop-surface menu label, #hex-desktop-surface tooltip label, menu label, tooltip label { color: #17202e; } menuitem.desktop-active label {font-weight:bold;font-style:italic;} menuitem.desktop-urgent label {font-weight:bold;}";
+pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menuitem.desktop-active label {font-weight:bold;font-style:italic;} menuitem.desktop-urgent label {font-weight:bold;}";
 struct IconCell {
     item: super::icon_metadata::Item,
     cell: crate::widget_box::WidgetBox,
@@ -96,6 +96,8 @@ enum Request {
         Vec<super::file_actions::Target>,
         u32,
         InputAction,
+        /// Built-in icons, which only a removal concerns.
+        Vec<&'static str>,
     ),
     Create(u64, String, super::creation::Kind, Option<[f64; 2]>),
     Rename(u64, String, Vec<u64>, u32),
@@ -126,7 +128,7 @@ impl Request {
         match self {
             Self::Media(g, _, _, _, _)
             | Self::EmptyTrash(g, _, _, _)
-            | Self::Selection(g, _, _, _, _)
+            | Self::Selection(g, _, _, _, _, _)
             | Self::Create(g, _, _, _)
             | Self::Rename(g, _, _, _)
             | Self::FileOperation(g, _, _, _, _)
@@ -536,7 +538,7 @@ impl Actions {
         let notice = Label::new("");
         notice.widget().set_name(Some("hex-desktop-notice"))?;
         notice.set_line_wrap(true)?;
-        notice.set_max_width_chars(64)?;
+        notice.set_max_width_chars(64);
         notice.widget().set_no_show_all(true)?;
         window.widget().set_can_focus(true)?;
         outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
@@ -787,11 +789,18 @@ impl Actions {
             changed |= self.directory != directory
                 || self.file_observed_generation != snapshot.generation
                 || self.file_items.len() != snapshot.items.len()
-                || self.file_items.iter().zip(&snapshot.items)
+                || self
+                    .file_items
+                    .iter()
+                    .zip(&snapshot.items)
                     .any(|(a, b)| a.id != b.id || !a.same_icon(b));
             if !changed {
-                for item in snapshot.items.iter().filter(|i| matches!(i.kind,
-                    super::icon_policy::Kind::Home | super::icon_policy::Kind::Filesystem)) {
+                for item in snapshot.items.iter().filter(|i| {
+                    matches!(
+                        i.kind,
+                        super::icon_policy::Kind::Home | super::icon_policy::Kind::Filesystem
+                    )
+                }) {
                     for cell in self.views.iter_mut().flat_map(|v| &mut v.icons) {
                         if cell.item.id == item.id {
                             cell.item.stamp = item.stamp.clone();
@@ -882,23 +891,9 @@ impl Actions {
         Ok(())
     }
     fn visibility(&self) -> super::icon_policy::Visibility {
-        let file = "/desktop-icons/file-icons/";
-        super::icon_policy::Visibility {
-            enabled: self.icons_enabled(),
-            primary_only: self.flag("/desktop-icons/primary", false),
-            hidden: self.flag("/desktop-icons/show-hidden-files", false),
-            // A clean desktop by default: Computer, Documents, Trash and Settings.
-            home: self.flag(&format!("{file}show-home"), false),
-            documents: self.flag(&format!("{file}show-documents"), true),
-            settings: self.flag(&format!("{file}show-settings"), true),
-            filesystem: self.flag(&format!("{file}show-filesystem"), true),
-            trash: self.flag(&format!("{file}show-trash"), true),
-            removable: self.flag(&format!("{file}show-removable"), false),
-            network: self.flag(&format!("{file}show-network-removable"), true),
-            device: self.flag(&format!("{file}show-device-removable"), true),
-            fixed: self.flag(&format!("{file}show-device-fixed"), true),
-            unknown: self.flag(&format!("{file}show-unknown-removable"), true),
-        }
+        super::icon_policy::Visibility::configured(self.icons_enabled(), |path, usual| {
+            self.flag(path, usual)
+        })
     }
     fn files(&self, sorted: bool) -> Result<Vec<super::icon_metadata::Item>> {
         let policy = self.visibility();
@@ -983,6 +978,18 @@ impl Actions {
             ],
         }
     }
+    /// The monitors with icons, as the saved lists are matched to them.
+    fn screens(&self) -> Vec<super::icon_positions::Screen> {
+        self.views
+            .iter()
+            .map(|v| super::icon_positions::Screen {
+                id: v.output.clone(),
+                size: [v.geometry.width, v.geometry.height].map(|n| n.round() as i32),
+                primary: v.primary,
+            })
+            .collect()
+    }
+
     fn absolute_workarea(view: &View) -> super::icon_grid::Area {
         super::icon_grid::Area {
             x: view.workarea.x.round() as i32,
@@ -1114,7 +1121,8 @@ impl Actions {
             false,
             &self.runtime.window_environment(),
         )?;
-        dialog.window().set_default_size(520, 360)?;
+        crate::session_host::window_kit::question(&dialog)?;
+        dialog.window().set_default_size(520, 360);
         if let Some(view) = self
             .views
             .iter()
@@ -1123,23 +1131,30 @@ impl Actions {
         {
             dialog.window().set_transient_for(Some(&view.window))?;
         }
-        dialog.window().set_modal(true)?;
-        let label = Label::new(&if let Some(m) = &choice.monitor {
-            format!(
-                "Several saved layouts match {}. Choose a layout, create a new one, or keep a temporary layout.",
-                m.display_name
+        let (tone, heading, detail) = if let Some(m) = &choice.monitor {
+            (
+                crate::session_host::window_kit::DialogTone::Info,
+                "Choose desktop icon layout",
+                format!(
+                    "Several saved layouts match {}. Choose a layout, create a new one, or keep a temporary layout.",
+                    m.display_name
+                ),
             )
         } else {
-            format!(
-                "The invalid position file is preserved. A private backup is saved at {}. Reset only if you want a new layout.",
-                choice.backup.as_ref().unwrap().display()
+            (
+                crate::session_host::window_kit::DialogTone::Warning,
+                "Recover desktop icon positions",
+                format!(
+                    "The invalid position file is preserved. A private backup is saved at {}. Reset only if you want a new layout.",
+                    choice.backup.as_ref().unwrap().display()
+                ),
             )
-        });
-        label.set_line_wrap(true)?;
-        label.set_max_width_chars(52)?;
+        };
+        let message =
+            crate::session_host::window_kit::dialog_message(tone, heading, Some(&detail))?;
         dialog
             .get_content_area()
-            .pack_start(OwnedWidget::new(label), false, true, 8)?;
+            .pack_start(OwnedWidget::new(message), false, true, 8)?;
         let list =
             crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 6);
         let mut buttons = vec![];
@@ -1167,23 +1182,30 @@ impl Actions {
         }
         if !choice.candidates.is_empty() {
             let scroller = crate::scrolled_window::ScrolledWindow::new()?;
-            scroller.widget().set_size_request(480, 180)?;
+            scroller.widget().set_size_request(480, 180);
             scroller.set_child(Some(OwnedWidget::new(list)))?;
             dialog
                 .get_content_area()
                 .pack_start(OwnedWidget::new(scroller), true, true, 0)?;
         }
-        let accept = dialog.add_button(
+        let cancel = crate::session_host::window_kit::dialog_button(
+            &dialog,
+            "Keep temporary layout",
+            ResponseId::CANCEL,
+            false,
+        )?;
+        buttons.push((ResponseId::CANCEL.value(), cancel));
+        let accept = crate::session_host::window_kit::dialog_button(
+            &dialog,
             if choice.monitor.is_some() {
                 "Create new layout"
             } else {
                 "Reset positions"
             },
             ResponseId::APPLY,
+            true,
         )?;
         buttons.push((ResponseId::APPLY.value(), accept));
-        let cancel = dialog.add_button("Keep temporary layout", ResponseId::CANCEL)?;
-        buttons.push((ResponseId::CANCEL.value(), cancel));
         let answers = self.layout_answers.clone();
         let captured = choice.clone();
         dialog.connect_response(move |(dialog, response)| {
@@ -1371,6 +1393,7 @@ impl Actions {
             self.dismiss_layout();
         }
         self.window_model.outputs_changed(&outputs);
+        let screens = self.screens();
         for view in &mut self.views {
             let desired = items
                 .iter()
@@ -1396,8 +1419,7 @@ impl Actions {
                                 self.assignments
                                     .owner(p, i.position_key())
                                     .or_else(|| self.assignments.owner(p, &i.uri))
-                                    .or_else(|| p.owner(i.position_key(), &outputs))
-                                    .or_else(|| p.owner(&i.uri, &outputs))
+                                    .or_else(|| p.owner(&i.position_keys(), &screens))
                             })
                         }),
                         primary.as_deref(),
@@ -1467,29 +1489,16 @@ impl Actions {
                 None
             };
             let manual = self.policy.manual_positions;
-            let mut saved: std::collections::BTreeMap<String, super::icon_grid::Cell> = config
-                .filter(|_| manual)
-                .and_then(|index| {
-                    positions.as_ref().map(|doc| {
-                        desired
-                            .iter()
-                            .filter_map(|item| {
-                                doc.configs[index]
-                                    .icons
-                                    .get(item.position_key())
-                                    .or_else(|| doc.configs[index].icons.get(&item.uri))
-                                    .or_else(|| {
-                                        item.path
-                                            .as_deref()
-                                            .and_then(|p| p.to_str())
-                                            .and_then(|p| doc.configs[index].icons.get(p))
-                                    })
-                                    .map(|p| (item.identity_key().to_owned(), p.cell))
-                            })
-                            .collect()
-                    })
-                })
-                .unwrap_or_default();
+            let mut saved = match &positions {
+                Some(doc) if mode == 2 && manual => doc.cells(
+                    &view.output,
+                    &screens,
+                    desired
+                        .iter()
+                        .map(|i| (i.identity_key(), i.position_keys())),
+                ),
+                _ => Default::default(),
+            };
             // Ubuntu Desktop and Hexface share file positions (GVfs metadata);
             // Hexface writes them back on every move.
             if let (Some(grid), Some(_), true) = (grid.as_ref(), config, manual) {
@@ -1502,7 +1511,16 @@ impl Actions {
                         if (0..g.width as i32).contains(&point[0])
                             && (0..g.height as i32).contains(&point[1])
                         {
-                            saved.insert(item.identity_key().to_owned(), grid.cell_at(point));
+                            // The other login has rows of another height, so a place less than
+                            // a cell away is the saved one and not a move made in Ubuntu.
+                            let near = saved.get(item.identity_key()).is_some_and(|cell| {
+                                let at = grid.origin(*cell);
+                                (0..2)
+                                    .all(|i| at[i].abs_diff(point[i]) < grid.slot[i] + grid.gap[i])
+                            });
+                            if !near {
+                                saved.insert(item.identity_key().to_owned(), grid.cell_at(point));
+                            }
                         }
                     }
                 }
@@ -1540,13 +1558,7 @@ impl Actions {
                         .unwrap_or(id);
                     if p.page == 0 && !manual {
                         // The arranged grid becomes the layout manual placement starts from.
-                        doc.configs[index].icons.insert(
-                            key.to_string(),
-                            super::icon_positions::Position {
-                                cell: p.cell,
-                                last_seen: 0,
-                            },
-                        );
+                        doc.keep(index, key, id, p.cell);
                     } else if p.page == 0
                         && !doc.configs[index].icons.contains_key(key)
                         && !doc.configs[index].icons.contains_key(id)
@@ -1640,7 +1652,10 @@ impl Actions {
                         &item.emblems,
                         &item.label,
                         icon_size,
-                        [placement.bounds.width as i32, placement.bounds.height as i32],
+                        [
+                            placement.bounds.width as i32,
+                            placement.bounds.height as i32,
+                        ],
                     )?;
                     cell.widget()
                         .set_name(Some(&format!("hex-desktop-icon-{}", item.id)))?;
@@ -1673,7 +1688,7 @@ impl Actions {
                     .is_ok_and(|t| self.clipboard.cut(&t));
                 cell.cell
                     .widget()
-                    .set_opacity(if cut { CUT_OPACITY } else { 1.0 })?;
+                    .set_opacity(if cut { CUT_OPACITY } else { 1.0 });
                 view.scroll.add(
                     &OwnedWidget::new(cell.cell.clone()),
                     placement.bounds.x,
@@ -1903,7 +1918,7 @@ impl Actions {
         let name = super::creation::suggested_name(&self.directory, &kind.default_name()?)?;
         self.close();
         self.dnd.cancel("Creation prompt opened");
-        let prompt = super::creation::Prompt::new(&self.runtime, &parent, &kind, &name)?;
+        let prompt = super::creation::Prompt::new(&self.runtime, Some(&parent), &kind, &name, |_| ())?;
         self.creation_serial = self
             .creation_serial
             .checked_add(1)
@@ -2187,56 +2202,7 @@ impl Actions {
         let exit = self.session_exit.clone();
         self.media_worker.submit(move |current| {
             let current = || current() && !exit.load(std::sync::atomic::Ordering::SeqCst);
-            let open = |target| -> std::io::Result<()> {
-                if !current() {
-                    return Err(std::io::Error::other("Open-after-mount retired"));
-                }
-                let mut bus = crate::desktop_bus::DesktopBusConnection::connect_session()
-                    .map_err(std::io::Error::other)?;
-                let request = super::file_actions::Request {
-                    serial: 0,
-                    epoch: 0,
-                    expected_owner: manager.clone(),
-                    targets: vec![target],
-                    display: display.clone(),
-                    time,
-                };
-                let result = super::file_actions::execute_operation(
-                    &mut bus,
-                    &request,
-                    &super::file_actions::Operation::Open,
-                    None,
-                    &current,
-                );
-                result
-                    .error
-                    .map_or(Ok(()), |e| Err(std::io::Error::other(e)))
-            };
-            if device.fstab.is_some() {
-                return super::devices::execute_fstab(
-                    &device,
-                    operation,
-                    &current,
-                    super::devices::run_helper,
-                    open,
-                );
-            }
-            if device.owner.is_empty() {
-                return super::devices::open_mount(&device, operation, &current, open);
-            }
-            match crate::desktop_bus::DesktopBusConnection::connect_system() {
-                Ok(mut bus) => {
-                    super::devices::execute(&mut bus, &device, operation, &current, open)
-                }
-                Err(e) => super::devices::Outcome {
-                    id: device.id,
-                    operation,
-                    state: "rejected",
-                    error: Some(e.to_string()),
-                    open_attempted: false,
-                    retired: !current(),
-                },
-            }
+            super::devices::request(device, operation, manager, display, time, &current)
         })?;
         for v in &self.views {
             let _ = v
@@ -2252,6 +2218,7 @@ impl Actions {
         targets: Vec<super::file_actions::Target>,
         time: u32,
         action: InputAction,
+        built_in: &[&str],
     ) -> Result<()> {
         if self.icon_mode() != 2 || !self.views.iter().any(|v| v.output == output) {
             return Err("File selection/output retired".into());
@@ -2295,12 +2262,15 @@ impl Actions {
                         && matches!(i.kind, super::icon_policy::Kind::File { .. })
                         && (!matches!(
                             action,
-                            InputAction::Cut | InputAction::Trash | InputAction::Delete
+                            InputAction::Cut
+                                | InputAction::Trash
+                                | InputAction::Delete
+                                | InputAction::Erase
                         ) || super::transfers::deletable(i))
                 })
             })
             .collect::<Vec<_>>();
-        if targets.is_empty() {
+        if targets.is_empty() && built_in.is_empty() {
             return Err("None of the selected icons support this file action".into());
         }
         match action {
@@ -2314,15 +2284,13 @@ impl Actions {
                 )?)?;
                 Ok(())
             }
-            InputAction::Trash | InputAction::Delete => self.dispatch_file_operation(
+            InputAction::Trash => Ok(super::removal::Removal::Trash.start(&targets, built_in)?),
+            InputAction::Erase => Ok(super::removal::Removal::Erase.start(&targets, built_in)?),
+            InputAction::Delete => self.dispatch_file_operation(
                 output,
                 targets,
                 time,
-                if action == InputAction::Trash {
-                    super::file_actions::Operation::Trash
-                } else {
-                    super::file_actions::Operation::Delete
-                },
+                super::file_actions::Operation::Delete,
             ),
             _ => Err("Unsupported selection action".into()),
         }
@@ -2423,7 +2391,7 @@ impl Actions {
                     .is_ok_and(|t| self.clipboard.cut(&t));
                 let opacity = if cut { CUT_OPACITY } else { 1.0 };
                 if (c.cell.widget().get_opacity() - opacity).abs() > OPACITY_QUANTUM {
-                    c.cell.widget().set_opacity(opacity)?;
+                    c.cell.widget().set_opacity(opacity);
                 }
             }
         }
@@ -2699,21 +2667,38 @@ impl Actions {
             // Dragging an icon is the wish to place icons by hand. The others then
             // stay where the grid had put them.
             let first = !self.policy.manual_positions;
+            let kept = self
+                .positions
+                .as_ref()
+                .map(|doc| {
+                    doc.cells(
+                        &target.output,
+                        &self.screens(),
+                        target
+                            .icons
+                            .iter()
+                            .map(|c| (c.item.identity_key(), c.item.position_keys())),
+                    )
+                })
+                .unwrap_or_default();
             let others = target
                 .icons
                 .iter()
-                .filter(|c| first && c.placement.page == 0)
+                .filter(|c| c.placement.page == 0)
+                .filter(|c| first || kept.get(c.item.identity_key()) != Some(&c.placement.cell))
                 .filter(|c| !m.cells.contains_key(&c.item.id))
                 .map(|c| (&c.item, c.placement.cell));
             let moved = m
                 .icons
                 .iter()
                 .filter_map(|i| Some((&i.item, *m.cells.get(&i.item.id)?)));
+            let placed: Vec<_> = others.chain(moved).collect();
             // Ubuntu Desktop keeps file positions in global logical pixels.
             let shared: Vec<_> = match &target.grid {
-                Some(grid) => others
-                    .chain(moved)
+                Some(grid) => placed
+                    .iter()
                     .filter_map(|(item, cell)| {
+                        let cell = *cell;
                         let [x, y] = grid.origin(cell);
                         let g = &target.geometry;
                         Some((item.path.clone()?, [x + g.x as i32, y + g.y as i32]))
@@ -2730,22 +2715,11 @@ impl Actions {
                 .positions
                 .clone()
                 .ok_or("Desktop positions are not loaded")?;
-            for i in &m.icons {
-                for c in &mut doc.configs {
-                    c.icons.remove(i.item.position_key());
-                    c.icons.remove(&i.item.uri);
-                }
-                doc.configs
-                    .get_mut(index)
-                    .ok_or("Target layout retired")?
-                    .icons
-                    .insert(
-                        i.item.position_key().into(),
-                        super::icon_positions::Position {
-                            cell: m.cells[&i.item.id],
-                            last_seen: 0,
-                        },
-                    );
+            if index >= doc.configs.len() {
+                return Err("Target layout retired".into());
+            }
+            for (item, cell) in &placed {
+                doc.keep(index, item.position_key(), &item.uri, *cell);
             }
             let current = self.positions.clone().ok_or("Position receipt retired")?;
             if first {
@@ -2826,12 +2800,10 @@ impl Actions {
                 })
                 .flat_map(|i| [i.uri.clone(), i.position_key().to_string()])
                 .collect::<std::collections::BTreeSet<_>>();
-            for (index, config) in doc.configs.iter_mut().enumerate() {
-                if !self.assignments.live.values().any(|i| *i == index) {
-                    continue;
-                }
-                config.icons.retain(|id, _| !visible.contains(id));
-            }
+            doc.forget(&visible);
+            let files = self.file_items.iter();
+            let files = files.filter(|i| visible.contains(&i.uri));
+            super::shared_positions::forget(files.filter_map(|i| i.path.clone()).collect());
         }
         self.refresh_icons(true)
     }
@@ -2950,7 +2922,7 @@ impl Actions {
                     return Err("Wallpaper output generation changed before publication".into());
                 }
             }
-            Err(crate::x11::X11Error::Unsupported(_)) => (),
+            Err(ref err) if err.is(crate::ErrorKind::Unsupported) => (),
             Err(error) => return Err(error.into()),
         }
         Ok(())
@@ -3538,8 +3510,8 @@ impl Actions {
             false,
             &self.runtime.window_environment(),
         )?;
-        dialog.window().set_modal(true)?;
-        dialog.window().set_default_size(440, 160)?;
+        use crate::session_host::window_kit::{self, DialogTone};
+        window_kit::question(&dialog)?;
         if let Some(v) = self.views.get(self.active_view()) {
             dialog.window().set_transient_for(Some(&v.window))?;
         }
@@ -3548,15 +3520,16 @@ impl Actions {
             .last()
             .cloned()
             .unwrap_or_else(|| format!("Workspace {}", scene.count));
-        let label = Label::new(&format!(
-            "Remove the last workspace, {name}? Its windows will be moved by the window manager."
-        ));
-        label.set_line_wrap(true)?;
+        let message = window_kit::dialog_message(
+            DialogTone::Warning,
+            &format!("Remove {name}?"),
+            Some("Its windows will be moved by the window manager."),
+        )?;
         dialog
             .get_content_area()
-            .pack_start(OwnedWidget::new(label), true, true, 12)?;
-        let cancel = dialog.add_button("Cancel", ResponseId::CANCEL)?;
-        let remove = dialog.add_button("Remove", ResponseId::ACCEPT)?;
+            .pack_start(OwnedWidget::new(message), true, true, 0)?;
+        let cancel = window_kit::dialog_button(&dialog, "Cancel", ResponseId::CANCEL, false)?;
+        let remove = window_kit::dialog_button(&dialog, "Remove", ResponseId::ACCEPT, true)?;
         dialog.set_default_response(ResponseId::CANCEL)?;
         let answers = self.workspace_answers.clone();
         dialog.connect_response(move |(d, r)| {
@@ -3768,6 +3741,7 @@ impl Actions {
                             });
                             menu.shell().append(&open)?;
                             self.items.push(json!({"caption":"Open","enabled":true}));
+                            self.icon_entry(&menu, vec![shortcut.info().0], timestamp)?;
                             return Ok(());
                         }
                         if let Some(device) = item.device {
@@ -3786,6 +3760,7 @@ impl Actions {
                                 item,
                                 timestamp,
                             )?;
+                            self.icon_entry(&menu, vec!["trash"], timestamp)?;
                             return Ok(());
                         }
                     }
@@ -3809,6 +3784,7 @@ impl Actions {
                             vec![]
                         };
                         self.popup_targets = targets.clone();
+                        let (_, built_in) = self.built_in(&output, &ids);
                         for (action, caption, enabled) in
                             super::input::menu_actions(self.icon_mode(), ids.len(), caps)
                         {
@@ -3856,6 +3832,16 @@ impl Actions {
                                                 && super::rename::eligible(&c.item)
                                         })
                                     }));
+                            // Built-in icons have one entry in place of both.
+                            if matches!(action, InputAction::Trash | InputAction::Delete)
+                                && !enabled
+                                && !built_in.is_empty()
+                            {
+                                if action == InputAction::Trash {
+                                    self.icon_entry(&menu, built_in.clone(), timestamp)?;
+                                }
+                                continue;
+                            }
                             item.widget().set_sensitive(enabled)?;
                             if matches!(
                                 action,
@@ -3870,6 +3856,10 @@ impl Actions {
                                 let generation = self.generation;
                                 let output = output.clone();
                                 let targets = targets.clone();
+                                let built_in = match action {
+                                    InputAction::Trash => built_in.clone(),
+                                    _ => vec![],
+                                };
                                 item.connect_activate(move |_| {
                                     Self::queue(
                                         &pending,
@@ -3879,6 +3869,7 @@ impl Actions {
                                             targets.clone(),
                                             timestamp,
                                             action,
+                                            built_in.clone(),
                                         ),
                                     )
                                 });
@@ -4028,6 +4019,7 @@ impl Actions {
                                             vec![],
                                             timestamp,
                                             InputAction::Paste,
+                                            vec![],
                                         ),
                                     )
                                 });
@@ -4264,6 +4256,50 @@ impl Actions {
         )?;
         Ok(())
     }
+    /// Separates these icons into those with a file and the names of the built-in ones.
+    fn built_in(&self, output: &str, ids: &[String]) -> (Vec<String>, Vec<&'static str>) {
+        let mut names = vec![];
+        let mut files = ids.to_vec();
+        for cell in self
+            .views
+            .iter()
+            .filter(|v| v.output == output)
+            .flat_map(|v| &v.icons)
+        {
+            if let Some(name) = cell.item.kind.built_in() {
+                let before = files.len();
+                files.retain(|id| *id != cell.item.id.to_string());
+                names.extend((files.len() < before).then_some(name));
+            }
+        }
+        (files, names)
+    }
+
+    /// The menu entry that deletes built-in icons.
+    fn icon_entry(&mut self, menu: &Menu, names: Vec<&'static str>, time: u32) -> Result<()> {
+        let output = self.popup_output.clone().ok_or("Context output retired")?;
+        let item = MenuItem::new_with_label(super::removal::DELETE)?;
+        let pending = self.pending.clone();
+        let generation = self.generation;
+        item.connect_activate(move |_| {
+            Self::queue(
+                &pending,
+                Request::Selection(
+                    generation,
+                    output.clone(),
+                    vec![],
+                    time,
+                    InputAction::Trash,
+                    names.clone(),
+                ),
+            )
+        });
+        menu.shell().append(&item)?;
+        self.items
+            .push(json!({"caption":super::removal::DELETE,"action":"hide","enabled":true}));
+        Ok(())
+    }
+
     fn file_targets(
         &self,
         output: &str,
@@ -4471,12 +4507,16 @@ impl Actions {
                 | InputAction::Cut
                 | InputAction::Paste
                 | InputAction::Trash
-                | InputAction::Delete => {
-                    let targets = if intent.action == InputAction::Paste {
-                        vec![]
-                    } else {
-                        self.file_targets(&output, &intent.ids)?
+                | InputAction::Delete
+                | InputAction::Erase => {
+                    let (ids, built_in) = match intent.action {
+                        InputAction::Paste => (vec![], vec![]),
+                        InputAction::Trash | InputAction::Erase => {
+                            self.built_in(&output, &intent.ids)
+                        }
+                        _ => (intent.ids, vec![]),
                     };
+                    let targets = self.file_targets(&output, &ids)?;
                     Self::queue(
                         &self.pending,
                         Request::Selection(
@@ -4485,6 +4525,7 @@ impl Actions {
                             targets,
                             intent.time,
                             intent.action,
+                            built_in,
                         ),
                     );
                 }
@@ -4649,8 +4690,8 @@ impl Actions {
                     Request::EmptyTrash(_, output, owner, time) => {
                         self.empty_trash(&output, owner, time)
                     }
-                    Request::Selection(_, output, targets, time, action) => {
-                        self.selection_action(&output, targets, time, action)
+                    Request::Selection(_, output, targets, time, action, built_in) => {
+                        self.selection_action(&output, targets, time, action, &built_in)
                     }
                     Request::Create(_, output, kind, point) => {
                         self.start_creation(output, kind, point)

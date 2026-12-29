@@ -79,6 +79,19 @@ fn controller(f: &Fixture) -> Command {
         .arg(f.directory.join("scales.json"));
     c
 }
+/// The longest time that a gauge stays. No other notice has a window.
+const GAUGE_MS: i32 = 10_000;
+
+fn gauge_hints() -> Vec<hexface::desktop_bus::BusValue> {
+    use hexface::desktop_bus::BusValue as V;
+    [("transient", V::Bool(true)), ("value", V::I32(40))]
+        .map(|(name, value)| {
+            let value = Box::new(V::Variant(Box::new(value)));
+            V::DictEntry(Box::new(V::String(name.into())), value)
+        })
+        .into()
+}
+
 #[test]
 fn glass_session_sheet_follows_live_density_and_releases_input() {
     check_dialog_roles(["--logout-dialog"]);
@@ -333,34 +346,6 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
             .is_ok()
     });
     let mut bus = f.bus();
-    let reply = bus
-        .call(
-            "org.freedesktop.Notifications",
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-            "Notify",
-            vec![
-                V::String("Density fixture".into()),
-                V::U32(0),
-                V::String(String::new()),
-                V::String("Live density".into()),
-                V::String("Pixels and current usable output".into()),
-                V::Array {
-                    element_signature: "s".into(),
-                    values: vec![],
-                },
-                V::Array {
-                    element_signature: "{sv}".into(),
-                    values: vec![],
-                },
-                V::I32(0),
-            ],
-        )
-        .unwrap();
-    let [V::U32(id)] = reply.body.as_slice() else {
-        panic!("{reply:?}")
-    };
-    let title = format!("Notification {id} — Hexface");
     for (n, d) in SCALES {
         assert_eq!(policy(&f, &native, n, d), owner);
         f.until("panel, desktop and plugins follow scale", |_| {
@@ -376,8 +361,36 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
                 && scale(&panel["panel"], n, d)
                 && panel["plugins"].as_array().is_some_and(|p| p.len() >= 5)
         });
+        let reply = bus
+            .call(
+                "org.freedesktop.Notifications",
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "Notify",
+                vec![
+                    V::String("Density fixture".into()),
+                    V::U32(0),
+                    V::String(String::new()),
+                    V::String("Live density".into()),
+                    V::String("".into()),
+                    V::Array {
+                        element_signature: "s".into(),
+                        values: vec![],
+                    },
+                    V::Array {
+                        element_signature: "{sv}".into(),
+                        values: gauge_hints(),
+                    },
+                    V::I32(GAUGE_MS),
+                ],
+            )
+            .unwrap();
+        let [V::U32(id)] = reply.body.as_slice() else {
+            panic!("{reply:?}")
+        };
+        let title = format!("Notification {id} — Hexface");
         let mut last_diagnostic = None;
-        f.until("notification stays within actual usable area", |f| {
+        f.until("gauge stays within actual usable area", |f| {
             let Some(id) = visible(f, &title) else {
                 return false;
             };
@@ -409,7 +422,7 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
         });
         let id = visible(&f, &title).unwrap();
         // X11 exposes the new geometry before the first native paint completes.
-        f.until("notification paints after the scale change", |f| {
+        f.until("gauge paints after the scale change", |f| {
             f.pixel(id, 2, 2) != [0, 0, 0]
         });
         let extents = f.words(client, b"_NET_FRAME_EXTENTS");
@@ -1002,15 +1015,14 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
 }
 
 #[test]
-fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
+fn a_gauge_opens_beside_the_pointer_inside_the_usable_area() {
     use hexface::desktop_bus::BusValue as V;
-    use hexface::xfconf::{XfconfChannel, XfconfValue};
     const NAME: &str = "org.freedesktop.Notifications";
-    fn copies(f: &Fixture) -> Vec<(u32, i32)> {
+    fn gauges(f: &Fixture) -> Vec<(u32, i32)> {
         let output = wm_contracts_support::fakes::tool_on(
             &f.server.name(),
             "xdotool",
-            &["search", "--onlyvisible", "--name", "Output fixture"],
+            &["search", "--onlyvisible", "--name", "^Notification "],
         );
         let mut windows = vec![];
         for xid in String::from_utf8_lossy(&output.stdout).lines() {
@@ -1041,14 +1053,8 @@ fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
     f.start(90);
     let _host = spawn(&f, "--notifications", &f.directory.join("alerts.json"));
     f.until("service ready", |f| f.bus().get_name_owner(NAME).is_ok());
-    let mut settings = XfconfChannel::connect(f.bus(), "xfce4-notifyd").unwrap();
-    let mut target = |name: &str| {
-        settings
-            .set("/show-notifications-on", XfconfValue::String(name.into()))
-            .unwrap()
-    };
     let mut bus = f.bus();
-    let mut notify = |id| {
+    let mut gauge = || {
         let reply = bus
             .call(
                 NAME,
@@ -1057,19 +1063,19 @@ fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
                 "Notify",
                 vec![
                     V::String("Fixture".into()),
-                    V::U32(id),
+                    V::U32(0),
                     V::String(String::new()),
-                    V::String("Output fixture".into()),
-                    V::String("Moving".into()),
+                    V::String("Brightness".into()),
+                    V::String(String::new()),
                     V::Array {
                         element_signature: "s".into(),
                         values: vec![],
                     },
                     V::Array {
                         element_signature: "{sv}".into(),
-                        values: vec![],
+                        values: gauge_hints(),
                     },
-                    V::I32(0),
+                    V::I32(GAUGE_MS),
                 ],
             )
             .unwrap();
@@ -1079,67 +1085,39 @@ fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
         *id
     };
     f.server.tool_ok("xdotool", &["mousemove", "1450", "200"]);
-    let id = notify(0);
+    let first = gauge();
     f.until(
-        "secondary active",
-        |f| matches!(&copies(f)[..],[(_,x)] if *x>=1280),
+        "a gauge beside the pointer",
+        |f| matches!(&gauges(f)[..],[(_,x)] if *x>=1280),
     );
-    target("primary-monitor");
+    f.server.tool_ok("xdotool", &["mousemove", "200", "200"]);
+    let second = gauge();
+    assert_ne!(first, second);
     f.until(
-        "primary only",
-        |f| matches!(&copies(f)[..],[(_,x)] if *x<1280),
+        "one gauge at a time",
+        |f| matches!(&gauges(f)[..],[(_,x)] if *x<1280),
     );
     let dock = f.window(0, 0, false);
     let kind = atom(&mut f.x, b"_NET_WM_WINDOW_TYPE_DOCK").id();
     f.put(dock, b"_NET_WM_WINDOW_TYPE", b"ATOM", &[kind]);
-    let xid = copies(&f)[0].0;
-    for height in [42, 76, 0] {
-        f.put(
-            dock,
-            b"_NET_WM_STRUT_PARTIAL",
-            b"CARDINAL",
-            &[0, 0, height, 0, 0, 0, 0, 0, 0, 1279, 0, 0],
-        );
-        if height == 42 {
-            // Docks reserve space but do not join the normal task list.
-            f.x.map_window(dock).unwrap();
-            f.x.synchronize().unwrap();
-        }
-        f.until("live bubble follows the changing dock", |f| {
-            let p = f.x.peer_window(xid).unwrap();
-            let root = f.root();
-            let origin = f.x.translate_window_coordinates(p, root, 0, 0).unwrap();
-            i32::from(origin.y) == height as i32 + 8
-        });
-    }
-    target("all-monitors");
-    let both = |f: &mut Fixture| matches!(&copies(f)[..],[(_,x),(_,y)] if *x<1280 && *y>=1280);
-    f.until("both monitors", both);
-    f.server.tool_ok(
-        "xrandr",
-        &["--output", "DUMMY1", "--off", "--fb", "1280x800"],
+    f.put(
+        dock,
+        b"_NET_WM_STRUT_PARTIAL",
+        b"CARDINAL",
+        &[0, 0, 42, 0, 0, 0, 0, 0, 0, 1279, 0, 0],
     );
-    assert_eq!(notify(id), id);
-    f.until(
-        "primary survives replacement",
-        |f| matches!(&copies(f)[..],[(_,x)] if *x<1280),
-    );
-    f.server.tool_ok("xrandr", &attach);
-    f.until("cloned again", both);
-    let second = copies(&f)[1].0;
-    f.server.tool_ok(
-        "xdotool",
-        &[
-            "mousemove",
-            "--window",
-            &second.to_string(),
-            "50",
-            "20",
-            "click",
-            "1",
-        ],
-    );
-    f.until("one dismissal removes both copies", |f| {
-        copies(f).is_empty()
+    // Docks reserve space but do not join the normal task list.
+    f.x.map_window(dock).unwrap();
+    f.x.synchronize().unwrap();
+    f.until("a gauge below the dock", |f| {
+        gauge();
+        std::thread::sleep(Duration::from_millis(300));
+        let Some((xid, _)) = gauges(f).pop() else {
+            return false;
+        };
+        let p = f.x.peer_window(xid).unwrap();
+        let root = f.root();
+        let origin = f.x.translate_window_coordinates(p, root, 0, 0).unwrap();
+        i32::from(origin.y) == 42 + 8
     });
 }

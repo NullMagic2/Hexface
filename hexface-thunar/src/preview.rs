@@ -84,7 +84,7 @@ impl Key {
             unmarked_profile: Some(RgbProfile::Srgb),
             ..Default::default()
         };
-        Some(decode_image_bytes(&bytes, opts).ok()?.first_frame())
+        decode_image_bytes(&bytes, opts).ok()
     }
     pub fn dimensions(&self) -> Option<(u32, u32)> {
         let image = self.original()?;

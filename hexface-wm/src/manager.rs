@@ -51,7 +51,7 @@ mod show_desktop;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 x11rb::atom_manager! {Atoms: AtomCookies{
     _HEXFACE_WORKSPACE_EDIT, _HEXFACE_WM_SESSION, _HEXFACE_WM_SESSION_BRIDGE, _HEXFACE_WM_SESSION_RECEIPT,
-    _MOTIF_WM_HINTS, _GTK_FRAME_EXTENTS,
+    _MOTIF_WM_HINTS, _GTK_FRAME_EXTENTS, _GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED,
     SM_CLIENT_ID, WM_WINDOW_ROLE, WM_CLIENT_LEADER,
     UTF8_STRING, WM_PROTOCOLS, WM_DELETE_WINDOW, WM_STATE, WM_CHANGE_STATE,
     _NET_SUPPORTING_WM_CHECK,_NET_SUPPORTED,_NET_WM_NAME,_NET_CLIENT_LIST,_NET_ACTIVE_WINDOW,
@@ -83,6 +83,8 @@ struct Client {
     decorated: bool,
     fullscreen: bool,
     pre_fullscreen: Option<(Rect, Option<Restore>, Option<Layout>)>,
+    /// Fullscreen only because it asked for the size of the monitor while it was maximized.
+    filled: bool,
     cursor: Cursor,
     bounds: Rect,
     normal: Option<Restore>,
@@ -146,6 +148,8 @@ struct Manager {
     clients: HashMap<Window, Client>,
     order: Vec<Window>,
     docks: HashSet<Window>,
+    /// Windows with the desktop's icons. A click gives them the keyboard, as it does programs.
+    desktops: HashSet<Window>,
     outputs: Vec<Output>,
     colors: Vec<(Rect, hexface_display::color::Target)>,
     active: Window,
@@ -162,6 +166,7 @@ struct Manager {
     keyway_alt_tab: (bool, bool),
     keyway_mtime: Option<std::time::SystemTime>,
     keyway_checked: std::time::Instant,
+    switch_windows: Option<SwitchWindows>,
 }
 
 fn keyway_config_path() -> Option<std::path::PathBuf> {
@@ -266,6 +271,19 @@ fn covers_bounds(b: Rect, target: Rect) -> bool {
         && b.right() >= target.right()
         && b.bottom() >= target.bottom()
 }
+/// Where a window may be: beside the panel, or on the whole monitor when it is that large and has
+/// no title bar. Games show themselves this way, often without saying where.
+fn allowed(b: Rect, decorated: bool, output: Output) -> Rect {
+    let whole = output.bounds;
+    if decorated || b.width() < whole.width() || b.height() < whole.height() {
+        fit(b, output.area)
+    } else if covers_bounds(b, whole) {
+        b
+    } else {
+        whole
+    }
+}
+
 fn point(x: i16, y: i16) -> Point {
     Point {
         x: x.into(),
@@ -294,8 +312,19 @@ pub fn run_managed(
     duration: Option<Duration>,
     path: Option<std::path::PathBuf>,
 ) -> Result<()> {
-    run_with_services(name, duration, path, 3, |_, _| Ok(()))
+    run_with_services(name, duration, path, 3, |_, _| Ok(((), None)))
 }
+
+/// What the manager asks of the window switcher.
+pub enum Switch<'a> {
+    /// Alt+Tab, backward or not.
+    Step(bool),
+    /// The last pictures of windows that are about to disappear.
+    Keep(&'a [Window]),
+}
+
+/// Asks the window switcher. False when it cannot.
+pub type SwitchWindows = Box<dyn Fn(Switch) -> bool>;
 
 /// Start session services only after publishing and flushing the WM owner.
 pub fn run_with_services<T>(
@@ -303,7 +332,7 @@ pub fn run_with_services<T>(
     duration: Option<Duration>,
     path: Option<std::path::PathBuf>,
     count: u32,
-    start: impl FnOnce(&str, Window) -> Result<T>,
+    start: impl FnOnce(&str, Window) -> Result<(T, Option<SwitchWindows>)>,
 ) -> Result<()> {
     let started = std::time::Instant::now();
     let (conn, screen) = x11rb::connect(Some(&name))?;
@@ -452,11 +481,13 @@ pub fn run_with_services<T>(
         outputs: Vec::new(),
         colors: Vec::new(),
         docks: HashSet::new(),
+        desktops: HashSet::new(),
         active: NONE,
         count: count.clamp(1, 3),
         desktop: 0,
         keys: HashMap::new(),
         keyway_alt_tab: (false, false),
+        switch_windows: None,
         keyway_mtime: None,
         keyway_checked: std::time::Instant::now(),
         drag: None,
@@ -509,7 +540,8 @@ pub fn run_with_services<T>(
     wm.bind()?;
     wm.workspace(wm.session.book.current.min(wm.count - 1))?;
     wm.conn.get_input_focus()?.reply()?;
-    let _services = start(&name, support)?;
+    let (_services, switch_windows) = start(&name, support)?;
+    wm.switch_windows = switch_windows;
     let existing = wm.conn.query_tree(root)?.reply()?.children;
     for id in existing {
         if wm
@@ -757,7 +789,7 @@ impl Manager {
                 } else {
                     c.bounds
                 };
-                self.place(id, fit(next, output.area))?;
+                self.place(id, allowed(next, c.decorated, output))?;
             }
         }
         Ok(())
@@ -772,6 +804,14 @@ impl Manager {
         let hints = self.words(id, self.a._MOTIF_WM_HINTS);
         // MWM_HINTS_DECORATIONS. With MWM_DECOR_ALL the other bits are exclusions.
         hints.len() < 3 || hints[0] & 2 == 0 || (hints[2] & 1 != 0) ^ (hints[2] & 8 != 0)
+    }
+    /// Where a window may be. A program that draws its own title bar marks its window, and may ask
+    /// for the whole monitor just to be maximized.
+    fn room(&self, id: Window, b: Rect, decorated: bool, output: Output) -> Rect {
+        let marks = [self.a._GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED, self.a._GTK_FRAME_EXTENTS];
+        let (room, beside) = (allowed(b, decorated, output), fit(b, output.area));
+        let marked = || marks.iter().any(|mark| !self.words(id, *mark).is_empty());
+        if room != beside && marked() { beside } else { room }
     }
     fn update_title(&mut self, id: Window) -> Result<()> {
         let old = self.clients[&id];
@@ -792,8 +832,11 @@ impl Manager {
         let next = if let Some(normal) = &mut c.normal {
             normal.client = adjust(normal.client, normal.scale);
             c.bounds
+        } else if let Some((before, ..)) = &mut c.pre_fullscreen {
+            *before = adjust(*before, output.scale);
+            c.bounds
         } else {
-            fit(adjust(c.bounds, output.scale), output.area)
+            allowed(adjust(c.bounds, output.scale), decorated, output)
         };
         self.place(id, next)
     }
@@ -815,6 +858,8 @@ impl Manager {
                     id,
                     &ConfigureWindowAux::new().stack_mode(StackMode::BELOW),
                 )?;
+                self.desktops.insert(id);
+                self.focus_on_click(id)?;
             } else {
                 self.docks.insert(id);
                 self.restack_docks()?;
@@ -892,14 +937,11 @@ impl Manager {
             }
             b
         };
-        let borderless_fullscreen = !decorated && covers_bounds(requested_bounds, out.bounds);
         let normal_bounds = fit(requested_bounds, out.area);
         let bounds = if initial_fullscreen {
             out.bounds
-        } else if borderless_fullscreen {
-            requested_bounds
         } else {
-            normal_bounds
+            self.room(id, requested_bounds, decorated, out)
         };
         let frame = self.conn.generate_id()?;
         let mask = EventMask::EXPOSURE
@@ -970,17 +1012,7 @@ impl Manager {
             .configure_window(id, &ConfigureWindowAux::new().border_width(0))?;
         self.conn
             .reparent_window(id, frame, 0, title as i16)?;
-        self.conn.grab_button(
-            false,
-            id,
-            EventMask::BUTTON_PRESS,
-            GrabMode::SYNC,
-            GrabMode::ASYNC,
-            NONE,
-            NONE,
-            ButtonIndex::M1,
-            ModMask::ANY,
-        )?;
+        self.focus_on_click(id)?;
         self.clients.insert(
             id,
             Client {
@@ -989,6 +1021,7 @@ impl Manager {
                 decorated,
                 fullscreen: initial_fullscreen,
                 pre_fullscreen: initial_fullscreen.then_some((normal_bounds, None, None)),
+                filled: false,
                 cursor: NONE,
                 bounds,
                 layout: None,
@@ -1013,6 +1046,21 @@ impl Manager {
         if shown && (!existing || self.active == NONE) {
             self.focus(id)?;
         }
+        Ok(())
+    }
+    /// Reports a click in the window to `button`, which passes it on to the window.
+    fn focus_on_click(&self, id: Window) -> Result<()> {
+        self.conn.grab_button(
+            false,
+            id,
+            EventMask::BUTTON_PRESS,
+            GrabMode::SYNC,
+            GrabMode::ASYNC,
+            NONE,
+            NONE,
+            ButtonIndex::M1,
+            ModMask::ANY,
+        )?;
         Ok(())
     }
     fn publish_list(&self) -> Result<()> {
@@ -1403,9 +1451,11 @@ impl Manager {
     }
 
     fn set_fullscreen(&mut self, id: Window, enabled: bool) -> Result<()> {
-        let Some(c) = self.clients.get(&id).copied() else {
+        let Some(client) = self.clients.get_mut(&id) else {
             return Ok(());
         };
+        client.filled = false;
+        let c = *client;
         if c.fullscreen == enabled {
             return Ok(());
         }
@@ -1442,9 +1492,10 @@ impl Manager {
             self.conn.map_window(c.frame)?;
             self.conn
                 .set_input_focus(InputFocus::POINTER_ROOT, id, CURRENT_TIME)?;
-        } else if id == NONE {
+        } else if id == NONE || self.desktops.contains(&id) {
+            let target = if id == NONE { self.root } else { id };
             self.conn
-                .set_input_focus(InputFocus::POINTER_ROOT, self.root, CURRENT_TIME)?;
+                .set_input_focus(InputFocus::POINTER_ROOT, target, CURRENT_TIME)?;
         } else {
             return Ok(());
         }
@@ -1490,6 +1541,9 @@ impl Manager {
             return Ok(());
         }
         self.finish(false)?;
+        let leaves = |c: &Client| !c.hidden && c.on_desktop(self.desktop) && !c.on_desktop(desktop);
+        let leaving = self.clients.iter().filter(|(_, c)| leaves(c));
+        self.keep_pictures(&leaving.map(|(id, _)| *id).collect::<Vec<_>>());
         self.desktop = desktop;
         self.card(self.root, self.a._NET_CURRENT_DESKTOP, &[desktop])?;
         for c in self.clients.values() {
@@ -1501,7 +1555,16 @@ impl Manager {
         }
         self.fallback(NONE)
     }
+    /// Lets the window switcher take the pictures of visible windows before they disappear.
+    fn keep_pictures(&self, ids: &[Window]) {
+        if let Some(switch) = &self.switch_windows {
+            switch(Switch::Keep(ids));
+        }
+    }
     fn minimize(&mut self, id: Window) -> Result<()> {
+        if self.clients.get(&id).is_some_and(|c| !c.hidden) {
+            self.keep_pictures(&[id]);
+        }
         if let Some(c) = self.clients.get_mut(&id) {
             c.hidden = true;
             let parent = c.parent;
@@ -1535,8 +1598,18 @@ impl Manager {
         Ok(())
     }
     fn withdraw(&mut self, id: Window, destroyed: bool) -> Result<()> {
+        // The panel hides below a fullscreen window, and tells by itself whether it needs its space.
+        if !destroyed
+            && self.docks.contains(&id)
+            && !self.words(id, self.a._HEXFACE_PANEL_RESERVATION).is_empty()
+        {
+            return Ok(());
+        }
         if self.docks.remove(&id) {
             return self.refresh();
+        }
+        if self.desktops.remove(&id) && self.active == id {
+            return self.fallback(NONE);
         }
         let Some(c) = self.clients.remove(&id) else {
             return Ok(());
@@ -1576,6 +1649,9 @@ impl Manager {
             return Ok(());
         };
         let o = self.output(center(c.bounds));
+        if c.fullscreen {
+            return self.request_later(id, c, r);
+        }
         match r {
             Request::ToggleMaximize if c.layout != Some(Layout::Maximize) => {
                 self.snap(id, Some(Layout::Maximize), o.area)
@@ -1605,6 +1681,32 @@ impl Manager {
             }
         }
     }
+
+    /// A fullscreen window keeps its size. It is maximized or restored once it leaves that state.
+    fn request_later(&mut self, id: Window, c: Client, r: Request) -> Result<()> {
+        let o = self.output(center(c.bounds));
+        let (bounds, normal, layout) = c.pre_fullscreen.unwrap_or((o.area, None, None));
+        let maximized = layout == Some(Layout::Maximize);
+        let next = match (r, normal) {
+            (Request::ToggleMaximize, _) if !maximized => {
+                let restore = Restore {
+                    client: bounds,
+                    scale: o.scale,
+                    output: o.bounds,
+                };
+                (o.area, normal.or(Some(restore)), Some(Layout::Maximize))
+            }
+            (Request::ToggleMaximize | Request::Restore, Some(normal)) => {
+                (normal.on_output(o.bounds, o.scale)?, None, None)
+            }
+            _ => return Ok(()),
+        };
+        let client = self.clients.get_mut(&id).unwrap();
+        client.pre_fullscreen = Some(next);
+        (client.normal, client.layout) = (next.1, next.2);
+        self.state(id)
+    }
+
     fn preview(&mut self, next: Option<(Rect, Layout)>) -> Result<()> {
         let target = next.map(|(frame, _)| Preview {
             frame,
@@ -1680,7 +1782,7 @@ impl Manager {
         Ok(())
     }
     fn button(&mut self, e: ButtonPressEvent) -> Result<()> {
-        if self.clients.contains_key(&e.event) {
+        if self.clients.contains_key(&e.event) || self.desktops.contains(&e.event) {
             self.conn.allow_events(Allow::REPLAY_POINTER, e.time)?;
             return self.focus(e.event);
         }
@@ -1831,6 +1933,20 @@ impl Manager {
         let id = self.active;
         match sym {
             0xff09 if !self.order.is_empty() => {
+                let middle = self.clients.get(&id).map(|c| center(c.bounds));
+                let scale = self.output(middle.unwrap_or(Point { x: 0, y: 0 })).scale;
+                let arrow = self.frame_cursor(scale).unwrap_or(NONE);
+                if let Some(switch) = &self.switch_windows {
+                    // The switcher's window inherits the pointer from the root.
+                    let look = ChangeWindowAttributesAux::new().cursor(arrow);
+                    self.conn.change_window_attributes(self.root, &look)?;
+                    // The switcher holds the keyboard until Alt is up.
+                    self.conn.ungrab_keyboard(CURRENT_TIME)?;
+                    self.conn.flush()?;
+                    if switch(Switch::Step(e.state.contains(KeyButMask::SHIFT))) {
+                        return Ok(());
+                    }
+                }
                 let count = self.order.len();
                 let step = if e.state.contains(KeyButMask::SHIFT) {
                     count - 1
@@ -1934,12 +2050,12 @@ impl Manager {
         if e.type_ == self.a._NET_SHOWING_DESKTOP {
             return self.show_desktop(action != 0);
         }
+        if e.type_ == self.a._NET_ACTIVE_WINDOW && id != NONE {
+            return self.focus(id);
+        }
         let Some(c) = self.clients.get(&id).copied() else {
             return Ok(());
         };
-        if e.type_ == self.a._NET_ACTIVE_WINDOW {
-            return self.focus(id);
-        }
         if e.type_ == self.a._NET_CLOSE_WINDOW {
             return self.close(id);
         }
@@ -1987,6 +2103,10 @@ impl Manager {
             return self.request(id, Request::from_words(e.data.as_data32())?);
         }
         if e.type_ == self.a._NET_WM_DESKTOP && (action < self.count || action == ALL_DESKTOPS) {
+            let stays = [self.desktop, ALL_DESKTOPS].contains(&action);
+            if c.on_desktop(self.desktop) && !c.hidden && !stays {
+                self.keep_pictures(&[id]);
+            }
             self.clients.get_mut(&id).unwrap().desktop = action;
             self.state(id)?;
             if self.clients[&id].on_desktop(self.desktop) && !c.hidden {
@@ -2028,39 +2148,49 @@ impl Manager {
                     let h = c.title_height(self.output(center(c.bounds)));
                     let b = c.bounds;
                     let has = |v| e.value_mask.contains(v);
+                    let asked = rect(
+                        if has(ConfigWindow::X) {
+                            e.x.into()
+                        } else {
+                            b.x()
+                        },
+                        if has(ConfigWindow::Y) {
+                            i64::from(e.y) - i64::from(h)
+                        } else {
+                            b.y()
+                        },
+                        if has(ConfigWindow::WIDTH) {
+                            u32::from(e.width.max(1))
+                        } else {
+                            b.width()
+                        },
+                        if has(ConfigWindow::HEIGHT) {
+                            u32::from(e.height.max(1)) + h
+                        } else {
+                            b.height()
+                        },
+                    );
+                    // A game may be maximized before it asks for the whole monitor.
+                    let maximized = c.layout == Some(Layout::Maximize) && !c.fullscreen;
+                    if c.filled || maximized && !c.decorated {
+                        let output = self.output(center(asked));
+                        let fills = self.room(e.window, asked, false, output) == output.bounds;
+                        if fills != c.filled {
+                            self.set_fullscreen(e.window, fills)?;
+                            self.clients.get_mut(&e.window).unwrap().filled = fills;
+                            return Ok(());
+                        }
+                    }
                     let next = if c.fullscreen || c.normal.is_some() {
                         b
                     } else {
-                        rect(
-                            if has(ConfigWindow::X) {
-                                e.x.into()
-                            } else {
-                                b.x()
-                            },
-                            if has(ConfigWindow::Y) {
-                                i64::from(e.y) - i64::from(h)
-                            } else {
-                                b.y()
-                            },
-                            if has(ConfigWindow::WIDTH) {
-                                u32::from(e.width.max(1))
-                            } else {
-                                b.width()
-                            },
-                            if has(ConfigWindow::HEIGHT) {
-                                u32::from(e.height.max(1)) + h
-                            } else {
-                                b.height()
-                            },
-                        )
+                        asked
                     };
                     let out = self.output(center(next));
                     let placed = if c.fullscreen {
                         out.bounds
-                    } else if !c.decorated && covers_bounds(next, out.bounds) {
-                        next
                     } else {
-                        fit(next, out.area)
+                        self.room(e.window, next, c.decorated, out)
                     };
                     self.place(e.window, placed)?;
                     if e.window == self.active {

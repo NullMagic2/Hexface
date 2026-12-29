@@ -22,7 +22,6 @@ pub const COPY: u32 = 1;
 pub const MOVE: u32 = 2;
 const MAX_OFFERS: usize = 64;
 const MAX_RETIRED_OFFERS: usize = 4096;
-const FIRST_SERVER_OBJECT: u32 = 0xff00_0000;
 const MAX_TYPES: usize = 32;
 const MAX_SOURCES: usize = 8;
 const MAX_WRITES: usize = 16;
@@ -103,12 +102,23 @@ struct Offered {
     serial: u32,
     dropped: bool,
 }
+/// The picture that follows the pointer during a drag.
+pub struct DragIcon<'a> {
+    pub pixels: &'a [u32],
+    pub size: [u32; 2],
+    pub logical: [u32; 2],
+    /// Where the pointer holds the picture, in logical pixels.
+    pub hotspot: [i32; 2],
+}
+
 struct Source {
     seat: u32,
     device: u32,
     origin: Option<u32>,
     mime: BTreeMap<String, Vec<u8>>,
     drag: bool,
+    /// The drag picture's objects, destroyed in this order with the source.
+    icon: Vec<u32>,
 }
 struct PendingWrite {
     source: u32,
@@ -124,7 +134,7 @@ pub(super) struct State {
     global: Option<u32>,
     devices: BTreeMap<u32, u32>,
     offers: BTreeMap<u32, Offered>,
-    retired_offers: BTreeSet<u32>,
+    pub(super) retired_offers: BTreeSet<u32>,
     selection: BTreeMap<u32, u32>,
     drag: BTreeMap<u32, u32>,
     sources: BTreeMap<u32, Source>,
@@ -313,21 +323,27 @@ impl Client {
     }
 
     fn retire_source(&mut self, id: u32) -> io::Result<()> {
-        if self.data.sources.remove(&id).is_some() {
+        if let Some(source) = self.data.sources.remove(&id) {
             self.send(id, 1, &[])?;
+            for object in source.icon {
+                self.send(object, 0, &[])?;
+            }
         }
         self.data.writes.retain(|w| w.source != id);
         Ok(())
     }
 
     fn introduce_offer(&mut self, seat: u32, device: u32, offer: u32) -> io::Result<()> {
-        if offer < FIRST_SERVER_OBJECT
-            || self.data.offers.len() >= MAX_OFFERS
-            || (self.objects.contains_key(&offer) && !self.data.retired_offers.contains(&offer))
+        if self.data.offers.len() >= MAX_OFFERS
+            || !super::claim_server_id(
+                offer,
+                self.objects.get(&offer),
+                &mut self.data.retired_offers,
+                &mut self.desktop.retired,
+            )
         {
             return Err(bad("Native data offer budget/id invalid"));
         }
-        self.data.retired_offers.remove(&offer);
         self.data.epoch = self
             .data
             .epoch
@@ -449,6 +465,7 @@ impl Client {
                 origin: drag.then_some(receipt.surface),
                 mime,
                 drag,
+                icon: vec![],
             },
         );
         Ok(id)
@@ -475,6 +492,16 @@ impl Client {
         receipt: &InputReceipt,
         mime: BTreeMap<String, Vec<u8>>,
     ) -> io::Result<u32> {
+        self.start_drag_with_icon(receipt, mime, None)
+    }
+
+    /// Start a drag whose picture the compositor moves with the pointer.
+    pub fn start_drag_with_icon(
+        &mut self,
+        receipt: &InputReceipt,
+        mime: BTreeMap<String, Vec<u8>>,
+        icon: Option<DragIcon>,
+    ) -> io::Result<u32> {
         if !self.drag_input_current(receipt) {
             return Err(bad("Native drag requires current seat input"));
         }
@@ -484,10 +511,44 @@ impl Client {
             .get(&receipt.seat)
             .ok_or_else(|| bad("Seat data device unavailable"))?;
         let source = self.new_source(receipt, mime, true)?;
-        self.send(device, 0, &[source, receipt.surface, 0, receipt.serial])?;
+        let surface = if icon.is_some() {
+            let id = self.id(BaseObject::Surface)?;
+            self.send(self.compositor, 0, &[id])?;
+            id
+        } else {
+            0
+        };
+        self.send(device, 0, &[source, receipt.surface, surface, receipt.serial])?;
+        if let Some(icon) = icon {
+            match self.show_drag_icon(source, surface, &icon) {
+                // A drag without its picture still works.
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => (),
+                shown => shown?,
+            }
+        }
         self.consume_drag_input(receipt)?;
         Ok(source)
     }
+    fn show_drag_icon(&mut self, source: u32, surface: u32, icon: &DragIcon) -> io::Result<()> {
+        let mut objects = vec![surface];
+        if icon.size != icon.logical {
+            if let Some(manager) = self.viewport {
+                let viewport = self.id(BaseObject::Other)?;
+                self.send(manager, 1, &[viewport, surface])?;
+                self.send(viewport, 2, &icon.logical)?;
+                objects.insert(0, viewport);
+            }
+        }
+        if let Some(source) = self.data.sources.get_mut(&source) {
+            source.icon = objects;
+        }
+        let buffer = self.shm_buffer(icon.size, icon.pixels)?;
+        let [x, y] = icon.hotspot.map(|v| v.wrapping_neg() as u32);
+        self.send(surface, 1, &[buffer, x, y])?;
+        self.send(surface, 9, &[0, 0, icon.size[0], icon.size[1]])?;
+        self.send(surface, 6, &[])
+    }
+
     pub fn accept_drag(&mut self, r: &DataReceipt, mime: &str, action: u32) -> io::Result<()> {
         if !r.drag || !self.offer_current(r) || ![COPY, MOVE].contains(&action) {
             return Err(bad("Native drag offer/action is retired"));

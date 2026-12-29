@@ -25,7 +25,7 @@ impl ImageIconProvider for Icons {
         scale: ScaleFactor,
     ) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
         let name = match &r.icon {
-            ImageIcon::Name(name) | ImageIcon::Stock(name) => name.as_ref(),
+            ImageIcon::Name(name) => name.as_ref(),
             _ => "application-x-executable",
         };
         let file;
@@ -46,7 +46,7 @@ impl ImageIconProvider for Icons {
             }
         }
         let side = crate::hex_desktop::assets::physical_edge(r.width.min(r.height), scale)
-            .map_err(|_| ImageError::InvalidSource)?
+            .map_err(|_| crate::ToolkitError::new(crate::ErrorDomain::Render, crate::ErrorKind::InvalidArgument, "image: invalid source"))?
             .clamp(1, 1024);
         let drawing = match name {
             "go-up" => r##"<path fill="#244f74" d="M2 12 L10 4 L18 12 L16 14 L10 8 L4 14 Z"/>"##,
@@ -72,9 +72,9 @@ impl ImageIconProvider for Icons {
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">{drawing}</svg>"#
         );
         let doc = crate::svg::SvgDocument::parse(svg.as_bytes())
-            .map_err(|_| ImageError::InvalidSource)?;
+            .map_err(|_| crate::ToolkitError::new(crate::ErrorDomain::Render, crate::ErrorKind::InvalidArgument, "image: invalid source"))?;
         doc.render(side, side, None)
             .map(|image| Some(Arc::new(image)))
-            .map_err(|_| ImageError::InvalidSource)
+            .map_err(|_| crate::ToolkitError::new(crate::ErrorDomain::Render, crate::ErrorKind::InvalidArgument, "image: invalid source"))
     }
 }

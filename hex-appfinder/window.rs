@@ -63,7 +63,7 @@ impl Geometry {
     }
     pub(crate) fn prepare(&self, w: &Window, d: &GdkNativeDisplay) -> Result<()> {
         let (width, height) = self.size(d)?;
-        w.set_default_size(width, height)?;
+        w.set_default_size(width, height);
         if self.center {
             w.set_position(WindowPosition::Center)?;
         }
@@ -411,7 +411,7 @@ impl View {
             )?;
             image.set_pixel_size(l.size)?;
             let text = Label::new(&caption);
-            text.set_xalign(0.)?;
+            text.set_xalign(0.);
             text.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
             add(&line, OwnedWidget::new(image), false)?;
             add(&line, OwnedWidget::new(text), true)?;

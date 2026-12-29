@@ -27,7 +27,7 @@ pub(crate) fn font(
         .set_name(Some(title));
     button.set_title(Some(title))?;
     button.set_use_font(true)?;
-    button.size_label().widget().set_margin_start(6)?;
+    button.size_label().widget().set_margin_start(6);
     // HexTk creates this dialog lazily in an independent window environment.
     // The first click must also attach the session display to that environment.
     let services = runtime.window_environment().native_services();
@@ -39,7 +39,7 @@ pub(crate) fn font(
             if window.environment().native_services().is_none() {
                 window.widget().hide()?;
                 window.environment().set_native_services(services.clone());
-                window.set_default_size(620, 520)?;
+                window.set_default_size(620, 520);
                 window.set_destroy_with_parent(true);
                 window.widget().show()?;
             }
@@ -339,7 +339,13 @@ mod tests {
         edit.set_rgba(GdkRgba::new(1.0, 0.5, 0.0, 1.0))?;
         edit.dialog().response(ResponseId::CANCEL)?;
         assert_eq!(panel.get_text()?, "#0077CC");
-        rgb.accept_color(GdkRgba::new(1.0, 0.5, 0.0, 1.0))?;
+        let accept = |btn: &ColorButton, rgba: GdkRgba| -> Result<()> {
+            let edit = btn.open_editor()?;
+            edit.set_rgba(rgba)?;
+            edit.dialog().response(ResponseId::OK)?;
+            Ok(())
+        };
+        accept(&rgb, GdkRgba::new(1.0, 0.5, 0.0, 1.0))?;
         assert_eq!(panel.get_text()?, "#FF8000");
         panel.set_text("#00FF00")?;
         assert_eq!(rgb.get_rgba().green, 1.0);
@@ -348,11 +354,11 @@ mod tests {
         rgba.widget().show()?;
         assert_eq!(rgba.get_rgba().alpha, 0.7);
         let chosen = GdkRgba::new(0.125, 0.25, 0.5, 0.875);
-        rgba.accept_color(chosen)?;
+        accept(&rgba, chosen)?;
         let saved = text.get_text()?;
         assert_eq!(swatch(&saved, true), Some(chosen));
         text.widget().set_sensitive(false)?;
-        rgba.accept_color(GdkRgba::new(0.0, 0.0, 0.0, 1.0))?;
+        accept(&rgba, GdkRgba::new(0.0, 0.0, 0.0, 1.0))?;
         assert_eq!(text.get_text()?, saved);
         assert!(swatch("[1,2,3,4]", true).is_none());
         assert!(swatch("#nothex", false).is_none());

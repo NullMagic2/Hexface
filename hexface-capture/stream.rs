@@ -645,8 +645,9 @@ pub struct Stream {
 }
 
 impl Stream {
-    /// Publishes an output at up to rate frames per second and waits for its node to exist.
-    pub fn open(output: &str, pointer: bool, rate: u32) -> Result<Self> {
+    /// Publishes an output at up to rate frames per second and waits for its node to exist. A
+    /// lasting stream stays after an error, so that a recorder can complete its file.
+    pub fn open(output: &str, pointer: bool, rate: u32, lasting: bool) -> Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let error = Arc::new(Mutex::new(None));
         let (ready, opened) = mpsc::channel();
@@ -656,9 +657,13 @@ impl Stream {
             std::thread::Builder::new()
                 .name("hexface-capture".into())
                 .spawn(move || {
-                    if let Err(problem) = publish(&output, pointer, rate.max(1), &stop, &ready) {
+                    let opened = publish(&output, pointer, rate.max(1), &stop, &ready);
+                    if let Err((problem, link)) = opened {
                         let _ = ready.send(Err(problem.clone()));
                         *error.lock().unwrap() = Some(problem);
+                        while lasting && link.is_some() && !stop.load(Ordering::Relaxed) {
+                            std::thread::sleep(IDLE);
+                        }
                     }
                 })
                 .map_err(|e| e.to_string())?
@@ -694,18 +699,35 @@ impl Drop for Stream {
 
 type Opened = Result<(u32, [u32; 2])>;
 
+/// Sends pictures until it is stopped. After an error it returns the stream that was open.
 fn publish(
     output: &str,
     pointer: bool,
     rate: u32,
     stop: &AtomicBool,
     ready: &mpsc::Sender<Opened>,
+) -> std::result::Result<(), (String, Option<Link>)> {
+    let open = || {
+        let mut screen = Screen::connect()?;
+        let layout = screen.layout(output)?;
+        debug_assert!(layout.stride as usize >= layout.width as usize * BYTES_PER_PIXEL);
+        let link = Link::open("hexface-screen", layout, rate)?;
+        let node = link.node()?;
+        Result::Ok((screen, layout, link, node))
+    };
+    let (mut screen, layout, link, node) = open().map_err(|problem| (problem, None))?;
+    let _ = ready.send(Ok((node, [layout.width, layout.height])));
+    let sent = send(&mut screen, layout, &link, (output, pointer, rate), stop);
+    sent.map_err(|problem| (problem, Some(link)))
+}
+
+fn send(
+    screen: &mut Screen,
+    mut layout: Layout,
+    link: &Link,
+    (output, pointer, rate): (&str, bool, u32),
+    stop: &AtomicBool,
 ) -> Result<()> {
-    let mut screen = Screen::connect()?;
-    let mut layout = screen.layout(output)?;
-    debug_assert!(layout.stride as usize >= layout.width as usize * BYTES_PER_PIXEL);
-    let link = Link::open("hexface-screen", layout, rate)?;
-    let _ = ready.send(Ok((link.node()?, [layout.width, layout.height])));
     let interval = Duration::from_secs(1) / rate;
     let mut due = Instant::now();
     let mut held: Option<(*mut PwBuffer, Arc<File>)> = None;

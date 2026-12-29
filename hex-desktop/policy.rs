@@ -220,19 +220,10 @@ impl Policy {
     }
 }
 pub fn file_uri(path: &Path) -> Result<String> {
-    use std::os::unix::ffi::OsStrExt;
     if !path.is_absolute() {
         return Err("File URI needs an absolute path".into());
     }
-    let mut out = String::from("file://");
-    for &byte in path.as_os_str().as_bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
-            out.push(byte as char);
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    Ok(out)
+    Ok(hexface_core::utils::files::file_uri(path))
 }
 pub fn desktop_directory() -> PathBuf {
     hexface_core::utils::user_dirs::current("DESKTOP").unwrap_or_else(|| PathBuf::from("/Desktop"))

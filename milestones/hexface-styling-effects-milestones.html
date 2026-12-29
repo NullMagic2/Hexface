@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Styling &amp; effects · Hexface roadmap</title>
+<style>
+:root{--paper:#f8f8fc;--card:#fff;--ink:#1b2039;--text:#444a62;--muted:#60657c;--edge:#e1e1ec;--accent:#99295e;--soft:#fae9f1;--hover:#f1f0f8;--inset:#f6f5fb;--link:#544695;--shadow:0 3px 8px #25204404;--rule:#dfdce9;--tone:#f6e9f4;--title:#231c39;--top:#ffffffed;--focus:#8854cb;color-scheme:light}
+[data-dark]{--paper:#151421;--card:#201f31;--ink:#fbf7ff;--text:#dfdbeb;--muted:#bcb8d0;--edge:#39374d;--accent:#ffa9ce;--soft:#4b2941;--hover:#302e46;--inset:#29273c;--link:#c9baff;--shadow:none;--rule:#474359;--tone:#352543;--title:#fff3ff;--top:#201f31f5;--focus:#f8a6ca;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 "Ubuntu Sans",Ubuntu,"Segoe UI",system-ui,sans-serif}svg{vertical-align:middle}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;line-height:1.25}button:hover,summary:hover{background:var(--hover)}a{color:var(--link);text-underline-offset:3px}button,a,input,summary{outline-offset:3px} :focus-visible{outline:3px solid var(--focus)}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.22} .wrap{width:min(1180px,92%);margin-inline:auto}
+header{border-bottom:1px solid var(--edge);background:var(--card)}.bar,.row,.actions,.stats,.line,.brand{display:flex;align-items:center}.bar,.row{justify-content:space-between}.bar{height:72px}.brand{font-weight:700;gap:10px;font-size:21px;letter-spacing:-.55px}.brand small{font-weight:450;color:var(--muted);letter-spacing:0;margin-left:3px;font-size:15px}.brand small:before{content:"/";margin-right:14px;color:var(--muted);opacity:.6}.actions{gap:12px}.btn{background:var(--card);border:1px solid var(--edge);border-radius:12px;height:39px;padding:0 14px;font-size:14px;font-weight:550;box-shadow:var(--shadow)}#theme{width:39px;padding:0;border-radius:50%}
+.hero{position:relative;isolation:isolate;margin:26px auto 32px;padding:32px 36px;border-radius:23px;background:linear-gradient(110deg,var(--tone),#f8dbe7);overflow:hidden;color:var(--title);box-shadow:inset 0 0 0 1px #8b629119}.hero>svg{position:absolute;right:0;bottom:0;height:100%;width:auto;z-index:-1}.kicker{color:var(--accent);font-size:11.5px;font-weight:750;text-transform:uppercase;letter-spacing:1.7px}h1{font-size:clamp(36px,4.4vw,55px);letter-spacing:-2px;font-weight:700;margin:6px 0 16px}.stats{gap:21px;font-size:14px;font-weight:550;flex-wrap:wrap}.stats span{display:flex;align-items:center;gap:7px}.stats svg{color:var(--accent)}[data-dark] .hero{background:linear-gradient(110deg,var(--tone) 34%,#7f4e81)}
+.layout{display:grid;grid-template-columns:252px minmax(0,1fr);gap:42px;align-items:start}aside{position:sticky;top:24px}aside h2{font-size:12px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;padding:5px 12px 13px}nav{display:grid;gap:4px}.phase{justify-content:flex-start;text-align:left;width:100%;padding:13px 12px;gap:12px;border-radius:13px;color:var(--text);font-size:14.5px;font-weight:500}.phase span{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.phase svg{flex:none;color:var(--muted)}.phase[aria-pressed=true]{background:var(--soft);font-weight:650;color:var(--accent)}.phase[aria-pressed=true] :is(svg,span){color:inherit}.asidefoot{border-top:1px solid var(--edge);padding:18px 8px;margin:18px 4px;color:var(--muted);font-size:13.5px}.asidefoot b{color:var(--ink);font-weight:650}.asidefoot p{margin:6px 0 14px}.asidefoot button,.plain{color:var(--accent);font-size:14px;font-weight:600;padding:8px;border-radius:8px}.asidefoot button{padding:6px 0}
+.toolbar{gap:12px;flex-wrap:wrap}.search{display:flex;align-items:center;gap:10px;min-width:0;flex:1;max-width:500px;color:var(--muted);border-radius:13px;padding:0 13px;background:var(--card);border:1px solid var(--edge);height:45px;box-shadow:var(--shadow)}.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}.search input{min-width:0;flex:1;height:100%;background:none;border:none;outline:none;color:var(--ink);font-size:14.5px}.search input::placeholder{color:var(--muted)}kbd{border:1px solid var(--edge);border-radius:6px;padding:2px 7px;background:var(--paper);font:13px system-ui}.count{font-size:13px;color:var(--muted);margin-left:auto}.plain{gap:6px}section{margin:30px 0 42px}.sectionhead{display:flex;align-items:center;gap:12px;margin-bottom:7px}h2{font-size:24px;font-weight:680;letter-spacing:-.65px}.num{font-size:14px;font-weight:700;color:var(--accent);border-right:1px solid var(--rule);line-height:20px;padding-right:12px}.goal{font-size:14.5px;color:var(--muted);margin-bottom:17px}.list{background:var(--card);box-shadow:var(--shadow);border-radius:18px;border:1px solid var(--edge);overflow:clip}
+details{scroll-margin:24px}details+details{border-top:1px solid var(--edge)}summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:54px minmax(0,1fr) 20px;gap:14px;align-items:start;padding:19px 22px}summary::-webkit-details-marker{display:none}summary:focus-visible{outline-offset:-4px}.id{font-size:12px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:7px;letter-spacing:.4px;text-align:center;line-height:25px}.chev{color:var(--muted);margin-top:3px}details[open] .chev{transform:rotate(180deg);color:var(--accent)}.itemTitle{font-weight:650;display:block;letter-spacing:-.2px;line-height:1.45;font-size:17px}.work{font-size:14.5px;display:block;margin-top:4px;color:var(--text)}.body{padding:0 22px 20px 90px}.body>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:var(--inset);padding:17px 19px;border-radius:12px}.body p{font-size:14px;color:var(--text);line-height:1.55}.body h3{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:14px;font-weight:660}.body h3 svg{color:var(--accent)}.files{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:12px;align-items:center;font-size:12px;color:var(--muted)}.files a{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;text-decoration:none}.files a:hover{text-decoration:underline}.files span{display:flex;gap:5px;align-items:center}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px;text-align:left}th,td{border-bottom:1px solid var(--edge);padding:7px 6px}td{color:var(--text)}.empty{text-align:center;padding:48px 10px}.empty p{margin:10px 0;color:var(--muted)}footer{border-top:1px solid var(--edge);padding:20px 0 36px;font-size:13px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:1080px){.layout{gap:24px;grid-template-columns:226px minmax(0,1fr)}.hero>svg{right:-5%}.body{padding-left:22px}.body>div:first-child{gap:16px}.phase{font-size:14px;gap:9px}.hero{padding:26px}.search{max-width:none}.count{display:none}}
+@media(max-width:860px){.layout{display:block}aside{position:static}aside h2,.asidefoot p,.asidefoot b{display:none}nav{display:flex;flex-wrap:wrap;gap:7px}.phase{width:auto;background:var(--card);font-size:13px;padding:9px 11px;border:1px solid var(--edge);border-radius:20px}.phase span,.phase svg{display:none}.asidefoot{margin:0;border:0;padding:0}.asidefoot button{margin:10px 0;font-size:13px}.hero{margin:16px auto 20px;padding:22px}.hero>svg{right:-11%}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tone) 0%,transparent 78%);z-index:-1}.stats{font-size:13px;gap:13px}section{margin-top:20px}}
+@media(max-width:600px){.bar{height:60px}.brand small,.btn span,kbd{display:none}.btn{width:39px;padding:0;border-radius:50%}.hero{padding:20px 17px 74px}.hero>svg{height:100px;right:0}.hero:after{display:none}.hero{background:var(--tone)!important}.hero>svg{mask-image:linear-gradient(transparent,#000 40%)}.stats{font-size:12px;gap:14px}.kicker{font-size:10px}h1{margin:6px 0 10px;letter-spacing:-1.2px;font-size:34px}.phase{font-size:12.5px;padding:8px 10px}.body>div:first-child{grid-template-columns:1fr}.toolbar{gap:6px}.search{padding:0 8px;gap:5px}.search input{font-size:13px}.plain{font-size:13px;padding:6px}.plain svg{display:none}summary{grid-template-columns:45px 1fr 17px;gap:9px;padding:15px 13px}.work{grid-column:1/-1;font-size:14px;margin:0}.desc{display:contents}.chev{grid-row:1;grid-column:3}.body{padding:0 13px 16px}.itemTitle{font-size:16px}.id{font-size:11px}h2{font-size:21px}.goal{font-size:14px}.sectionhead{gap:9px}.num{padding-right:9px}}
+@media(max-height:650px){aside{position:static}}
+@media print{:root[data-dark]{--card:white;--ink:#151426;--text:#333;--muted:#444;--inset:white;--soft:#fff;--edge:#ccc;color-scheme:light}@page{margin:15mm}body{background:white!important;color:#141129!important}*{box-shadow:none!important}header,aside,.toolbar,.hero>svg,.chev,.empty,footer{display:none!important}.layout,.wrap{display:block;width:100%}.hero{padding:0;margin:0 0 20px;background:none!important;color:#1b2039}h1{font-size:29px}.stats{font-size:12px}.sectionhead,.goal{break-after:avoid}.list{overflow:visible;border:none}.body{padding:0 0 12px}.body>div:first-child{padding:0;gap:16px}.body p,.work,.goal{font-size:12px;color:#222}.body h3{font-size:12px}.files,.files a{font-size:10px;margin-top:2px}.itemTitle{font-size:15px}summary{padding:12px 0;grid-template-columns:47px 1fr}details{break-inside:avoid}.list,details{background:white}section{margin-bottom:12px}section+section{break-before:page}.stats,h2,.body h3,.itemTitle{color:#171429}a,.num,.kicker,.id{color:#912552!important}}
+</style>
+<noscript><style>.actions,.toolbar,nav,#download,aside h2{display:none}.layout{display:block}aside{position:static}.asidefoot{margin:0}</style></noscript>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><svg width="33" height="37" viewBox="0 0 32 36" aria-hidden="true"><defs><linearGradient id="mark" x2="0.7" y2="1"><stop stop-color="#ffc486"/><stop offset=".47" stop-color="#fb5573"/><stop offset=".53" stop-color="#b71868"/><stop offset="1" stop-color="#452497"/></linearGradient></defs><path d="M16 0 31.6 9v18L16 36 .4 27V9Z" fill="url(#mark)"/><path d="M.4 9 16 0 .4 27Z" fill="#ffbd81"/><path d="M7.4 18.6 16 12.5 24.6 18.6V24L16 18l-8.6 6Z" fill="white"/></svg>Hexface<small>Roadmap</small></div>
+<div class="actions"><button class="btn" id="theme" aria-label="Use dark report theme"></button><button class="btn" id="print" aria-label="Print all milestones" title="Print all milestones or save as PDF"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg><span>Print report</span></button></div></div></header>
+<main class="wrap">
+<div class="hero">
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="384" height="116" viewBox="0 0 384 116">
+  <title>Ocaso</title>
+  <desc>Right-aligned sunset for the Hexface panel. The left edge is transparent. Clock labels are drawn separately.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#e1bbef" stop-opacity="0"/>
+      <stop offset=".16" stop-color="#e1bbef" stop-opacity=".03"/>
+      <stop offset=".38" stop-color="#ed9ed3" stop-opacity=".23"/>
+      <stop offset=".57" stop-color="#c47dc8" stop-opacity=".78"/>
+      <stop offset=".72" stop-color="#8a499f"/>
+      <stop offset="1" stop-color="#47206e"/>
+    </linearGradient>
+    <radialGradient id="last-light" cx=".453" cy=".75" r=".39" gradientTransform="translate(0 -1.125) scale(1 2.5)">
+      <stop stop-color="#ffcc85"/>
+      <stop offset=".28" stop-color="#ff9c9f" stop-opacity=".94"/>
+      <stop offset=".55" stop-color="#f984ac" stop-opacity=".45"/>
+      <stop offset=".82" stop-color="#f78fb4" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#f690b7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffe3ac"/>
+      <stop offset="1" stop-color="#ffb87a"/>
+    </linearGradient>
+    <linearGradient id="rose" x1=".42" y1="1" x2=".86" y2=".22">
+      <stop stop-color="#cb54a0"/>
+      <stop offset=".48" stop-color="#f56d95"/>
+      <stop offset="1" stop-color="#b5428d"/>
+    </linearGradient>
+    <linearGradient id="plum" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#76297f"/>
+      <stop offset="1" stop-color="#a14796"/>
+    </linearGradient>
+    <linearGradient id="lilac" x1="0" x2=".88" y1=".5" y2=".5">
+      <stop stop-color="#c890df" stop-opacity="0"/>
+      <stop offset=".14" stop-color="#b77ace"/>
+      <stop offset=".58" stop-color="#9148a0"/>
+      <stop offset="1" stop-color="#622477"/>
+    </linearGradient>
+    <linearGradient id="indigo" gradientUnits="userSpaceOnUse" x1="181" y1="-12" x2="219" y2="146">
+      <stop stop-color="#773995"/>
+      <stop offset=".52" stop-color="#49216d"/>
+      <stop offset="1" stop-color="#2c154c"/>
+    </linearGradient>
+  </defs>
+  <path id="dusk" fill="url(#sky)" d="M0 0H384V116H0Z"/>
+  <path id="horizon" opacity=".84" fill="url(#last-light)" d="M0 0H384V116H0Z"/>
+  <circle id="sun" fill="url(#sunset)" cx="169" cy="76" r="16.5" stroke="#fff1cb" stroke-width=".45"/>
+  <path id="far-ridge" fill="url(#rose)" d="M89 96C122 83 134 73 159 78S214 61 239 55C257 50 266 54 290 52V116H89Z"/>
+  <path id="distant-ridge" fill="url(#plum)" d="M138 99C158 100 159 89 180 89C205 89 205 73 229 74L264 74V116H138Z"/>
+  <path id="near-ridge" fill="url(#lilac)" d="M0 116C40 114 68 105 92 97C118 87 149 98 171 96C191 94 191 85 217 89L244 88V116Z"/>
+  <path id="headland" fill="url(#indigo)" d="M77 116C127 100 144 97 177 101C204 105 221 88 245 64C275 34 292 18 341 8Q363 2 384 0V116Z"/>
+</svg>
+
+<div class="kicker">Implementation roadmap</div>
+<h1>Styling &amp; effects</h1>
+<div class="stats"><span id="number"><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3c6-4 8 4 15 0v11c-7 4-9-4-15 0"/></svg>40 milestones</span><span id="phases"><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>6 phases</span><span id="status"><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Proposed</span></div>
+</div>
+<div class="layout"><aside><h2>Phases</h2><nav aria-label="Filter by phase"><button class="phase" aria-pressed="true"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>All milestones<span>40</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM12 17v4m-4 0h8"/></svg>Rendering controls<span>5</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12 21 5a2 2 0 0 0-3-3l-8 8 4 4 1-3M10 10q-5 0-5 5 0 4-3 5 10 3 12-6Z"/></svg>Shared styling<span>6</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3q1 9 8 10-7 1-8 9-1-8-8-9 7-1 8-10ZM19 2v6m-3-3h6"/></svg>Visual effects<span>11</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5 21 12 10 19ZM2 8h4m-5 4h5m-4 4h4"/></svg>Motion<span>7</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M6 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Appearance settings<span>6</span></button><button class="phase" aria-pressed="false"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19a10 10 0 1 1 16 0ZM12 15l5-6M5 12h1m2-5 1 1m3-3v1"/></svg>Performance and validation<span>5</span></button></nav>
+<div class="asidefoot"><b>Scope</b><p>Hexface owns Classic Light and Classic Dark. Each has an acceleration switch. Changing it keeps your visual settings. HexTk stays a separate, prebuilt dependency.</p><button id="download"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download inventory</button></div></aside>
+<div><div class="row toolbar">
+<label class="search"><svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="query" aria-label="Search milestones and source files" placeholder="Search milestones or source files"><kbd>/</kbd></label>
+<span class="count" aria-live="polite"></span><button class="plain" id="expand"></button></div>
+<div id="results">
+<section><div class="sectionhead"><span class="num">01</span><h2>Rendering controls</h2></div><p class="goal">Give both themes the same acceleration switch. Show what actually draws each window.</p><div class="list"><details id="FX01" open><summary><span class="id">FX01</span><span class="desc"><span class="itemTitle">One acceleration switch</span><span class="work">Add Hardware acceleration to Appearance. On requests a hardware GPU. Off selects CPU rendering. Keep backend names in diagnostics.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>HexTk already offers Auto, Vulkan, OpenGL and CPU preferences. Connect the Hexface preference to that API and retain display safety checks.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Change the switch in each theme. A newly opened window follows the request and keeps its colors, effect values and scale.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a><a href="../apps/hexface/src/lib.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/lib.rs">lib.rs</a><a href="../apps/xfce_session/appearance_settings.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/appearance_settings.rs">appearance_settings.rs</a></div></div></details>
+<details id="FX02"><summary><span class="id">FX02</span><span class="desc"><span class="itemTitle">Live CPU and GPU switching</span><span class="work">Publish changes to running Hexface processes and re-evaluate window overrides when the preference changes.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>HexTk can repaint open windows after a process-wide change. Large sheets, Keyway and Snappy have their own renderer decisions.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Switch off, on and off again with a menu and an edited text field open. Verify the backend, text, focus and geometry. Report any surface that cannot switch live.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a><a href="../../../src/window.rs" target="_blank" rel="noopener" title="HexTk / src/window.rs">HexTk/window.rs</a><a href="../apps/xfce_session/shell.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/shell.rs">shell.rs</a><a href="../apps/xfce_session/keyway.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/keyway.rs">keyway.rs</a><a href="../hexface-snappy/studio.rs" target="_blank" rel="noopener" title="Hexface / hexface-snappy/studio.rs">studio.rs</a></div></div></details>
+<details id="FX03"><summary><span class="id">FX03</span><span class="desc"><span class="itemTitle">Hardware detection and fallback</span><span class="work">Check actual hardware support on the active display. Fall back to CPU after a failed probe or device loss and retain the user’s request.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use HexTk’s device probes, hardware flag and backend fallback. Keep the existing EGL guard and large-image safeguards.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Test a real GPU, a software driver and an unavailable device. All three draw usable windows. Software drivers never appear as hardware acceleration.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a><a href="../apps/hexface/src/lib.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/lib.rs">lib.rs</a><a href="../apps/xfce_session/shell.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/shell.rs">shell.rs</a></div></div></details>
+<details id="FX04"><summary><span class="id">FX04</span><span class="desc"><span class="itemTitle">Renderer diagnostics</span><span class="work">Show requested mode, active backend, device and fallback reason. Report widget drawing, presentation and desktop composition separately.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The shell reads presentation_device and Start exposes GPU status. The compositor records its presentation plan and final color pass.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Compare diagnostics with a captured frame on CPU and GPU. Label unsupported measurements as unknown. A GPU color pass alone cannot certify GPU widget drawing.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/shell.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/shell.rs">shell.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a><a href="../apps/hexface/src/compositor/color.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor/color.rs">color.rs</a></div></div></details>
+<details id="FX05"><summary><span class="id">FX05</span><span class="desc"><span class="itemTitle">Visual parity across renderers</span><span class="work">Compare the same scene on CPU, Vulkan and OpenGL wherever available. Define acceptable edge and color tolerances before testing.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse the private Start menu checks and scale fixtures. Capture fixed animation positions and identical wallpaper crops.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Compare text, icon edges, alpha, clipping, color and missing pixels at 100% and 150%. Attach paired captures and record unavailable backends separately.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../tools/check_hexface_start_menu.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_start_menu.py">check_hexface_start_menu.py</a><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a><a href="../../../src/gdk_window.rs" target="_blank" rel="noopener" title="HexTk / src/gdk_window.rs">HexTk/gdk_window.rs</a></div></div></details>
+</div></section><section><div class="sectionhead"><span class="num">02</span><h2>Shared styling</h2></div><p class="goal">Hexface owns both themes. HexTk supplies the styling and rendering primitives.</p><div class="list"><details id="FX06"><summary><span class="id">FX06</span><span class="desc"><span class="itemTitle">Shared style values</span><span class="work">Give Hexface one set of named values for surfaces, text, borders, spacing, type and focus. Map them to CSS and custom drawing.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Window Kit already combines style providers. Verano already supplies colors to more than one surface.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Change one surface value and one text value. Inspect the same change in a native dialog, the calendar and a custom panel without editing each component.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/window_kit.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/window_kit.rs">window_kit.rs</a><a href="../apps/hexface/src/panel_navigation/verano.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/panel_navigation/verano.rs">verano.rs</a><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a><a href="../../../src/style_context.rs" target="_blank" rel="noopener" title="HexTk / src/style_context.rs">HexTk/style_context.rs</a></div></div></details>
+<details id="FX07"><summary><span class="id">FX07</span><span class="desc"><span class="itemTitle">Accent color</span><span class="work">Resolve one accent for selection, focus, sliders and hover. Keep warnings and destructive actions recognizable.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Start stores an accent and the session sheet maps it to CSS classes. Reuse their color choices as inputs.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Change the accent once. Verify the Start selector, session hover, calendar selection and transfer bar update with readable labels in both themes.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a><a href="../apps/xfce_session/start_session.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_session.rs">start_session.rs</a><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a><a href="../hexface-thunar/ui/native.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/native.rs">native.rs</a></div></div></details>
+<details id="FX08"><summary><span class="id">FX08</span><span class="desc"><span class="itemTitle">Classic Light and Classic Dark</span><span class="work">Define both palettes in Hexface and feed the selected one to HexTk. Keep wallpaper, icon and accent choices separate.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse Verano’s palette mapping and the appearance policy. Replace startup-only palette reads where a live lookup is needed.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Open a shell popup and a dialog in each theme. Verify backgrounds, disabled labels, selection, focus and icons. The theme picker offers exactly two choices.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/panel_navigation/verano.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/panel_navigation/verano.rs">verano.rs</a><a href="../apps/hexface/src/appearance_policy.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/appearance_policy.rs">appearance_policy.rs</a><a href="../apps/xfce_session/window_kit.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/window_kit.rs">window_kit.rs</a></div></div></details>
+<details id="FX09"><summary><span class="id">FX09</span><span class="desc"><span class="itemTitle">Shape and spacing</span><span class="work">Expose corner radius, border width and density consistently. Scale logical sizes once and preserve accessible hit areas.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use Window Kit rows, native CSS metrics and the glass outline helpers as the starting point.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Compare compact and regular layouts at fractional scale. Check long labels, unclipped focus rings and hit targets at minimum and maximum radius.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/window_kit.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/window_kit.rs">window_kit.rs</a><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../../../src/style_context.rs" target="_blank" rel="noopener" title="HexTk / src/style_context.rs">HexTk/style_context.rs</a></div></div></details>
+<details id="FX10"><summary><span class="id">FX10</span><span class="desc"><span class="itemTitle">Live style updates</span><span class="work">Publish one settings change and refresh open windows, custom paint caches and new processes without periodic file reads.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>HexTk screen providers invalidate styles on change. Hexface already publishes typed settings and consumes Xfconf changes.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Switch Light → Dark → Light. Open menus follow the change without losing keyboard focus. A new process opens in the same theme and idle reads stop.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/style_context.rs" target="_blank" rel="noopener" title="HexTk / src/style_context.rs">HexTk/style_context.rs</a><a href="../apps/hexface/src/appearance_policy.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/appearance_policy.rs">appearance_policy.rs</a><a href="../src/xfconf.rs" target="_blank" rel="noopener" title="Hexface / src/xfconf.rs">xfconf.rs</a></div></div></details>
+<details id="FX11"><summary><span class="id">FX11</span><span class="desc"><span class="itemTitle">Custom drawing integration</span><span class="work">Pass the resolved style into painted panels, popups, session tiles and transfer bars. Replace fixed colors where they represent a theme role.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Keep the existing surface, pill and progress painters. Use their current state and scale handling.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Compare custom controls beside native ones in both themes. Changing the accent or disabling decoration leaves no old colors in cached artwork.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/hexface/src/panel_navigation/verano.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/panel_navigation/verano.rs">verano.rs</a><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a><a href="../hexface-thunar/ui/native.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/native.rs">native.rs</a></div></div></details>
+</div></section><section><div class="sectionhead"><span class="num">03</span><h2>Visual effects</h2></div><p class="goal">Give each effect its own switch. Off skips the work and preserves the last chosen strength.</p><div class="list"><details id="FX12"><summary><span class="id">FX12</span><span class="desc"><span class="itemTitle">Transparency</span><span class="work">Add an independent opacity control for panels and sheets. Use an opaque fill when transparency is off.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Start already stores opacity and passes it to the glass surface. Keep window opacity separate from the text layer.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Set a partial opacity, disable it and restore it. Text stays opaque, the old value returns and an opaque surface skips backdrop sampling.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a></div></div></details>
+<details id="FX13"><summary><span class="id">FX13</span><span class="desc"><span class="itemTitle">Background blur</span><span class="work">Expose blur radius and quality. Keep transparency usable at zero blur and distinguish sampled wallpaper from live window blur.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The shared glass surface uses a blur setting, a zero-blur branch and a wallpaper sampler.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Compare a sharp translucent sheet and a blurred one over a patterned image. With blur off, trace zero blur passes and verify opacity is unchanged.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a></div></div></details>
+<details id="FX14"><summary><span class="id">FX14</span><span class="desc"><span class="itemTitle">Frosted glass</span><span class="work">Separate tint and frost intensity from blur, opacity and moving reflections. Provide a flat fill when frost is off.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse surface color mixing and the shared popup sheet already used by Start and the calendar.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Toggle frost with opacity and blur held constant. Verify the tint disappears, the background stays equally sharp and the text remains readable.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../apps/xfce_session/calendar.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/calendar.rs">calendar.rs</a></div></div></details>
+<details id="FX15"><summary><span class="id">FX15</span><span class="desc"><span class="itemTitle">Glass reflections</span><span class="work">Let users disable reflections or tune their brightness and strength independently of motion.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The active pill already calculates gloss, moving light and edge reflection. Parameterize those terms and their cache keys.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Turn off reflections during a hover. The selected shape and accent remain, the glint disappears and no reflection frames continue.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a></div></div></details>
+<details id="FX16"><summary><span class="id">FX16</span><span class="desc"><span class="itemTitle">Shadows</span><span class="work">Connect frame, panel and popup shadows to one switch with radius, offset and strength. Respect each compositor’s capabilities.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The compositor reads shadow flags, opacity and geometry. Reuse existing shadow ownership to avoid double shadows.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Inspect overlapping windows and menus while moving them. Off removes the shadow pass. On produces one clean shadow without dark trails.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a><a href="../apps/xfce_session/window_kit.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/window_kit.rs">window_kit.rs</a></div></div></details>
+<details id="FX17"><summary><span class="id">FX17</span><span class="desc"><span class="itemTitle">Gradients</span><span class="work">Offer a solid alternative plus gradient strength and direction. Leave image content and wallpaper untouched.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use Verano’s panel stops and the native transfer bar’s layered CSS gradient.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Switch to solid fills on the panel, transfer bar and selector. Verify progress and selection stay visible with no decorative gradient calculations.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/panel_navigation/verano.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/panel_navigation/verano.rs">verano.rs</a><a href="../hexface-thunar/ui/native.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/native.rs">native.rs</a><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a></div></div></details>
+<details id="FX18"><summary><span class="id">FX18</span><span class="desc"><span class="itemTitle">Rounded corners</span><span class="work">Allow square corners or a custom radius. Keep masks, outlines and input regions aligned at device scale.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse the existing signed edge calculations, popup outline, corner cuts and CSS radii.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Place a popup over a contrasting window at 100%, 125% and 200%. Inspect all corners for white seams, unwanted wallpaper and stray click targets.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a></div></div></details>
+<details id="FX19"><summary><span class="id">FX19</span><span class="desc"><span class="itemTitle">Border highlights</span><span class="work">Make decorative rims optional and tune their thickness and brightness. Preserve functional focus outlines.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use the glass card rim, pill edge coverage and native focus rules as separate inputs.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Disable highlights, navigate with Tab and inspect the calendar and session buttons. Decorative rims vanish while keyboard focus remains visible.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a></div></div></details>
+<details id="FX20"><summary><span class="id">FX20</span><span class="desc"><span class="itemTitle">Glow</span><span class="work">Control glow intensity and spread independently of gloss and selection color.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The Start pill already computes a colored light pool. Apply the setting at that calculation and include it in cached variants.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Disable glow with reflections on, then reverse the combination. Each effect changes independently and the selected label stays legible.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a></div></div></details>
+<details id="FX21"><summary><span class="id">FX21</span><span class="desc"><span class="itemTitle">Hover treatment</span><span class="work">Allow optional hover shading with an accent-based color and strength. Keep hover feedback separate from animation.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The session sheet and calendar already have hover and focus styling. Start tracks pointer position.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>With animation off, hover changes instantly. With hover styling off, keyboard focus and pressed states still work and disabled controls remain inactive.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a><a href="../apps/xfce_session/start_session.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_session.rs">start_session.rs</a><a href="../apps/xfce_session/start_input.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_input.rs">start_input.rs</a></div></div></details>
+<details id="FX22"><summary><span class="id">FX22</span><span class="desc"><span class="itemTitle">Inactive windows</span><span class="work">Expose optional dimming and saturation adjustments for inactive windows without altering application data or color profiles.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>The compositor reads inactive opacity. Extend its focus policy and check whether the display backend can adjust saturation.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Alternate focus between two windows and a transient dialog. The foreground returns to its original colors. Hide or explain any unsupported adjustment.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a><a href="../apps/hexface/src/compositor/color.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor/color.rs">color.rs</a><a href="../hexface-wm/src/manager.rs" target="_blank" rel="noopener" title="Hexface / hexface-wm/src/manager.rs">manager.rs</a></div></div></details>
+</div></section><section><div class="sectionhead"><span class="num">04</span><h2>Motion</h2></div><p class="goal">Use existing frame clocks and transitions. With motion off, the final state appears immediately.</p><div class="list"><details id="FX23"><summary><span class="id">FX23</span><span class="desc"><span class="itemTitle">Animation controls</span><span class="work">Add a master motion switch and speed adjustment that apply to CSS and custom drawing. Respect reduced motion.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse HexTk’s CSS animator and frame clock. Connect the existing desktop animation preference where available.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Disable motion halfway through a transition. The control reaches its target, remains interactive and stops requesting animation frames.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/css_animation.rs" target="_blank" rel="noopener" title="HexTk / src/css_animation.rs">HexTk/css_animation.rs</a><a href="../../../src/frame_pacing.rs" target="_blank" rel="noopener" title="HexTk / src/frame_pacing.rs">HexTk/frame_pacing.rs</a><a href="../apps/hexface/src/gtk_propagation.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/gtk_propagation.rs">gtk_propagation.rs</a></div></div></details>
+<details id="FX24"><summary><span class="id">FX24</span><span class="desc"><span class="itemTitle">Button transitions</span><span class="work">Share timing for hover, press and release. Allow an instant state change without removing visual feedback.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Start and the session sheet already know which controls are active. Use native style transitions for ordinary buttons.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Move quickly between neighboring buttons, press and drag away. Verify smooth reversals, no stuck highlights and a visible keyboard focus ring.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/mod.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/mod.rs">xfce_session/mod.rs</a><a href="../apps/xfce_session/start_session.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_session.rs">start_session.rs</a><a href="../../../src/css_animation.rs" target="_blank" rel="noopener" title="HexTk / src/css_animation.rs">HexTk/css_animation.rs</a></div></div></details>
+<details id="FX25"><summary><span class="id">FX25</span><span class="desc"><span class="itemTitle">Sliding selectors</span><span class="work">Extract the Start slider’s timing and retargeting for reuse. Expose duration and easing, including instant selection.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Keep the existing category input logic, time-based slide and quantized pill cache.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Use rapid wheel input, reverse direction, then navigate by keyboard. Check that content and selection finish together with no extra jump or idle frames.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../apps/xfce_session/start_input.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_input.rs">start_input.rs</a><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../tools/check_hexface_start_menu.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_start_menu.py">check_hexface_start_menu.py</a></div></div></details>
+<details id="FX26"><summary><span class="id">FX26</span><span class="desc"><span class="itemTitle">Window transitions</span><span class="work">Add optional open, close, minimize and restore transitions where supported. Keep focus and window management independent of animation.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Connect existing window lifecycle events to presentation timing. Preserve the current immediate operation when motion is off.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Interrupt minimize with restore, close during an animation and repeat with effects disabled. Verify focus, taskbar entries and the absence of stale frames.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../hexface-wm/src/manager.rs" target="_blank" rel="noopener" title="Hexface / hexface-wm/src/manager.rs">manager.rs</a><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a><a href="../../../src/frame_pacing.rs" target="_blank" rel="noopener" title="HexTk / src/frame_pacing.rs">HexTk/frame_pacing.rs</a></div></div></details>
+<details id="FX27"><summary><span class="id">FX27</span><span class="desc"><span class="itemTitle">Menu and popup transitions</span><span class="work">Offer fade, slide or immediate display with adjustable duration. Cancel unfinished animations safely.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse the shared popup sheet, its placement and grab release logic. Keep calendar and session content intact.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Open and dismiss Start and the calendar rapidly at screen edges. Escape releases input immediately, including during the first frame.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../apps/xfce_session/calendar.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/calendar.rs">calendar.rs</a><a href="../apps/xfce_session/start_session.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_session.rs">start_session.rs</a></div></div></details>
+<details id="FX28"><summary><span class="id">FX28</span><span class="desc"><span class="itemTitle">Progress animations</span><span class="work">Bind the transfer glint to reflection strength and motion settings. Keep progress updates independent of the glint.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Thunar already selects moving or still progress styles from the job state and defines a CSS keyframe.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>A 30-file command stays one job. Pause, conflict, completion or motion off stops the glint. Byte counts still advance on an active job.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../hexface-thunar/ui/transfers.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/transfers.rs">transfers.rs</a><a href="../hexface-thunar/ui/native.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/native.rs">native.rs</a><a href="../../../src/css_animation.rs" target="_blank" rel="noopener" title="HexTk / src/css_animation.rs">HexTk/css_animation.rs</a></div></div></details>
+<details id="FX29"><summary><span class="id">FX29</span><span class="desc"><span class="itemTitle">Snap preview</span><span class="work">Tune preview color, opacity and transition time. Turning the preview off must preserve pointer and keyboard snapping.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use the existing snap geometry, X11 preview and Wayland overlay. Keep the overlay click-through.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Snap by dragging and by shortcut, then cancel at a monitor boundary. Compare placement with preview on and off and check for leftover pixels.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../hexface-wm/src/desktop_snap.rs" target="_blank" rel="noopener" title="Hexface / hexface-wm/src/desktop_snap.rs">desktop_snap.rs</a><a href="../hexface-wm/src/manager.rs" target="_blank" rel="noopener" title="Hexface / hexface-wm/src/manager.rs">manager.rs</a><a href="../hex-desktop/wayland_preview.rs" target="_blank" rel="noopener" title="Hexface / hex-desktop/wayland_preview.rs">wayland_preview.rs</a></div></div></details>
+</div></section><section><div class="sectionhead"><span class="num">05</span><h2>Appearance settings</h2></div><p class="goal">Keep one theme choice and one acceleration switch. Preserve personal adjustments across sessions.</p><div class="list"><details id="FX30"><summary><span class="id">FX30</span><span class="desc"><span class="itemTitle">Appearance controls</span><span class="work">Group Style, Effects, Motion and Rendering in the existing Control Panel. Put each switch next to its adjustable values and a reset action.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Extend the registered Appearance page with its native selectors, Start sliders and existing Apply and Reset behavior.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Reach each setting by keyboard and pointer. Off disables dependent sliders without discarding values. Reset restores the selected theme’s defaults.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/settings_dashboard.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/settings_dashboard.rs">settings_dashboard.rs</a><a href="../apps/xfce_session/appearance_settings.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/appearance_settings.rs">appearance_settings.rs</a><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a></div></div></details>
+<details id="FX31"><summary><span class="id">FX31</span><span class="desc"><span class="itemTitle">Two Hexface themes, four combinations</span><span class="work">Offer Classic Light and Classic Dark. Each works with hardware acceleration on or off. Keep the renderer independent of the theme.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use Hexface palette resolution and the toolkit renderer preference. Store the two choices as separate values.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Exercise the four combinations below. Changing the theme leaves acceleration alone. Changing acceleration preserves the palette and individual effect values.</p></div></div><table><thead><tr><th>Hexface theme</th><th>Acceleration on</th><th>Acceleration off</th></tr></thead><tbody><tr><th>Classic Light</th><td>Prefer hardware GPU</td><td>CPU</td></tr><tr><th>Classic Dark</th><td>Prefer hardware GPU</td><td>CPU</td></tr></tbody></table><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/panel_navigation/verano.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/panel_navigation/verano.rs">verano.rs</a><a href="../apps/hexface/src/appearance_policy.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/appearance_policy.rs">appearance_policy.rs</a><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a></div></div></details>
+<details id="FX32"><summary><span class="id">FX32</span><span class="desc"><span class="itemTitle">Live preview and undo</span><span class="work">Preview changes on real controls. Cancel restores the previous state. Recover automatically if a renderer trial cannot present a frame.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use Appearance’s original settings snapshot, Start’s live background update and HexTk’s runtime preference switch.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Change the theme, blur and renderer together, then cancel. Check that existing windows and a newly opened one match the original settings.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/appearance_settings.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/appearance_settings.rs">appearance_settings.rs</a><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a></div></div></details>
+<details id="FX33"><summary><span class="id">FX33</span><span class="desc"><span class="itemTitle">Component overrides</span><span class="work">Allow selected effects to inherit desktop values or use local values for the panel, popups and dialogs. Global Off always wins.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Reuse local Start preferences and compositor-specific popup and frame settings. Preserve saved values while a master switch is off.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Disable blur for Start only, then disable and re-enable effects globally. The calendar inherits the global value and Start keeps its override.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a><a href="../apps/xfce_session/window_kit.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/window_kit.rs">window_kit.rs</a></div></div></details>
+<details id="FX34"><summary><span class="id">FX34</span><span class="desc"><span class="itemTitle">Import and export adjustments</span><span class="work">Back up effect values and component overrides as validated settings. Import updates adjustments only and never adds another theme or forces a GPU.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Extend the existing versioned preference parser, validation and private file writer. Limit input to known values and ranges.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Round-trip adjustments, then try an invalid file. The current settings survive a failed import, both themes remain available and the local renderer choice stays intact.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/appearance_policy.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/appearance_policy.rs">appearance_policy.rs</a><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a></div></div></details>
+<details id="FX35"><summary><span class="id">FX35</span><span class="desc"><span class="itemTitle">Persistent preferences</span><span class="work">Restore the selected theme, acceleration request and adjustments at login. Migrate existing Start values without losing unrelated preferences.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use current appearance storage, typed settings publication and Start preference loading. Keep the effective fallback separate from the saved choice.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Restart the session and open a new application. Confirm the chosen values and pinned items survive. A temporary GPU failure does not overwrite the request.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/hexface/src/appearance_policy.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/appearance_policy.rs">appearance_policy.rs</a><a href="../src/xfconf.rs" target="_blank" rel="noopener" title="Hexface / src/xfconf.rs">xfconf.rs</a><a href="../apps/xfce_session/start_preferences.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_preferences.rs">start_preferences.rs</a></div></div></details>
+</div></section><section><div class="sectionhead"><span class="num">06</span><h2>Performance and validation</h2></div><p class="goal">Collect evidence on real hardware and in a logged-in session. Record unsupported configurations explicitly.</p><div class="list"><details id="FX36"><summary><span class="id">FX36</span><span class="desc"><span class="itemTitle">Effect caching</span><span class="work">Include theme, scale, backdrop, renderer and effect values in relevant cache keys. Invalidate only affected resources and bound memory use.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Start already caches backgrounds and quantized pill images. Reuse the existing keys and eviction points.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Trace repeated openings, a wallpaper change and multiple scale changes. Warm opens reuse images, changed inputs repaint, disabled passes do no work and memory stabilizes.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_glass.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_glass.rs">start_glass.rs</a><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a></div></div></details>
+<details id="FX37"><summary><span class="id">FX37</span><span class="desc"><span class="itemTitle">Idle rendering</span><span class="work">Stop effect callbacks, timers and unnecessary repaints when stationary, hidden or disabled. Distinguish desktop services from animation work.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use the Start animation flag and frame clock. Inspect the compositor tick and settings refresh separately.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Record 60 seconds idle after settling, with effects on and off. Show zero continuous effect redraws or animation wakeups and report per-process CPU separately.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../apps/xfce_session/start_menu.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/start_menu.rs">start_menu.rs</a><a href="../../../src/frame_pacing.rs" target="_blank" rel="noopener" title="HexTk / src/frame_pacing.rs">HexTk/frame_pacing.rs</a><a href="../apps/hexface/src/compositor.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/compositor.rs">compositor.rs</a></div></div></details>
+<details id="FX38"><summary><span class="id">FX38</span><span class="desc"><span class="itemTitle">High-resolution performance</span><span class="work">Measure startup, first popup, sliding, dragging and resizing at 1080p, 1440p and 4K with each renderer.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Extend the Start resize and scale checks. Include the large-image handling path and a real session alongside the demo.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Publish comparable before and after runs with device, scale, median and 95th percentile frame times, missed frames and memory. Investigate regressions before approval.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../tools/check_hexface_start_menu.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_start_menu.py">check_hexface_start_menu.py</a><a href="../apps/xfce_session/shell.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/shell.rs">shell.rs</a><a href="../tools/run_hexface_demo.py" target="_blank" rel="noopener" title="Hexface / tools/run_hexface_demo.py">run_hexface_demo.py</a><a href="../tools/check_hexface_login.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_login.py">check_hexface_login.py</a></div></div></details>
+<details id="FX39"><summary><span class="id">FX39</span><span class="desc"><span class="itemTitle">Renderer switching stress test</span><span class="work">Repeat live CPU and GPU changes with open dialogs, transparent sheets and active transfers. Exercise unavailable hardware and display-specific safeguards.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Use per-window device information, preference changes and native error reporting to verify the effective path on every switch.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Run 20 on/off cycles per theme. Check for lost windows, blank frames, stale textures, fallback loops and sustained memory growth. Record the actual backend each time.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../../../src/window.rs" target="_blank" rel="noopener" title="HexTk / src/window.rs">HexTk/window.rs</a><a href="../../../src/gpu/mod.rs" target="_blank" rel="noopener" title="HexTk / src/gpu/mod.rs">HexTk/gpu/mod.rs</a><a href="../apps/xfce_session/shell.rs" target="_blank" rel="noopener" title="Hexface / apps/xfce_session/shell.rs">shell.rs</a><a href="../apps/hexface/src/lib.rs" target="_blank" rel="noopener" title="Hexface / apps/hexface/src/lib.rs">lib.rs</a></div></div></details>
+<details id="FX40"><summary><span class="id">FX40</span><span class="desc"><span class="itemTitle">Cross-desktop visual checks</span><span class="work">Verify every toggle alone and in combinations on X11 and Wayland. Cover the taskbar, Start, calendar, session sheet, dialogs and transfers.</span></span><svg aria-hidden="true" class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="body"><div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reuse</h3><p>Extend the existing private display and Wayland fixtures. Repeat the checks in an installed Hexface login with the external prebuilt HexTk.</p></div><div><h3><svg aria-hidden="true" class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></svg>Acceptance check</h3><p>Save captures for both themes and acceleration states at 100%, 125%, 150% and 200%. Include keyboard focus, disabled controls and fallback cases. List any untested configuration.</p></div></div><div class="files"><span><svg aria-hidden="true" class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Source</span><a href="../tools/check_hexface_start_menu.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_start_menu.py">check_hexface_start_menu.py</a><a href="../tools/run_wayland_fixture.py" target="_blank" rel="noopener" title="Hexface / tools/run_wayland_fixture.py">run_wayland_fixture.py</a><a href="../tools/check_hexface_login.py" target="_blank" rel="noopener" title="Hexface / tools/check_hexface_login.py">check_hexface_login.py</a><a href="../hexface-thunar/ui/transfers.rs" target="_blank" rel="noopener" title="Hexface / hexface-thunar/ui/transfers.rs">transfers.rs</a></div></div></details>
+</div></section>
+</div>
+<div class="empty" hidden><h2>No matching milestones</h2><p>Try another term or search across all phases.</p><button class="btn" id="clear">Clear filters</button></div>
+<footer>All milestones are proposals. Source links point to the local Hexface and HexTk checkouts. Each acceptance check describes evidence still to collect.</footer>
+</div></div></main>
+<script type="application/json" id="inventory">{
+  "title": "Hexface · Styling & effects",
+  "status": "Proposed",
+  "themes": [
+    "Classic Light",
+    "Classic Dark"
+  ],
+  "acceleration": [
+    "On",
+    "Off"
+  ],
+  "sources": {
+    "gpu": {
+      "project": "HexTk",
+      "path": "src/gpu/mod.rs"
+    },
+    "window": {
+      "project": "HexTk",
+      "path": "src/window.rs"
+    },
+    "style": {
+      "project": "HexTk",
+      "path": "src/style_context.rs"
+    },
+    "anim": {
+      "project": "HexTk",
+      "path": "src/css_animation.rs"
+    },
+    "pacing": {
+      "project": "HexTk",
+      "path": "src/frame_pacing.rs"
+    },
+    "gdk": {
+      "project": "HexTk",
+      "path": "src/gdk_window.rs"
+    },
+    "policy": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/appearance_policy.rs"
+    },
+    "palette": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/panel_navigation/verano.rs"
+    },
+    "comp": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/compositor.rs"
+    },
+    "init": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/lib.rs"
+    },
+    "color": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/compositor/color.rs"
+    },
+    "gtk": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/gtk_propagation.rs"
+    },
+    "appearance": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/appearance_settings.rs"
+    },
+    "shell": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/shell.rs"
+    },
+    "kit": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/window_kit.rs"
+    },
+    "prefs": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_preferences.rs"
+    },
+    "glass": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_glass.rs"
+    },
+    "start": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_menu.rs"
+    },
+    "input": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_input.rs"
+    },
+    "sheet": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_session.rs"
+    },
+    "css": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/mod.rs"
+    },
+    "calendar": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/calendar.rs"
+    },
+    "keyway": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/keyway.rs"
+    },
+    "dashboard": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/settings_dashboard.rs"
+    },
+    "xfconf": {
+      "project": "Hexface",
+      "path": "src/xfconf.rs"
+    },
+    "snappy": {
+      "project": "Hexface",
+      "path": "hexface-snappy/studio.rs"
+    },
+    "wm": {
+      "project": "Hexface",
+      "path": "hexface-wm/src/manager.rs"
+    },
+    "snap": {
+      "project": "Hexface",
+      "path": "hexface-wm/src/desktop_snap.rs"
+    },
+    "preview": {
+      "project": "Hexface",
+      "path": "hex-desktop/wayland_preview.rs"
+    },
+    "transfers": {
+      "project": "Hexface",
+      "path": "hexface-thunar/ui/transfers.rs"
+    },
+    "bar": {
+      "project": "Hexface",
+      "path": "hexface-thunar/ui/native.rs"
+    },
+    "probe": {
+      "project": "Hexface",
+      "path": "tools/check_hexface_start_menu.py"
+    },
+    "demo": {
+      "project": "Hexface",
+      "path": "tools/run_hexface_demo.py"
+    },
+    "wayland": {
+      "project": "Hexface",
+      "path": "tools/run_wayland_fixture.py"
+    },
+    "login": {
+      "project": "Hexface",
+      "path": "tools/check_hexface_login.py"
+    }
+  },
+  "phases": [
+    {
+      "title": "Rendering controls",
+      "goal": "Give both themes the same acceleration switch. Show what actually draws each window.",
+      "milestones": [
+        {
+          "id": "FX01",
+          "title": "One acceleration switch",
+          "work": "Add Hardware acceleration to Appearance. On requests a hardware GPU. Off selects CPU rendering. Keep backend names in diagnostics.",
+          "reuse": "HexTk already offers Auto, Vulkan, OpenGL and CPU preferences. Connect the Hexface preference to that API and retain display safety checks.",
+          "acceptance": "Change the switch in each theme. A newly opened window follows the request and keeps its colors, effect values and scale.",
+          "sources": [
+            "gpu",
+            "init",
+            "appearance"
+          ]
+        },
+        {
+          "id": "FX02",
+          "title": "Live CPU and GPU switching",
+          "work": "Publish changes to running Hexface processes and re-evaluate window overrides when the preference changes.",
+          "reuse": "HexTk can repaint open windows after a process-wide change. Large sheets, Keyway and Snappy have their own renderer decisions.",
+          "acceptance": "Switch off, on and off again with a menu and an edited text field open. Verify the backend, text, focus and geometry. Report any surface that cannot switch live.",
+          "sources": [
+            "gpu",
+            "window",
+            "shell",
+            "keyway",
+            "snappy"
+          ]
+        },
+        {
+          "id": "FX03",
+          "title": "Hardware detection and fallback",
+          "work": "Check actual hardware support on the active display. Fall back to CPU after a failed probe or device loss and retain the user’s request.",
+          "reuse": "Use HexTk’s device probes, hardware flag and backend fallback. Keep the existing EGL guard and large-image safeguards.",
+          "acceptance": "Test a real GPU, a software driver and an unavailable device. All three draw usable windows. Software drivers never appear as hardware acceleration.",
+          "sources": [
+            "gpu",
+            "init",
+            "shell"
+          ]
+        },
+        {
+          "id": "FX04",
+          "title": "Renderer diagnostics",
+          "work": "Show requested mode, active backend, device and fallback reason. Report widget drawing, presentation and desktop composition separately.",
+          "reuse": "The shell reads presentation_device and Start exposes GPU status. The compositor records its presentation plan and final color pass.",
+          "acceptance": "Compare diagnostics with a captured frame on CPU and GPU. Label unsupported measurements as unknown. A GPU color pass alone cannot certify GPU widget drawing.",
+          "sources": [
+            "shell",
+            "start",
+            "comp",
+            "color"
+          ]
+        },
+        {
+          "id": "FX05",
+          "title": "Visual parity across renderers",
+          "work": "Compare the same scene on CPU, Vulkan and OpenGL wherever available. Define acceptable edge and color tolerances before testing.",
+          "reuse": "Reuse the private Start menu checks and scale fixtures. Capture fixed animation positions and identical wallpaper crops.",
+          "acceptance": "Compare text, icon edges, alpha, clipping, color and missing pixels at 100% and 150%. Attach paired captures and record unavailable backends separately.",
+          "sources": [
+            "probe",
+            "gpu",
+            "gdk"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Shared styling",
+      "goal": "Hexface owns both themes. HexTk supplies the styling and rendering primitives.",
+      "milestones": [
+        {
+          "id": "FX06",
+          "title": "Shared style values",
+          "work": "Give Hexface one set of named values for surfaces, text, borders, spacing, type and focus. Map them to CSS and custom drawing.",
+          "reuse": "Window Kit already combines style providers. Verano already supplies colors to more than one surface.",
+          "acceptance": "Change one surface value and one text value. Inspect the same change in a native dialog, the calendar and a custom panel without editing each component.",
+          "sources": [
+            "kit",
+            "palette",
+            "css",
+            "style"
+          ]
+        },
+        {
+          "id": "FX07",
+          "title": "Accent color",
+          "work": "Resolve one accent for selection, focus, sliders and hover. Keep warnings and destructive actions recognizable.",
+          "reuse": "Start stores an accent and the session sheet maps it to CSS classes. Reuse their color choices as inputs.",
+          "acceptance": "Change the accent once. Verify the Start selector, session hover, calendar selection and transfer bar update with readable labels in both themes.",
+          "sources": [
+            "prefs",
+            "sheet",
+            "css",
+            "bar"
+          ]
+        },
+        {
+          "id": "FX08",
+          "title": "Classic Light and Classic Dark",
+          "work": "Define both palettes in Hexface and feed the selected one to HexTk. Keep wallpaper, icon and accent choices separate.",
+          "reuse": "Reuse Verano’s palette mapping and the appearance policy. Replace startup-only palette reads where a live lookup is needed.",
+          "acceptance": "Open a shell popup and a dialog in each theme. Verify backgrounds, disabled labels, selection, focus and icons. The theme picker offers exactly two choices.",
+          "sources": [
+            "palette",
+            "policy",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX09",
+          "title": "Shape and spacing",
+          "work": "Expose corner radius, border width and density consistently. Scale logical sizes once and preserve accessible hit areas.",
+          "reuse": "Use Window Kit rows, native CSS metrics and the glass outline helpers as the starting point.",
+          "acceptance": "Compare compact and regular layouts at fractional scale. Check long labels, unclipped focus rings and hit targets at minimum and maximum radius.",
+          "sources": [
+            "kit",
+            "glass",
+            "style"
+          ]
+        },
+        {
+          "id": "FX10",
+          "title": "Live style updates",
+          "work": "Publish one settings change and refresh open windows, custom paint caches and new processes without periodic file reads.",
+          "reuse": "HexTk screen providers invalidate styles on change. Hexface already publishes typed settings and consumes Xfconf changes.",
+          "acceptance": "Switch Light → Dark → Light. Open menus follow the change without losing keyboard focus. A new process opens in the same theme and idle reads stop.",
+          "sources": [
+            "style",
+            "policy",
+            "xfconf"
+          ]
+        },
+        {
+          "id": "FX11",
+          "title": "Custom drawing integration",
+          "work": "Pass the resolved style into painted panels, popups, session tiles and transfer bars. Replace fixed colors where they represent a theme role.",
+          "reuse": "Keep the existing surface, pill and progress painters. Use their current state and scale handling.",
+          "acceptance": "Compare custom controls beside native ones in both themes. Changing the accent or disabling decoration leaves no old colors in cached artwork.",
+          "sources": [
+            "glass",
+            "palette",
+            "css",
+            "bar"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Visual effects",
+      "goal": "Give each effect its own switch. Off skips the work and preserves the last chosen strength.",
+      "milestones": [
+        {
+          "id": "FX12",
+          "title": "Transparency",
+          "work": "Add an independent opacity control for panels and sheets. Use an opaque fill when transparency is off.",
+          "reuse": "Start already stores opacity and passes it to the glass surface. Keep window opacity separate from the text layer.",
+          "acceptance": "Set a partial opacity, disable it and restore it. Text stays opaque, the old value returns and an opaque surface skips backdrop sampling.",
+          "sources": [
+            "prefs",
+            "glass",
+            "comp"
+          ]
+        },
+        {
+          "id": "FX13",
+          "title": "Background blur",
+          "work": "Expose blur radius and quality. Keep transparency usable at zero blur and distinguish sampled wallpaper from live window blur.",
+          "reuse": "The shared glass surface uses a blur setting, a zero-blur branch and a wallpaper sampler.",
+          "acceptance": "Compare a sharp translucent sheet and a blurred one over a patterned image. With blur off, trace zero blur passes and verify opacity is unchanged.",
+          "sources": [
+            "glass",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX14",
+          "title": "Frosted glass",
+          "work": "Separate tint and frost intensity from blur, opacity and moving reflections. Provide a flat fill when frost is off.",
+          "reuse": "Reuse surface color mixing and the shared popup sheet already used by Start and the calendar.",
+          "acceptance": "Toggle frost with opacity and blur held constant. Verify the tint disappears, the background stays equally sharp and the text remains readable.",
+          "sources": [
+            "glass",
+            "start",
+            "calendar"
+          ]
+        },
+        {
+          "id": "FX15",
+          "title": "Glass reflections",
+          "work": "Let users disable reflections or tune their brightness and strength independently of motion.",
+          "reuse": "The active pill already calculates gloss, moving light and edge reflection. Parameterize those terms and their cache keys.",
+          "acceptance": "Turn off reflections during a hover. The selected shape and accent remain, the glint disappears and no reflection frames continue.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX16",
+          "title": "Shadows",
+          "work": "Connect frame, panel and popup shadows to one switch with radius, offset and strength. Respect each compositor’s capabilities.",
+          "reuse": "The compositor reads shadow flags, opacity and geometry. Reuse existing shadow ownership to avoid double shadows.",
+          "acceptance": "Inspect overlapping windows and menus while moving them. Off removes the shadow pass. On produces one clean shadow without dark trails.",
+          "sources": [
+            "comp",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX17",
+          "title": "Gradients",
+          "work": "Offer a solid alternative plus gradient strength and direction. Leave image content and wallpaper untouched.",
+          "reuse": "Use Verano’s panel stops and the native transfer bar’s layered CSS gradient.",
+          "acceptance": "Switch to solid fills on the panel, transfer bar and selector. Verify progress and selection stay visible with no decorative gradient calculations.",
+          "sources": [
+            "palette",
+            "bar",
+            "glass"
+          ]
+        },
+        {
+          "id": "FX18",
+          "title": "Rounded corners",
+          "work": "Allow square corners or a custom radius. Keep masks, outlines and input regions aligned at device scale.",
+          "reuse": "Reuse the existing signed edge calculations, popup outline, corner cuts and CSS radii.",
+          "acceptance": "Place a popup over a contrasting window at 100%, 125% and 200%. Inspect all corners for white seams, unwanted wallpaper and stray click targets.",
+          "sources": [
+            "glass",
+            "start",
+            "css"
+          ]
+        },
+        {
+          "id": "FX19",
+          "title": "Border highlights",
+          "work": "Make decorative rims optional and tune their thickness and brightness. Preserve functional focus outlines.",
+          "reuse": "Use the glass card rim, pill edge coverage and native focus rules as separate inputs.",
+          "acceptance": "Disable highlights, navigate with Tab and inspect the calendar and session buttons. Decorative rims vanish while keyboard focus remains visible.",
+          "sources": [
+            "glass",
+            "css"
+          ]
+        },
+        {
+          "id": "FX20",
+          "title": "Glow",
+          "work": "Control glow intensity and spread independently of gloss and selection color.",
+          "reuse": "The Start pill already computes a colored light pool. Apply the setting at that calculation and include it in cached variants.",
+          "acceptance": "Disable glow with reflections on, then reverse the combination. Each effect changes independently and the selected label stays legible.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX21",
+          "title": "Hover treatment",
+          "work": "Allow optional hover shading with an accent-based color and strength. Keep hover feedback separate from animation.",
+          "reuse": "The session sheet and calendar already have hover and focus styling. Start tracks pointer position.",
+          "acceptance": "With animation off, hover changes instantly. With hover styling off, keyboard focus and pressed states still work and disabled controls remain inactive.",
+          "sources": [
+            "css",
+            "sheet",
+            "input"
+          ]
+        },
+        {
+          "id": "FX22",
+          "title": "Inactive windows",
+          "work": "Expose optional dimming and saturation adjustments for inactive windows without altering application data or color profiles.",
+          "reuse": "The compositor reads inactive opacity. Extend its focus policy and check whether the display backend can adjust saturation.",
+          "acceptance": "Alternate focus between two windows and a transient dialog. The foreground returns to its original colors. Hide or explain any unsupported adjustment.",
+          "sources": [
+            "comp",
+            "color",
+            "wm"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Motion",
+      "goal": "Use existing frame clocks and transitions. With motion off, the final state appears immediately.",
+      "milestones": [
+        {
+          "id": "FX23",
+          "title": "Animation controls",
+          "work": "Add a master motion switch and speed adjustment that apply to CSS and custom drawing. Respect reduced motion.",
+          "reuse": "Reuse HexTk’s CSS animator and frame clock. Connect the existing desktop animation preference where available.",
+          "acceptance": "Disable motion halfway through a transition. The control reaches its target, remains interactive and stops requesting animation frames.",
+          "sources": [
+            "anim",
+            "pacing",
+            "gtk"
+          ]
+        },
+        {
+          "id": "FX24",
+          "title": "Button transitions",
+          "work": "Share timing for hover, press and release. Allow an instant state change without removing visual feedback.",
+          "reuse": "Start and the session sheet already know which controls are active. Use native style transitions for ordinary buttons.",
+          "acceptance": "Move quickly between neighboring buttons, press and drag away. Verify smooth reversals, no stuck highlights and a visible keyboard focus ring.",
+          "sources": [
+            "css",
+            "sheet",
+            "anim"
+          ]
+        },
+        {
+          "id": "FX25",
+          "title": "Sliding selectors",
+          "work": "Extract the Start slider’s timing and retargeting for reuse. Expose duration and easing, including instant selection.",
+          "reuse": "Keep the existing category input logic, time-based slide and quantized pill cache.",
+          "acceptance": "Use rapid wheel input, reverse direction, then navigate by keyboard. Check that content and selection finish together with no extra jump or idle frames.",
+          "sources": [
+            "start",
+            "input",
+            "glass",
+            "probe"
+          ]
+        },
+        {
+          "id": "FX26",
+          "title": "Window transitions",
+          "work": "Add optional open, close, minimize and restore transitions where supported. Keep focus and window management independent of animation.",
+          "reuse": "Connect existing window lifecycle events to presentation timing. Preserve the current immediate operation when motion is off.",
+          "acceptance": "Interrupt minimize with restore, close during an animation and repeat with effects disabled. Verify focus, taskbar entries and the absence of stale frames.",
+          "sources": [
+            "wm",
+            "comp",
+            "pacing"
+          ]
+        },
+        {
+          "id": "FX27",
+          "title": "Menu and popup transitions",
+          "work": "Offer fade, slide or immediate display with adjustable duration. Cancel unfinished animations safely.",
+          "reuse": "Reuse the shared popup sheet, its placement and grab release logic. Keep calendar and session content intact.",
+          "acceptance": "Open and dismiss Start and the calendar rapidly at screen edges. Escape releases input immediately, including during the first frame.",
+          "sources": [
+            "start",
+            "calendar",
+            "sheet"
+          ]
+        },
+        {
+          "id": "FX28",
+          "title": "Progress animations",
+          "work": "Bind the transfer glint to reflection strength and motion settings. Keep progress updates independent of the glint.",
+          "reuse": "Thunar already selects moving or still progress styles from the job state and defines a CSS keyframe.",
+          "acceptance": "A 30-file command stays one job. Pause, conflict, completion or motion off stops the glint. Byte counts still advance on an active job.",
+          "sources": [
+            "transfers",
+            "bar",
+            "anim"
+          ]
+        },
+        {
+          "id": "FX29",
+          "title": "Snap preview",
+          "work": "Tune preview color, opacity and transition time. Turning the preview off must preserve pointer and keyboard snapping.",
+          "reuse": "Use the existing snap geometry, X11 preview and Wayland overlay. Keep the overlay click-through.",
+          "acceptance": "Snap by dragging and by shortcut, then cancel at a monitor boundary. Compare placement with preview on and off and check for leftover pixels.",
+          "sources": [
+            "snap",
+            "wm",
+            "preview"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Appearance settings",
+      "goal": "Keep one theme choice and one acceleration switch. Preserve personal adjustments across sessions.",
+      "milestones": [
+        {
+          "id": "FX30",
+          "title": "Appearance controls",
+          "work": "Group Style, Effects, Motion and Rendering in the existing Control Panel. Put each switch next to its adjustable values and a reset action.",
+          "reuse": "Extend the registered Appearance page with its native selectors, Start sliders and existing Apply and Reset behavior.",
+          "acceptance": "Reach each setting by keyboard and pointer. Off disables dependent sliders without discarding values. Reset restores the selected theme’s defaults.",
+          "sources": [
+            "dashboard",
+            "appearance",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX31",
+          "title": "Two Hexface themes, four combinations",
+          "work": "Offer Classic Light and Classic Dark. Each works with hardware acceleration on or off. Keep the renderer independent of the theme.",
+          "reuse": "Use Hexface palette resolution and the toolkit renderer preference. Store the two choices as separate values.",
+          "acceptance": "Exercise the four combinations below. Changing the theme leaves acceleration alone. Changing acceleration preserves the palette and individual effect values.",
+          "sources": [
+            "palette",
+            "policy",
+            "gpu"
+          ]
+        },
+        {
+          "id": "FX32",
+          "title": "Live preview and undo",
+          "work": "Preview changes on real controls. Cancel restores the previous state. Recover automatically if a renderer trial cannot present a frame.",
+          "reuse": "Use Appearance’s original settings snapshot, Start’s live background update and HexTk’s runtime preference switch.",
+          "acceptance": "Change the theme, blur and renderer together, then cancel. Check that existing windows and a newly opened one match the original settings.",
+          "sources": [
+            "appearance",
+            "prefs",
+            "gpu"
+          ]
+        },
+        {
+          "id": "FX33",
+          "title": "Component overrides",
+          "work": "Allow selected effects to inherit desktop values or use local values for the panel, popups and dialogs. Global Off always wins.",
+          "reuse": "Reuse local Start preferences and compositor-specific popup and frame settings. Preserve saved values while a master switch is off.",
+          "acceptance": "Disable blur for Start only, then disable and re-enable effects globally. The calendar inherits the global value and Start keeps its override.",
+          "sources": [
+            "prefs",
+            "comp",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX34",
+          "title": "Import and export adjustments",
+          "work": "Back up effect values and component overrides as validated settings. Import updates adjustments only and never adds another theme or forces a GPU.",
+          "reuse": "Extend the existing versioned preference parser, validation and private file writer. Limit input to known values and ranges.",
+          "acceptance": "Round-trip adjustments, then try an invalid file. The current settings survive a failed import, both themes remain available and the local renderer choice stays intact.",
+          "sources": [
+            "policy",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX35",
+          "title": "Persistent preferences",
+          "work": "Restore the selected theme, acceleration request and adjustments at login. Migrate existing Start values without losing unrelated preferences.",
+          "reuse": "Use current appearance storage, typed settings publication and Start preference loading. Keep the effective fallback separate from the saved choice.",
+          "acceptance": "Restart the session and open a new application. Confirm the chosen values and pinned items survive. A temporary GPU failure does not overwrite the request.",
+          "sources": [
+            "policy",
+            "xfconf",
+            "prefs"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performance and validation",
+      "goal": "Collect evidence on real hardware and in a logged-in session. Record unsupported configurations explicitly.",
+      "milestones": [
+        {
+          "id": "FX36",
+          "title": "Effect caching",
+          "work": "Include theme, scale, backdrop, renderer and effect values in relevant cache keys. Invalidate only affected resources and bound memory use.",
+          "reuse": "Start already caches backgrounds and quantized pill images. Reuse the existing keys and eviction points.",
+          "acceptance": "Trace repeated openings, a wallpaper change and multiple scale changes. Warm opens reuse images, changed inputs repaint, disabled passes do no work and memory stabilizes.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX37",
+          "title": "Idle rendering",
+          "work": "Stop effect callbacks, timers and unnecessary repaints when stationary, hidden or disabled. Distinguish desktop services from animation work.",
+          "reuse": "Use the Start animation flag and frame clock. Inspect the compositor tick and settings refresh separately.",
+          "acceptance": "Record 60 seconds idle after settling, with effects on and off. Show zero continuous effect redraws or animation wakeups and report per-process CPU separately.",
+          "sources": [
+            "start",
+            "pacing",
+            "comp"
+          ]
+        },
+        {
+          "id": "FX38",
+          "title": "High-resolution performance",
+          "work": "Measure startup, first popup, sliding, dragging and resizing at 1080p, 1440p and 4K with each renderer.",
+          "reuse": "Extend the Start resize and scale checks. Include the large-image handling path and a real session alongside the demo.",
+          "acceptance": "Publish comparable before and after runs with device, scale, median and 95th percentile frame times, missed frames and memory. Investigate regressions before approval.",
+          "sources": [
+            "probe",
+            "shell",
+            "demo",
+            "login"
+          ]
+        },
+        {
+          "id": "FX39",
+          "title": "Renderer switching stress test",
+          "work": "Repeat live CPU and GPU changes with open dialogs, transparent sheets and active transfers. Exercise unavailable hardware and display-specific safeguards.",
+          "reuse": "Use per-window device information, preference changes and native error reporting to verify the effective path on every switch.",
+          "acceptance": "Run 20 on/off cycles per theme. Check for lost windows, blank frames, stale textures, fallback loops and sustained memory growth. Record the actual backend each time.",
+          "sources": [
+            "window",
+            "gpu",
+            "shell",
+            "init"
+          ]
+        },
+        {
+          "id": "FX40",
+          "title": "Cross-desktop visual checks",
+          "work": "Verify every toggle alone and in combinations on X11 and Wayland. Cover the taskbar, Start, calendar, session sheet, dialogs and transfers.",
+          "reuse": "Extend the existing private display and Wayland fixtures. Repeat the checks in an installed Hexface login with the external prebuilt HexTk.",
+          "acceptance": "Save captures for both themes and acceleration states at 100%, 125%, 150% and 200%. Include keyboard focus, disabled controls and fallback cases. List any untested configuration.",
+          "sources": [
+            "probe",
+            "wayland",
+            "login",
+            "transfers"
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script>
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const data=JSON.parse($('#inventory').textContent), phases=data.phases, total=phases.flatMap(p=>p.milestones).length;
+const paths={
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ monitor:'M3 4h18v13H3zM12 17v4m-4 0h8',
+ brush:'M14 12 21 5a2 2 0 0 0-3-3l-8 8 4 4 1-3M10 10q-5 0-5 5 0 4-3 5 10 3 12-6Z',
+ spark:'M10 3q1 9 8 10-7 1-8 9-1-8-8-9 7-1 8-10ZM19 2v6m-3-3h6',
+ motion:'M10 5 21 12 10 19ZM2 8h4m-5 4h5m-4 4h4',
+ tune:'M3 7h3m4 0h11M3 17h11m4 0h3M6 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ speed:'M4 19a10 10 0 1 1 16 0ZM12 15l5-6M5 12h1m2-5 1 1m3-3v1',
+ layers:'M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+ flag:'M5 22V3c6-4 8 4 15 0v11c-7 4-9-4-15 0',
+ dot:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+ moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
+ sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
+ find:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0ZM15 15l6 6',
+ down:'M6 9l6 6 6-6',expand:'M7 8l5-5 5 5M7 16l5 5 5-5',collapse:'M7 3l5 5 5-5M7 21l5-5 5 5',
+ code:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+ reuse:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+ check:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+ save:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5'
+};
+const icon=(k,w=18,cls='')=>'<svg aria-hidden="true" class="'+cls+'" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+function dark(enabled){
+ document.documentElement.toggleAttribute('data-dark',enabled);
+ const t=$('#theme'); t.innerHTML=icon(enabled?'sun':'moon');t.title='Use Classic '+(enabled?'Light':'Dark')+' for this report';t.setAttribute('aria-label',t.title);
+}
+dark(false);$('#theme').onclick=()=>dark(!document.documentElement.hasAttribute('data-dark'));
+const items=all('details'), sections=all('section'), nav=all('.phase'), q=$('#query'), expand=$('#expand');
+const index=phases.flatMap(p=>p.milestones.map(m=>[p.title,m.id,m.title,m.work,m.reuse,m.acceptance,...m.sources.map(k=>Object.values(data.sources[k]).join(' '))].join(' ').toLowerCase()));
+let current=0;
+function expanded(){
+ const shown=items.filter(d=>!d.hidden),open=shown.every(d=>d.open);
+ expand.hidden=!shown.length;
+ expand.innerHTML=icon(open?'collapse':'expand',15)+(open?'Collapse all':'Expand all');
+}
+function filter(){
+ const words=q.value.trim().toLowerCase().split(/\s+/);
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ items.forEach((d,i)=>{d.hidden=!!((current && !sections[current-1].contains(d))||words.some(w=>!index[i].includes(w)))});
+ sections.forEach(s=>s.hidden=!s.querySelector('details:not([hidden])'));
+ const count=items.filter(d=>!d.hidden).length;
+ $('.count').textContent=count+' of '+total;
+ $('.empty').hidden=count!==0;
+ expanded();
+}
+function select(i){
+ current=i;filter();
+ if($('.toolbar').getBoundingClientRect().top<0)$('.toolbar').scrollIntoView({block:'start'});
+}
+nav.forEach((b,i)=>b.onclick=()=>select(i));q.oninput=filter;
+$('#clear').onclick=()=>{q.value='';select(0);q.focus()};
+items.forEach(d=>d.ontoggle=expanded);
+expand.onclick=()=>{const shown=items.filter(d=>!d.hidden),target=shown.some(d=>!d.open);shown.forEach(d=>d.open=target);expanded()};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q&&!e.ctrlKey&&!e.metaKey){e.preventDefault();q.focus()}});
+filter();
+function jump(){if(/^#FX\d\d$/.test(location.hash)){const d=document.getElementById(location.hash.slice(1));if(d){q.value='';current=0;filter();d.open=true;d.scrollIntoView()}}}
+jump();window.onhashchange=jump;
+$('#download').onclick=()=>{
+ const a=document.createElement('a');a.download='hexface-styling-effects-milestones.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+let saved;
+window.onbeforeprint=()=>{saved=items.map(d=>d.open);[...items,...sections].forEach(d=>d.hidden=false);items.forEach(d=>d.open=true)};
+window.onafterprint=()=>{if(saved){items.forEach((d,i)=>d.open=saved[i]);saved=null;filter()}};
+$('#print').onclick=()=>window.print();
+</script>
+</body></html>

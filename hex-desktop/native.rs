@@ -173,8 +173,9 @@ impl Host {
     fn install_appearance(&self, prepared: super::backdrop_resources::Prepared) -> Result<()> {
         self.current()?;
         let source = format!(
-            "#hex-desktop-surface {{ background-color: #253b53; color: #ffffff; background-image: none; }} {} {}",
+            "#hex-desktop-surface {{ background-color: #253b53; color: #ffffff; background-image: none; }} {} {} {}",
             super::actions::STYLE,
+            crate::session_host::window_kit::question_style(),
             prepared.css
         );
         let generation = prepared.generation;
@@ -426,7 +427,7 @@ impl Host {
         window.set_title(Some("Hex-desktop"))?;
         window.widget().set_name(Some("hex-desktop-surface"))?;
         window.request_decorated(false)?;
-        window.set_default_size(1, 1)?;
+        window.set_default_size(1, 1);
         window
             .widget()
             .get_style_context()?
@@ -616,10 +617,16 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         }),
         WAIT,
     )??;
+    let screen_id = display.get_default_screen().identity();
+    crate::session_host::window_kit::bind_screen_theme(
+        &initialization.style_environment(),
+        &screen_id,
+        Some(&config),
+    );
     let style = crate::css::CssProvider::new();
     initialization
         .style_environment()
-        .add_css_provider_for_screen(&display.get_default_screen().identity(), &style, 600);
+        .add_css_provider_for_screen(&screen_id, &style, crate::session_host::window_kit::PRIORITY);
     let mut restart = vec![
         std::env::current_exe()?
             .to_str()

@@ -1,0 +1,675 @@
+{
+  "title": "Hexface · Styling & effects",
+  "status": "Proposed",
+  "themes": [
+    "Classic Light",
+    "Classic Dark"
+  ],
+  "acceleration": [
+    "On",
+    "Off"
+  ],
+  "sources": {
+    "gpu": {
+      "project": "HexTk",
+      "path": "src/gpu/mod.rs"
+    },
+    "window": {
+      "project": "HexTk",
+      "path": "src/window.rs"
+    },
+    "style": {
+      "project": "HexTk",
+      "path": "src/style_context.rs"
+    },
+    "anim": {
+      "project": "HexTk",
+      "path": "src/css_animation.rs"
+    },
+    "pacing": {
+      "project": "HexTk",
+      "path": "src/frame_pacing.rs"
+    },
+    "gdk": {
+      "project": "HexTk",
+      "path": "src/gdk_window.rs"
+    },
+    "policy": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/appearance_policy.rs"
+    },
+    "palette": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/panel_navigation/verano.rs"
+    },
+    "comp": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/compositor.rs"
+    },
+    "init": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/lib.rs"
+    },
+    "color": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/compositor/color.rs"
+    },
+    "gtk": {
+      "project": "Hexface",
+      "path": "apps/hexface/src/gtk_propagation.rs"
+    },
+    "appearance": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/appearance_settings.rs"
+    },
+    "shell": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/shell.rs"
+    },
+    "kit": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/window_kit.rs"
+    },
+    "prefs": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_preferences.rs"
+    },
+    "glass": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_glass.rs"
+    },
+    "start": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_menu.rs"
+    },
+    "input": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_input.rs"
+    },
+    "sheet": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/start_session.rs"
+    },
+    "css": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/mod.rs"
+    },
+    "calendar": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/calendar.rs"
+    },
+    "keyway": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/keyway.rs"
+    },
+    "dashboard": {
+      "project": "Hexface",
+      "path": "apps/xfce_session/settings_dashboard.rs"
+    },
+    "xfconf": {
+      "project": "Hexface",
+      "path": "src/xfconf.rs"
+    },
+    "snappy": {
+      "project": "Hexface",
+      "path": "hexface-snappy/studio.rs"
+    },
+    "wm": {
+      "project": "Hexface",
+      "path": "hexface-wm/src/manager.rs"
+    },
+    "snap": {
+      "project": "Hexface",
+      "path": "hexface-wm/src/desktop_snap.rs"
+    },
+    "preview": {
+      "project": "Hexface",
+      "path": "hex-desktop/wayland_preview.rs"
+    },
+    "transfers": {
+      "project": "Hexface",
+      "path": "hexface-thunar/ui/transfers.rs"
+    },
+    "bar": {
+      "project": "Hexface",
+      "path": "hexface-thunar/ui/native.rs"
+    },
+    "probe": {
+      "project": "Hexface",
+      "path": "tools/check_hexface_start_menu.py"
+    },
+    "demo": {
+      "project": "Hexface",
+      "path": "tools/run_hexface_demo.py"
+    },
+    "wayland": {
+      "project": "Hexface",
+      "path": "tools/run_wayland_fixture.py"
+    },
+    "login": {
+      "project": "Hexface",
+      "path": "tools/check_hexface_login.py"
+    }
+  },
+  "phases": [
+    {
+      "title": "Rendering controls",
+      "goal": "Give both themes the same acceleration switch. Show what actually draws each window.",
+      "milestones": [
+        {
+          "id": "FX01",
+          "title": "One acceleration switch",
+          "work": "Add Hardware acceleration to Appearance. On requests a hardware GPU. Off selects CPU rendering. Keep backend names in diagnostics.",
+          "reuse": "HexTk already offers Auto, Vulkan, OpenGL and CPU preferences. Connect the Hexface preference to that API and retain display safety checks.",
+          "acceptance": "Change the switch in each theme. A newly opened window follows the request and keeps its colors, effect values and scale.",
+          "sources": [
+            "gpu",
+            "init",
+            "appearance"
+          ]
+        },
+        {
+          "id": "FX02",
+          "title": "Live CPU and GPU switching",
+          "work": "Publish changes to running Hexface processes and re-evaluate window overrides when the preference changes.",
+          "reuse": "HexTk can repaint open windows after a process-wide change. Large sheets, Keyway and Snappy have their own renderer decisions.",
+          "acceptance": "Switch off, on and off again with a menu and an edited text field open. Verify the backend, text, focus and geometry. Report any surface that cannot switch live.",
+          "sources": [
+            "gpu",
+            "window",
+            "shell",
+            "keyway",
+            "snappy"
+          ]
+        },
+        {
+          "id": "FX03",
+          "title": "Hardware detection and fallback",
+          "work": "Check actual hardware support on the active display. Fall back to CPU after a failed probe or device loss and retain the user’s request.",
+          "reuse": "Use HexTk’s device probes, hardware flag and backend fallback. Keep the existing EGL guard and large-image safeguards.",
+          "acceptance": "Test a real GPU, a software driver and an unavailable device. All three draw usable windows. Software drivers never appear as hardware acceleration.",
+          "sources": [
+            "gpu",
+            "init",
+            "shell"
+          ]
+        },
+        {
+          "id": "FX04",
+          "title": "Renderer diagnostics",
+          "work": "Show requested mode, active backend, device and fallback reason. Report widget drawing, presentation and desktop composition separately.",
+          "reuse": "The shell reads presentation_device and Start exposes GPU status. The compositor records its presentation plan and final color pass.",
+          "acceptance": "Compare diagnostics with a captured frame on CPU and GPU. Label unsupported measurements as unknown. A GPU color pass alone cannot certify GPU widget drawing.",
+          "sources": [
+            "shell",
+            "start",
+            "comp",
+            "color"
+          ]
+        },
+        {
+          "id": "FX05",
+          "title": "Visual parity across renderers",
+          "work": "Compare the same scene on CPU, Vulkan and OpenGL wherever available. Define acceptable edge and color tolerances before testing.",
+          "reuse": "Reuse the private Start menu checks and scale fixtures. Capture fixed animation positions and identical wallpaper crops.",
+          "acceptance": "Compare text, icon edges, alpha, clipping, color and missing pixels at 100% and 150%. Attach paired captures and record unavailable backends separately.",
+          "sources": [
+            "probe",
+            "gpu",
+            "gdk"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Shared styling",
+      "goal": "Hexface owns both themes. HexTk supplies the styling and rendering primitives.",
+      "milestones": [
+        {
+          "id": "FX06",
+          "title": "Shared style values",
+          "work": "Give Hexface one set of named values for surfaces, text, borders, spacing, type and focus. Map them to CSS and custom drawing.",
+          "reuse": "Window Kit already combines style providers. Verano already supplies colors to more than one surface.",
+          "acceptance": "Change one surface value and one text value. Inspect the same change in a native dialog, the calendar and a custom panel without editing each component.",
+          "sources": [
+            "kit",
+            "palette",
+            "css",
+            "style"
+          ]
+        },
+        {
+          "id": "FX07",
+          "title": "Accent color",
+          "work": "Resolve one accent for selection, focus, sliders and hover. Keep warnings and destructive actions recognizable.",
+          "reuse": "Start stores an accent and the session sheet maps it to CSS classes. Reuse their color choices as inputs.",
+          "acceptance": "Change the accent once. Verify the Start selector, session hover, calendar selection and transfer bar update with readable labels in both themes.",
+          "sources": [
+            "prefs",
+            "sheet",
+            "css",
+            "bar"
+          ]
+        },
+        {
+          "id": "FX08",
+          "title": "Classic Light and Classic Dark",
+          "work": "Define both palettes in Hexface and feed the selected one to HexTk. Keep wallpaper, icon and accent choices separate.",
+          "reuse": "Reuse Verano’s palette mapping and the appearance policy. Replace startup-only palette reads where a live lookup is needed.",
+          "acceptance": "Open a shell popup and a dialog in each theme. Verify backgrounds, disabled labels, selection, focus and icons. The theme picker offers exactly two choices.",
+          "sources": [
+            "palette",
+            "policy",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX09",
+          "title": "Shape and spacing",
+          "work": "Expose corner radius, border width and density consistently. Scale logical sizes once and preserve accessible hit areas.",
+          "reuse": "Use Window Kit rows, native CSS metrics and the glass outline helpers as the starting point.",
+          "acceptance": "Compare compact and regular layouts at fractional scale. Check long labels, unclipped focus rings and hit targets at minimum and maximum radius.",
+          "sources": [
+            "kit",
+            "glass",
+            "style"
+          ]
+        },
+        {
+          "id": "FX10",
+          "title": "Live style updates",
+          "work": "Publish one settings change and refresh open windows, custom paint caches and new processes without periodic file reads.",
+          "reuse": "HexTk screen providers invalidate styles on change. Hexface already publishes typed settings and consumes Xfconf changes.",
+          "acceptance": "Switch Light → Dark → Light. Open menus follow the change without losing keyboard focus. A new process opens in the same theme and idle reads stop.",
+          "sources": [
+            "style",
+            "policy",
+            "xfconf"
+          ]
+        },
+        {
+          "id": "FX11",
+          "title": "Custom drawing integration",
+          "work": "Pass the resolved style into painted panels, popups, session tiles and transfer bars. Replace fixed colors where they represent a theme role.",
+          "reuse": "Keep the existing surface, pill and progress painters. Use their current state and scale handling.",
+          "acceptance": "Compare custom controls beside native ones in both themes. Changing the accent or disabling decoration leaves no old colors in cached artwork.",
+          "sources": [
+            "glass",
+            "palette",
+            "css",
+            "bar"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Visual effects",
+      "goal": "Give each effect its own switch. Off skips the work and preserves the last chosen strength.",
+      "milestones": [
+        {
+          "id": "FX12",
+          "title": "Transparency",
+          "work": "Add an independent opacity control for panels and sheets. Use an opaque fill when transparency is off.",
+          "reuse": "Start already stores opacity and passes it to the glass surface. Keep window opacity separate from the text layer.",
+          "acceptance": "Set a partial opacity, disable it and restore it. Text stays opaque, the old value returns and an opaque surface skips backdrop sampling.",
+          "sources": [
+            "prefs",
+            "glass",
+            "comp"
+          ]
+        },
+        {
+          "id": "FX13",
+          "title": "Background blur",
+          "work": "Expose blur radius and quality. Keep transparency usable at zero blur and distinguish sampled wallpaper from live window blur.",
+          "reuse": "The shared glass surface uses a blur setting, a zero-blur branch and a wallpaper sampler.",
+          "acceptance": "Compare a sharp translucent sheet and a blurred one over a patterned image. With blur off, trace zero blur passes and verify opacity is unchanged.",
+          "sources": [
+            "glass",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX14",
+          "title": "Frosted glass",
+          "work": "Separate tint and frost intensity from blur, opacity and moving reflections. Provide a flat fill when frost is off.",
+          "reuse": "Reuse surface color mixing and the shared popup sheet already used by Start and the calendar.",
+          "acceptance": "Toggle frost with opacity and blur held constant. Verify the tint disappears, the background stays equally sharp and the text remains readable.",
+          "sources": [
+            "glass",
+            "start",
+            "calendar"
+          ]
+        },
+        {
+          "id": "FX15",
+          "title": "Glass reflections",
+          "work": "Let users disable reflections or tune their brightness and strength independently of motion.",
+          "reuse": "The active pill already calculates gloss, moving light and edge reflection. Parameterize those terms and their cache keys.",
+          "acceptance": "Turn off reflections during a hover. The selected shape and accent remain, the glint disappears and no reflection frames continue.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX16",
+          "title": "Shadows",
+          "work": "Connect frame, panel and popup shadows to one switch with radius, offset and strength. Respect each compositor’s capabilities.",
+          "reuse": "The compositor reads shadow flags, opacity and geometry. Reuse existing shadow ownership to avoid double shadows.",
+          "acceptance": "Inspect overlapping windows and menus while moving them. Off removes the shadow pass. On produces one clean shadow without dark trails.",
+          "sources": [
+            "comp",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX17",
+          "title": "Gradients",
+          "work": "Offer a solid alternative plus gradient strength and direction. Leave image content and wallpaper untouched.",
+          "reuse": "Use Verano’s panel stops and the native transfer bar’s layered CSS gradient.",
+          "acceptance": "Switch to solid fills on the panel, transfer bar and selector. Verify progress and selection stay visible with no decorative gradient calculations.",
+          "sources": [
+            "palette",
+            "bar",
+            "glass"
+          ]
+        },
+        {
+          "id": "FX18",
+          "title": "Rounded corners",
+          "work": "Allow square corners or a custom radius. Keep masks, outlines and input regions aligned at device scale.",
+          "reuse": "Reuse the existing signed edge calculations, popup outline, corner cuts and CSS radii.",
+          "acceptance": "Place a popup over a contrasting window at 100%, 125% and 200%. Inspect all corners for white seams, unwanted wallpaper and stray click targets.",
+          "sources": [
+            "glass",
+            "start",
+            "css"
+          ]
+        },
+        {
+          "id": "FX19",
+          "title": "Border highlights",
+          "work": "Make decorative rims optional and tune their thickness and brightness. Preserve functional focus outlines.",
+          "reuse": "Use the glass card rim, pill edge coverage and native focus rules as separate inputs.",
+          "acceptance": "Disable highlights, navigate with Tab and inspect the calendar and session buttons. Decorative rims vanish while keyboard focus remains visible.",
+          "sources": [
+            "glass",
+            "css"
+          ]
+        },
+        {
+          "id": "FX20",
+          "title": "Glow",
+          "work": "Control glow intensity and spread independently of gloss and selection color.",
+          "reuse": "The Start pill already computes a colored light pool. Apply the setting at that calculation and include it in cached variants.",
+          "acceptance": "Disable glow with reflections on, then reverse the combination. Each effect changes independently and the selected label stays legible.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX21",
+          "title": "Hover treatment",
+          "work": "Allow optional hover shading with an accent-based color and strength. Keep hover feedback separate from animation.",
+          "reuse": "The session sheet and calendar already have hover and focus styling. Start tracks pointer position.",
+          "acceptance": "With animation off, hover changes instantly. With hover styling off, keyboard focus and pressed states still work and disabled controls remain inactive.",
+          "sources": [
+            "css",
+            "sheet",
+            "input"
+          ]
+        },
+        {
+          "id": "FX22",
+          "title": "Inactive windows",
+          "work": "Expose optional dimming and saturation adjustments for inactive windows without altering application data or color profiles.",
+          "reuse": "The compositor reads inactive opacity. Extend its focus policy and check whether the display backend can adjust saturation.",
+          "acceptance": "Alternate focus between two windows and a transient dialog. The foreground returns to its original colors. Hide or explain any unsupported adjustment.",
+          "sources": [
+            "comp",
+            "color",
+            "wm"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Motion",
+      "goal": "Use existing frame clocks and transitions. With motion off, the final state appears immediately.",
+      "milestones": [
+        {
+          "id": "FX23",
+          "title": "Animation controls",
+          "work": "Add a master motion switch and speed adjustment that apply to CSS and custom drawing. Respect reduced motion.",
+          "reuse": "Reuse HexTk’s CSS animator and frame clock. Connect the existing desktop animation preference where available.",
+          "acceptance": "Disable motion halfway through a transition. The control reaches its target, remains interactive and stops requesting animation frames.",
+          "sources": [
+            "anim",
+            "pacing",
+            "gtk"
+          ]
+        },
+        {
+          "id": "FX24",
+          "title": "Button transitions",
+          "work": "Share timing for hover, press and release. Allow an instant state change without removing visual feedback.",
+          "reuse": "Start and the session sheet already know which controls are active. Use native style transitions for ordinary buttons.",
+          "acceptance": "Move quickly between neighboring buttons, press and drag away. Verify smooth reversals, no stuck highlights and a visible keyboard focus ring.",
+          "sources": [
+            "css",
+            "sheet",
+            "anim"
+          ]
+        },
+        {
+          "id": "FX25",
+          "title": "Sliding selectors",
+          "work": "Extract the Start slider’s timing and retargeting for reuse. Expose duration and easing, including instant selection.",
+          "reuse": "Keep the existing category input logic, time-based slide and quantized pill cache.",
+          "acceptance": "Use rapid wheel input, reverse direction, then navigate by keyboard. Check that content and selection finish together with no extra jump or idle frames.",
+          "sources": [
+            "start",
+            "input",
+            "glass",
+            "probe"
+          ]
+        },
+        {
+          "id": "FX26",
+          "title": "Window transitions",
+          "work": "Add optional open, close, minimize and restore transitions where supported. Keep focus and window management independent of animation.",
+          "reuse": "Connect existing window lifecycle events to presentation timing. Preserve the current immediate operation when motion is off.",
+          "acceptance": "Interrupt minimize with restore, close during an animation and repeat with effects disabled. Verify focus, taskbar entries and the absence of stale frames.",
+          "sources": [
+            "wm",
+            "comp",
+            "pacing"
+          ]
+        },
+        {
+          "id": "FX27",
+          "title": "Menu and popup transitions",
+          "work": "Offer fade, slide or immediate display with adjustable duration. Cancel unfinished animations safely.",
+          "reuse": "Reuse the shared popup sheet, its placement and grab release logic. Keep calendar and session content intact.",
+          "acceptance": "Open and dismiss Start and the calendar rapidly at screen edges. Escape releases input immediately, including during the first frame.",
+          "sources": [
+            "start",
+            "calendar",
+            "sheet"
+          ]
+        },
+        {
+          "id": "FX28",
+          "title": "Progress animations",
+          "work": "Bind the transfer glint to reflection strength and motion settings. Keep progress updates independent of the glint.",
+          "reuse": "Thunar already selects moving or still progress styles from the job state and defines a CSS keyframe.",
+          "acceptance": "A 30-file command stays one job. Pause, conflict, completion or motion off stops the glint. Byte counts still advance on an active job.",
+          "sources": [
+            "transfers",
+            "bar",
+            "anim"
+          ]
+        },
+        {
+          "id": "FX29",
+          "title": "Snap preview",
+          "work": "Tune preview color, opacity and transition time. Turning the preview off must preserve pointer and keyboard snapping.",
+          "reuse": "Use the existing snap geometry, X11 preview and Wayland overlay. Keep the overlay click-through.",
+          "acceptance": "Snap by dragging and by shortcut, then cancel at a monitor boundary. Compare placement with preview on and off and check for leftover pixels.",
+          "sources": [
+            "snap",
+            "wm",
+            "preview"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Appearance settings",
+      "goal": "Keep one theme choice and one acceleration switch. Preserve personal adjustments across sessions.",
+      "milestones": [
+        {
+          "id": "FX30",
+          "title": "Appearance controls",
+          "work": "Group Style, Effects, Motion and Rendering in the existing Control Panel. Put each switch next to its adjustable values and a reset action.",
+          "reuse": "Extend the registered Appearance page with its native selectors, Start sliders and existing Apply and Reset behavior.",
+          "acceptance": "Reach each setting by keyboard and pointer. Off disables dependent sliders without discarding values. Reset restores the selected theme’s defaults.",
+          "sources": [
+            "dashboard",
+            "appearance",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX31",
+          "title": "Two Hexface themes, four combinations",
+          "work": "Offer Classic Light and Classic Dark. Each works with hardware acceleration on or off. Keep the renderer independent of the theme.",
+          "reuse": "Use Hexface palette resolution and the toolkit renderer preference. Store the two choices as separate values.",
+          "acceptance": "Exercise the four combinations below. Changing the theme leaves acceleration alone. Changing acceleration preserves the palette and individual effect values.",
+          "sources": [
+            "palette",
+            "policy",
+            "gpu"
+          ]
+        },
+        {
+          "id": "FX32",
+          "title": "Live preview and undo",
+          "work": "Preview changes on real controls. Cancel restores the previous state. Recover automatically if a renderer trial cannot present a frame.",
+          "reuse": "Use Appearance’s original settings snapshot, Start’s live background update and HexTk’s runtime preference switch.",
+          "acceptance": "Change the theme, blur and renderer together, then cancel. Check that existing windows and a newly opened one match the original settings.",
+          "sources": [
+            "appearance",
+            "prefs",
+            "gpu"
+          ]
+        },
+        {
+          "id": "FX33",
+          "title": "Component overrides",
+          "work": "Allow selected effects to inherit desktop values or use local values for the panel, popups and dialogs. Global Off always wins.",
+          "reuse": "Reuse local Start preferences and compositor-specific popup and frame settings. Preserve saved values while a master switch is off.",
+          "acceptance": "Disable blur for Start only, then disable and re-enable effects globally. The calendar inherits the global value and Start keeps its override.",
+          "sources": [
+            "prefs",
+            "comp",
+            "kit"
+          ]
+        },
+        {
+          "id": "FX34",
+          "title": "Import and export adjustments",
+          "work": "Back up effect values and component overrides as validated settings. Import updates adjustments only and never adds another theme or forces a GPU.",
+          "reuse": "Extend the existing versioned preference parser, validation and private file writer. Limit input to known values and ranges.",
+          "acceptance": "Round-trip adjustments, then try an invalid file. The current settings survive a failed import, both themes remain available and the local renderer choice stays intact.",
+          "sources": [
+            "policy",
+            "prefs"
+          ]
+        },
+        {
+          "id": "FX35",
+          "title": "Persistent preferences",
+          "work": "Restore the selected theme, acceleration request and adjustments at login. Migrate existing Start values without losing unrelated preferences.",
+          "reuse": "Use current appearance storage, typed settings publication and Start preference loading. Keep the effective fallback separate from the saved choice.",
+          "acceptance": "Restart the session and open a new application. Confirm the chosen values and pinned items survive. A temporary GPU failure does not overwrite the request.",
+          "sources": [
+            "policy",
+            "xfconf",
+            "prefs"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performance and validation",
+      "goal": "Collect evidence on real hardware and in a logged-in session. Record unsupported configurations explicitly.",
+      "milestones": [
+        {
+          "id": "FX36",
+          "title": "Effect caching",
+          "work": "Include theme, scale, backdrop, renderer and effect values in relevant cache keys. Invalidate only affected resources and bound memory use.",
+          "reuse": "Start already caches backgrounds and quantized pill images. Reuse the existing keys and eviction points.",
+          "acceptance": "Trace repeated openings, a wallpaper change and multiple scale changes. Warm opens reuse images, changed inputs repaint, disabled passes do no work and memory stabilizes.",
+          "sources": [
+            "glass",
+            "start"
+          ]
+        },
+        {
+          "id": "FX37",
+          "title": "Idle rendering",
+          "work": "Stop effect callbacks, timers and unnecessary repaints when stationary, hidden or disabled. Distinguish desktop services from animation work.",
+          "reuse": "Use the Start animation flag and frame clock. Inspect the compositor tick and settings refresh separately.",
+          "acceptance": "Record 60 seconds idle after settling, with effects on and off. Show zero continuous effect redraws or animation wakeups and report per-process CPU separately.",
+          "sources": [
+            "start",
+            "pacing",
+            "comp"
+          ]
+        },
+        {
+          "id": "FX38",
+          "title": "High-resolution performance",
+          "work": "Measure startup, first popup, sliding, dragging and resizing at 1080p, 1440p and 4K with each renderer.",
+          "reuse": "Extend the Start resize and scale checks. Include the large-image handling path and a real session alongside the demo.",
+          "acceptance": "Publish comparable before and after runs with device, scale, median and 95th percentile frame times, missed frames and memory. Investigate regressions before approval.",
+          "sources": [
+            "probe",
+            "shell",
+            "demo",
+            "login"
+          ]
+        },
+        {
+          "id": "FX39",
+          "title": "Renderer switching stress test",
+          "work": "Repeat live CPU and GPU changes with open dialogs, transparent sheets and active transfers. Exercise unavailable hardware and display-specific safeguards.",
+          "reuse": "Use per-window device information, preference changes and native error reporting to verify the effective path on every switch.",
+          "acceptance": "Run 20 on/off cycles per theme. Check for lost windows, blank frames, stale textures, fallback loops and sustained memory growth. Record the actual backend each time.",
+          "sources": [
+            "window",
+            "gpu",
+            "shell",
+            "init"
+          ]
+        },
+        {
+          "id": "FX40",
+          "title": "Cross-desktop visual checks",
+          "work": "Verify every toggle alone and in combinations on X11 and Wayland. Cover the taskbar, Start, calendar, session sheet, dialogs and transfers.",
+          "reuse": "Extend the existing private display and Wayland fixtures. Repeat the checks in an installed Hexface login with the external prebuilt HexTk.",
+          "acceptance": "Save captures for both themes and acceleration states at 100%, 125%, 150% and 200%. Include keyboard focus, disabled controls and fallback cases. List any untested configuration.",
+          "sources": [
+            "probe",
+            "wayland",
+            "login",
+            "transfers"
+          ]
+        }
+      ]
+    }
+  ]
+}

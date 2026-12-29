@@ -51,6 +51,37 @@ impl Locale {
     pub fn count(&self, n: usize, one: &str, many: &str) -> String {
         format!("{n} {}", self.tr(if n == 1 { one } else { many }))
     }
+    /// Names one item and counts several.
+    fn subject(&self, names: &[String]) -> String {
+        match names {
+            [name] => format!("“{name}”"),
+            _ => self.count(names.len(), "item", "items"),
+        }
+    }
+    pub fn trash_question(&self, names: &[String]) -> String {
+        let subject = self.subject(names);
+        if self.pt {
+            format!("Mover {subject} para a lixeira?")
+        } else {
+            format!("Move {subject} to Trash?")
+        }
+    }
+    pub fn delete_question(&self, names: &[String]) -> String {
+        let subject = self.subject(names);
+        if self.pt {
+            format!("Excluir {subject} permanentemente? Esta ação não pode ser desfeita.")
+        } else {
+            format!("Permanently delete {subject}? This cannot be undone.")
+        }
+    }
+    pub fn icon_question(&self, names: &[String]) -> String {
+        let subject = self.subject(names);
+        if self.pt {
+            format!("Excluir {subject} da área de trabalho? O conteúdo é mantido.")
+        } else {
+            format!("Delete {subject} from the desktop? The contents are kept.")
+        }
+    }
     pub fn selected(&self, n: usize) -> String {
         self.count(
             n,
@@ -225,10 +256,18 @@ fn pt_br(s: &str) -> &str {
         "Rename" => "Renomear",
         "Bulk rename" => "Renomear em massa",
         "Create link" => "Criar link",
+        "Create" => "Criar",
+        "Create New Folder" => "Criar nova pasta",
+        "Create Empty File" => "Criar arquivo vazio",
+        "Create Document from Template" => "Criar documento a partir de modelo",
+        "New Folder" => "Nova pasta",
+        "New Empty File" => "Novo arquivo vazio",
         "Copy into" => "Copiar para",
         "Move into" => "Mover para",
         "Use as template" => "Usar como modelo",
         "Delete permanently" => "Excluir permanentemente",
+        "The item was not created" => "O item não foi criado",
+        "Some items were not removed" => "Alguns itens não foram removidos",
         "More actions" => "Mais ações",
         "Devices" => "Dispositivos",
         "Media settings" => "Configurações de mídia",
@@ -412,6 +451,10 @@ fn pt_br(s: &str) -> &str {
         "Pattern" => "Padrão",
         "Name conflict" => "Conflito de nomes",
         "Details" => "Detalhes",
+        "Hide" => "Ocultar",
+        "No transfers" => "Nenhuma transferência",
+        "Pause" => "Pausar",
+        "Resume" => "Continuar",
         "Conflict" => "Conflito",
         "Cancel search" => "Cancelar pesquisa",
         "Back to folder" => "Voltar à pasta",

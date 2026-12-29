@@ -582,9 +582,9 @@ impl Renderer {
                 for child in layer.children() {
                     layer.remove(layer.child_id(&child).ok_or("Desktop layer disappeared")?)?;
                 }
-                layer.widget().set_size_request(size[0], size[1])?;
+                layer.widget().set_size_request(size[0], size[1]);
                 for area in areas {
-                    area.widget_state().set_size_request(size[0], size[1])?;
+                    area.widget_state().set_size_request(size[0], size[1]);
                     layer.put(&area, 0, 0)?;
                     area.widget_state().show_all()?;
                 }

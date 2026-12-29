@@ -9,6 +9,8 @@ use std::{
 pub const COPIED: &str = "x-special/gnome-copied-files";
 pub const URIS: &str = "text/uri-list";
 pub const KDE: &str = "application/x-kde-cutselection";
+/// The formats in which programs without files ask for text.
+const TEXT: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 const LIMIT: usize = 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,14 +30,20 @@ impl Files {
         if paths.is_empty() || data.len() + paths.len() > LIMIT {
             return Err(io::Error::other("Empty or oversized clipboard"));
         }
-        Ok(BTreeMap::from([
+        let mut formats = BTreeMap::from([
             (COPIED.into(), data.into_bytes()),
             (
                 URIS.into(),
                 format!("{}\r\n", paths.join("\r\n")).into_bytes(),
             ),
             (KDE.into(), vec![if self.cut { b'1' } else { b'0' }]),
-        ]))
+        ]);
+        let names: Option<Vec<_>> = self.paths.iter().map(|p| p.to_str()).collect();
+        if let Some(names) = names {
+            let text = names.join("\n").into_bytes();
+            formats.extend(TEXT.map(|format| (format.into(), text.clone())));
+        }
+        Ok(formats)
     }
     pub fn decode(mime: &str, data: &[u8]) -> io::Result<Self> {
         let invalid = || io::Error::other("Expected a local file selection");

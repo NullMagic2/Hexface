@@ -167,6 +167,7 @@ pub(super) struct Files {
     refresh: Option<Bin>,
     bin: Option<Bin>,
     sheet: Option<Sheet>,
+    question: Option<removal::Question>,
     waiting: VecDeque<Sheet>,
     task: Option<Task<Reply>>,
     opening: Option<std::time::Instant>,
@@ -303,6 +304,9 @@ impl Files {
         chrome: &hexface_thunar::chrome::Chrome,
     ) -> Option<Vec<Control>> {
         let dialog = self.sheet.as_ref()?;
+        if matches!(dialog, Sheet::Jobs) && self.board.window {
+            return Some(self.board.compact(w, h, &settings.lang));
+        }
         // Avoid flashing a full-window loading sheet for a quick open.
         if matches!(dialog, Sheet::Loading) && self.opening.is_some() {
             return None;
@@ -528,6 +532,19 @@ impl Files {
     }
 }
 impl View {
+    /// The question to show now, if a job waits for one.
+    pub(super) fn question(&mut self) -> Option<(String, &'static str)> {
+        self.files.question.as_mut()?.present()
+    }
+    pub(super) fn answer(&mut self, yes: bool) {
+        let job = self.files.question.take().and_then(|q| q.agreed());
+        if let Some(job) = job.filter(|_| yes)
+            && let Err(e) = self.files.submit(job)
+        {
+            self.work.pane_mut().message = e.to_string()
+        }
+        self.dirty = true
+    }
     fn capture(&self, partial: bool) -> io::Result<(Vec<Target>, Vec<String>)> {
         Self::capture_pane(self.work.pane(), partial)
     }
@@ -846,7 +863,8 @@ impl View {
             Op::Trash => {
                 let items = self.capture(false)?.0;
                 let bin = Bin::current(&self.work.pane().path)?;
-                self.files.submit(Job::Trash(items, bin))?
+                let question = removal::Question::trash(items, bin, &self.settings.lang);
+                self.files.question = Some(question)
             }
             Op::Bin if files.extra.empty => files.browse(Bin::current(&self.work.pane().path)?)?,
             Op::Bin => {
@@ -896,11 +914,8 @@ impl View {
             }
             Op::Erase => {
                 let items = self.capture(false)?.0;
-                self.files.show(Sheet::Confirm(
-                    "Cannot undo. Delete these items and their contents without using Trash?"
-                        .into(),
-                    Job::Delete(items),
-                ))
+                let question = removal::Question::delete(items, &self.settings.lang);
+                self.files.question = Some(question)
             }
             Op::Confirm => {
                 if let Some(Sheet::Confirm(_, job)) = files.sheet.take() {

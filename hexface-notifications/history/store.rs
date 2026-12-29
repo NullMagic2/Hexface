@@ -19,7 +19,9 @@ pub(super) struct Entry {
     pub read: bool,
 }
 impl Entry {
-    pub fn insert(&self, db: &Db) -> Result<String> {
+    /// Write this entry under the given ID, in place of the one that had it. An empty ID stands
+    /// for a new random one.
+    pub fn insert(&self, db: &Db, id: &str) -> Result<()> {
         let mut actions = Vec::new();
         for (id, label) in &self.actions {
             actions.extend_from_slice(id.as_bytes());
@@ -28,11 +30,12 @@ impl Entry {
             actions.push(0);
         }
         let sql = format!(
-            "INSERT INTO notifications({COLUMNS}) VALUES(lower(hex(randomblob(16))),?,?,?,NULL,?,?,?,?,?,?) RETURNING id"
+            "INSERT OR REPLACE INTO notifications({COLUMNS}) VALUES(COALESCE(NULLIF(?,''),lower(hex(randomblob(16)))),?,?,?,NULL,?,?,?,?,?,?)"
         );
-        let mut add = db.prepare(
+        db.run(
             &sql,
             &[
+                Text(id),
                 Int(self.time),
                 Text(&self.tz),
                 Text(&self.app),
@@ -44,12 +47,7 @@ impl Entry {
                 Int(self.read.into()),
             ],
         )?;
-        if !add.next()? {
-            return Err("notification not inserted".into());
-        }
-        let id = add.text(0)?;
-        add.next()?;
-        Ok(id)
+        Ok(())
     }
 }
 
@@ -101,7 +99,6 @@ fn tuple(stmt: &sqlite::Statement, budget: &mut usize) -> Result<B> {
 pub(super) struct Store {
     root: PathBuf,
     db: Db,
-    active: BTreeMap<u32, (u64, String)>,
 }
 
 impl Store {
@@ -142,11 +139,7 @@ impl Store {
         if let Err(e) = migrate::run(&root, &db) {
             eprintln!("Hexface left legacy history staged for recovery: {e}");
         }
-        Ok(Self {
-            root,
-            db,
-            active: BTreeMap::new(),
-        })
+        Ok(Self { root, db })
     }
     fn cleanup(&self, candidates: std::collections::BTreeSet<String>) {
         for id in candidates {
@@ -154,71 +147,49 @@ impl Store {
         }
     }
     pub fn append(
-        &mut self,
+        &self,
+        row: String,
         n: Notice,
         time: i64,
         limit: Option<u32>,
-        replacing: bool,
     ) -> Result<Vec<Signal>> {
-        let icon = icons::cache(&self.root, &n);
-        // Verify the row still exists. A client may clear or truncate the
-        // log while the corresponding bubble remains on screen.
-        if let Some((_, row)) = self.active.remove(&n.id) {
-            if replacing && self.db.prepare(
-                "SELECT 1 FROM notifications WHERE id=? AND summary=? AND body=? AND icon_id=?",
-                &[Text(&row), Text(&n.summary), Text(&n.body), Text(&icon)],
-            )?.next()? {
-                self.active.insert(n.id, (n.ticket.1, row));
-                return Ok(vec![]);
-            }
-        }
         let entry = Entry {
             time,
             tz: migrate::zone(),
+            icon: icons::cache(&self.root, &n),
             app: n.app,
-            icon,
             summary: n.summary,
             body: n.body,
             actions: n.actions,
             timeout: n.timeout,
             read: false,
         };
-        let mut removed = Default::default();
+        let mut removed = std::collections::BTreeSet::new();
         let mut signals = Vec::new();
-        let id = self.db.atomic(|| {
-            let id = entry.insert(&self.db)?;
-            signals.push(Signal::Added(id.clone()));
-            if let Some(k) = limit {
-                self.truncate(k, &mut removed, &mut signals)?;
+        let written = self.db.atomic(|| {
+            let sql = "SELECT icon_id FROM notifications WHERE id=?";
+            let mut old = self.db.prepare(sql, &[Text(&row)])?;
+            let replaced = old.next()?;
+            if replaced {
+                removed.insert(old.text(0)?);
+                old.next()?;
             }
-            Ok(id)
+            entry.insert(&self.db, &row)?;
+            signals.push(if replaced {
+                Signal::Changed(row.clone())
+            } else {
+                Signal::Added(row.clone())
+            });
+            match limit {
+                Some(limit) => self.truncate(limit, &mut removed, &mut signals),
+                None => Ok(()),
+            }
         });
-        match id {
-            Ok(id) => {
-                // Keep stale mappings bounded even when overload drops a close job.
-                if self.active.len() > MAX_NOTIFICATIONS {
-                    if let Some((&oldest, _)) = self.active.iter().min_by_key(|(_, (seq, _))| *seq)
-                    {
-                        self.active.remove(&oldest);
-                    }
-                }
-                self.active.insert(n.id, (n.ticket.1, id));
-                self.cleanup(removed);
-                Ok(signals)
-            }
-            Err(e) => {
-                let _ = icons::release(&self.root, &self.db, &entry.icon);
-                Err(e)
-            }
+        if written.is_err() {
+            removed = [entry.icon].into();
         }
-    }
-    pub fn close(&mut self, ticket: Ticket, dismissed: bool) -> Result<Vec<Signal>> {
-        if let Some((generation, row)) = self.active.remove(&ticket.0) {
-            if dismissed && generation == ticket.1 {
-                return self.change(Op::Read(vec![row]));
-            }
-        }
-        Ok(vec![])
+        self.cleanup(removed);
+        written.map(|()| signals)
     }
     fn truncate(
         &self,
@@ -227,19 +198,19 @@ impl Store {
         signals: &mut Vec<Signal>,
     ) -> Result<()> {
         let sql = format!(
-            "DELETE FROM notifications WHERE rowid IN (SELECT rowid FROM notifications ORDER BY {ORDER} LIMIT -1 OFFSET ?) RETURNING icon_id"
+            "DELETE FROM notifications WHERE rowid IN (SELECT rowid FROM notifications ORDER BY {ORDER} LIMIT -1 OFFSET ?) RETURNING icon_id,id"
         );
         let mut stmt = self.db.prepare(&sql, &[Int(n.into())])?;
-        let mut changed = false;
+        let mut gone = Vec::new();
         while stmt.next()? {
-            changed = true;
             removed.insert(stmt.text(0)?);
+            gone.push(stmt.text(1)?);
         }
-        if changed {
+        if !gone.is_empty() {
             signals.push(if n == 0 {
-                Signal::Cleared
+                Signal::Cleared(gone)
             } else {
-                Signal::Truncated(n)
+                Signal::Truncated(n, gone)
             });
         }
         Ok(())

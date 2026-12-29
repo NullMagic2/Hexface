@@ -90,7 +90,7 @@ impl Menus {
             title.shown = Some((*cell).clone());
         }
         let left = cells.iter().map(|c| c.bounds[0]).min().unwrap_or(0);
-        widget.set_margin_start(left as i16)?;
+        widget.set_margin_start(left as i16);
         if view.settings.rtl {
             let direction = Some(crate::WidgetLayoutDirection::RightToLeft);
             widget.set_direction(direction)?;
